@@ -207,17 +207,64 @@ function buildWeekPage(record, previous = null, { siteUrl = DEFAULT_SITE, record
 
   const schema = {
     "@context": "https://schema.org",
-    "@type": "Article",
-    headline: title,
-    description: summary,
-    datePublished: published,
-    dateModified: published,
-    inLanguage: "en-IN",
-    author: { "@type": "Organization", name: "RBI Weekly Dashboard", url: `${base}/` },
-    publisher: { "@type": "Organization", name: "RBI Weekly Dashboard", url: `${base}/` },
-    mainEntityOfPage: { "@type": "WebPage", "@id": url },
-    about: { "@type": "Thing", name: "India's foreign-exchange reserves" },
-    isBasedOn: WSS,
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${base}/#organization`,
+        name: "RBI Weekly Dashboard",
+        alternateName: "RBI Weekly Data Dashboard",
+        url: base,
+        description: "An independent dashboard for India's weekly RBI foreign-exchange reserves, gold, rupee and the market context around them. Not an RBI publication.",
+        logo: {
+          "@type": "ImageObject",
+          url: `${base}/icons/icon-512.png`,
+          width: 512,
+          height: 512,
+        },
+        email: "soni.soni.parth@gmail.com",
+        founder: { "@type": "Person", name: "Parth Soni" },
+        contactPoint: {
+          "@type": "ContactPoint",
+          contactType: "technical support",
+          email: "soni.soni.parth@gmail.com",
+          url: `${base}/contact`,
+          availableLanguage: ["English", "Hindi"],
+        },
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: "Dublin",
+          addressCountry: "IE",
+        },
+        sameAs: [
+          "https://github.com/parth-soni-10/RBI-Weekly-Data-Dashboard",
+          "https://www.linkedin.com/in/parth-soni/",
+          "https://x.com/parthsoni10",
+        ],
+      },
+      {
+        "@type": ["Article", "DataFeedItem"],
+        "@id": `${url}#article`,
+        headline: title,
+        description: summary,
+        datePublished: published,
+        dateModified: published,
+        inLanguage: "en-IN",
+        author: { "@id": `${base}/#organization` },
+        publisher: { "@id": `${base}/#organization` },
+        mainEntityOfPage: { "@type": "WebPage", "@id": url },
+        about: { "@type": "Thing", name: "India's foreign-exchange reserves" },
+        isBasedOn: WSS,
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": `${url}#breadcrumb`,
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${base}/` },
+          { "@type": "ListItem", position: 2, name: "Forex Reserves", item: `${base}/` },
+          { "@type": "ListItem", position: 3, name: `Week ended ${longDate(record.date)}`, item: url },
+        ],
+      },
+    ],
   };
 
   return `<!DOCTYPE html>
@@ -274,6 +321,21 @@ ${JSON.stringify(schema, null, 2)}
     </nav>
   </div>
 </header>
+
+<nav class="doc-breadcrumb" aria-label="Breadcrumb" itemscope itemtype="https://schema.org/BreadcrumbList">
+  <span itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+    <a itemprop="item" href="/"><span itemprop="name">Home</span></a>
+    <meta itemprop="position" content="1">
+  </span>
+  <span itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+    <a itemprop="item" href="/"><span itemprop="name">Forex Reserves</span></a>
+    <meta itemprop="position" content="2">
+  </span>
+  <span itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem" aria-current="page">
+    <span itemprop="name">Week ended ${longDate(record.date)}</span>
+    <meta itemprop="position" content="3">
+  </span>
+</nav>
 
 <main class="doc-wrap" id="main-content">
   <article class="doc-card">
@@ -369,14 +431,14 @@ function buildSitemap({ records = [], dataUpdatedAt = null, siteUrl = DEFAULT_SI
   const updatedAt = dataUpdatedAt || null;
 
   const entries = [
-    `  <url>\n    <loc>${base}/</loc>\n${updatedAt ? `    <lastmod>${esc(updatedAt)}</lastmod>\n` : ""}    <priority>1.0</priority>\n  </url>`,
+    `  <url>\n    <loc>${base}/</loc>\n${updatedAt ? `    <lastmod>${esc(updatedAt)}</lastmod>\n` : ""}    <changefreq>weekly</changefreq>\n    <priority>1.0</priority>\n  </url>`,
     ...["/about", "/contact", "/privacy"].map(
       (page, index) =>
-        `  <url>\n    <loc>${base}${page}</loc>\n    <lastmod>${updatedAt || new Date().toISOString().slice(0, 10)}</lastmod>\n    <priority>${["0.6", "0.6", "0.5"][index]}</priority>\n  </url>`
+        `  <url>\n    <loc>${base}${page}</loc>\n    <lastmod>${updatedAt || new Date().toISOString().slice(0, 10)}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>${["0.6", "0.6", "0.5"][index]}</priority>\n  </url>`
     ),
     ...weeks.map(
       (record) =>
-        `  <url>\n    <loc>${base}/forex-reserves/${record.date}</loc>\n    <lastmod>${publicationOf(record.date)}</lastmod>\n    <priority>0.8</priority>\n  </url>`
+        `  <url>\n    <loc>${base}/forex-reserves/${record.date}</loc>\n    <lastmod>${publicationOf(record.date)}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>`
     ),
   ];
 

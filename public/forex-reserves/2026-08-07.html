@@ -25,31 +25,98 @@
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "Article",
-  "headline": "India forex reserves, week ended 7 Aug 2026: US$707.0 billion | RBI Weekly Dashboard",
-  "description": "India's foreign-exchange reserves rose by US$14,136 million to US$707,002 million in the week ended 7 August 2026, according to RBI's Weekly Statistical Supplement released on 14 August 2026. Foreign currency assets rose US$9,945 million to US$574,625 million. Gold rose US$3,995 million (3.8%) to US$108,738 million. SDRs rose US$79 million to US$18,745 million, and the reserve position in the IMF rose US$116 million to US$4,894 million. Since 26 December 2025, the start of this series, total reserves are up US$10,392 million.",
-  "datePublished": "2026-08-14",
-  "dateModified": "2026-08-14",
-  "inLanguage": "en-IN",
-  "author": {
-    "@type": "Organization",
-    "name": "RBI Weekly Dashboard",
-    "url": "https://rbiweeklydashboard.pages.dev/"
-  },
-  "publisher": {
-    "@type": "Organization",
-    "name": "RBI Weekly Dashboard",
-    "url": "https://rbiweeklydashboard.pages.dev/"
-  },
-  "mainEntityOfPage": {
-    "@type": "WebPage",
-    "@id": "https://rbiweeklydashboard.pages.dev/forex-reserves/2026-08-07"
-  },
-  "about": {
-    "@type": "Thing",
-    "name": "India's foreign-exchange reserves"
-  },
-  "isBasedOn": "https://www.rbi.org.in/Scripts/BS_ViewWss.aspx"
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://rbiweeklydashboard.pages.dev/#organization",
+      "name": "RBI Weekly Dashboard",
+      "alternateName": "RBI Weekly Data Dashboard",
+      "url": "https://rbiweeklydashboard.pages.dev",
+      "description": "An independent dashboard for India's weekly RBI foreign-exchange reserves, gold, rupee and the market context around them. Not an RBI publication.",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://rbiweeklydashboard.pages.dev/icons/icon-512.png",
+        "width": 512,
+        "height": 512
+      },
+      "email": "soni.soni.parth@gmail.com",
+      "founder": {
+        "@type": "Person",
+        "name": "Parth Soni"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "technical support",
+        "email": "soni.soni.parth@gmail.com",
+        "url": "https://rbiweeklydashboard.pages.dev/contact",
+        "availableLanguage": [
+          "English",
+          "Hindi"
+        ]
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Dublin",
+        "addressCountry": "IE"
+      },
+      "sameAs": [
+        "https://github.com/parth-soni-10/RBI-Weekly-Data-Dashboard",
+        "https://www.linkedin.com/in/parth-soni/",
+        "https://x.com/parthsoni10"
+      ]
+    },
+    {
+      "@type": [
+        "Article",
+        "DataFeedItem"
+      ],
+      "@id": "https://rbiweeklydashboard.pages.dev/forex-reserves/2026-08-07#article",
+      "headline": "India forex reserves, week ended 7 Aug 2026: US$707.0 billion | RBI Weekly Dashboard",
+      "description": "India's foreign-exchange reserves rose by US$14,136 million to US$707,002 million in the week ended 7 August 2026, according to RBI's Weekly Statistical Supplement released on 14 August 2026. Foreign currency assets rose US$9,945 million to US$574,625 million. Gold rose US$3,995 million (3.8%) to US$108,738 million. SDRs rose US$79 million to US$18,745 million, and the reserve position in the IMF rose US$116 million to US$4,894 million. Since 26 December 2025, the start of this series, total reserves are up US$10,392 million.",
+      "datePublished": "2026-08-14",
+      "dateModified": "2026-08-14",
+      "inLanguage": "en-IN",
+      "author": {
+        "@id": "https://rbiweeklydashboard.pages.dev/#organization"
+      },
+      "publisher": {
+        "@id": "https://rbiweeklydashboard.pages.dev/#organization"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://rbiweeklydashboard.pages.dev/forex-reserves/2026-08-07"
+      },
+      "about": {
+        "@type": "Thing",
+        "name": "India's foreign-exchange reserves"
+      },
+      "isBasedOn": "https://www.rbi.org.in/Scripts/BS_ViewWss.aspx"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://rbiweeklydashboard.pages.dev/forex-reserves/2026-08-07#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://rbiweeklydashboard.pages.dev/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Forex Reserves",
+          "item": "https://rbiweeklydashboard.pages.dev/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Week ended 7 August 2026",
+          "item": "https://rbiweeklydashboard.pages.dev/forex-reserves/2026-08-07"
+        }
+      ]
+    }
+  ]
 }
 </script>
 <link rel="manifest" href="/manifest.webmanifest">
@@ -79,6 +146,21 @@
     </nav>
   </div>
 </header>
+
+<nav class="doc-breadcrumb" aria-label="Breadcrumb" itemscope itemtype="https://schema.org/BreadcrumbList">
+  <span itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+    <a itemprop="item" href="/"><span itemprop="name">Home</span></a>
+    <meta itemprop="position" content="1">
+  </span>
+  <span itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+    <a itemprop="item" href="/"><span itemprop="name">Forex Reserves</span></a>
+    <meta itemprop="position" content="2">
+  </span>
+  <span itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem" aria-current="page">
+    <span itemprop="name">Week ended 7 August 2026</span>
+    <meta itemprop="position" content="3">
+  </span>
+</nav>
 
 <main class="doc-wrap" id="main-content">
   <article class="doc-card">

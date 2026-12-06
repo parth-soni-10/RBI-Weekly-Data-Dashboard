@@ -65,9 +65,11 @@ test("the newest week's page leads with the words a weekly search asks for", () 
   assert.ok(html.includes('name="robots" content="index,follow'));
 
   const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
-  assert.equal(schema["@type"], "Article");
-  assert.equal(schema.datePublished, publicationOf(latest.date), "RBI's release date, not the as-on date");
-  assert.equal(schema.mainEntityOfPage["@id"], `https://rbiweeklydashboard.pages.dev/forex-reserves/${latest.date}`);
+  const article = schema["@graph"].find(n => Array.isArray(n["@type"]) ? n["@type"].includes("Article") : n["@type"] === "Article");
+  assert.ok(article, "Article node present in @graph");
+  assert.ok(Array.isArray(article["@type"]) && article["@type"].includes("DataFeedItem"), "Article node also has DataFeedItem type");
+  assert.equal(article.datePublished, publicationOf(latest.date), "RBI's release date, not the as-on date");
+  assert.equal(article.mainEntityOfPage["@id"], `https://rbiweeklydashboard.pages.dev/forex-reserves/${latest.date}`);
 
   // `_headers` sends style-src 'self': an inline style attribute would be dropped.
   assert.doesNotMatch(html, /\sstyle="/);

@@ -1,0 +1,13 @@
+{
+  "resourceSizes": [
+    { "resourceType": "total", "budget": 500 },
+    { "resourceType": "script", "budget": 150 },
+    { "resourceType": "css", "budget": 50 },
+    { "resourceType": "image", "budget": 200 },
+    { "resourceType": "font", "budget": 80 },
+    { "resourceType": "third-party", "budget": 50 }
+  ],
+  "resourceCounts": [
+    { "resourceType": "third-party", "budget": 5 }
+  ]
+}
