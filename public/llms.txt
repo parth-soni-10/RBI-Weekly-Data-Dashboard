@@ -114,3 +114,14 @@ memory. A failed scrape keeps the last good snapshot and labels the tile instead
 - [Weekly page](https://rbiweeklydashboard.pages.dev/forex-reserves/2026-11-13): one dated page per
   published week, `/forex-reserves/YYYY-MM-DD`, with that week's five components and its release date.
 - [Sitemap](https://rbiweeklydashboard.pages.dev/sitemap.xml): every page, including each dated week.
+
+## Page state
+
+The page's state is readable without a screenshot: `data-<machine>-state` on the
+host (`data-feed-state="ready"`), a bubbling `machine:change` event, and
+`window.StateMachine.snapshot()` from the console.
+
+- `feed`: `idle`, `fetching`, `ready`, `error`
+- `freshness`: `fresh`, `stale`
+- `section`: `dashboard`, `table`, `compare`, `crude`, `pmcares`
+- `theme`: `light`, `dark`

@@ -236,6 +236,9 @@ function buildWeekPage(record, previous = null, { siteUrl = DEFAULT_SITE, record
 <meta property="og:url" content="${url}">
 <meta property="og:image" content="${base}/og-image.png">
 <meta property="og:image:alt" content="RBI Weekly Dashboard - India's forex reserves, gold and markets">
+<meta property="og:locale" content="en_IN">
+<meta property="article:published_time" content="${published}T00:00:00Z">
+<meta property="article:modified_time" content="${published}T00:00:00Z">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">
@@ -369,7 +372,7 @@ function buildSitemap({ records = [], dataUpdatedAt = null, siteUrl = DEFAULT_SI
     `  <url>\n    <loc>${base}/</loc>\n${updatedAt ? `    <lastmod>${esc(updatedAt)}</lastmod>\n` : ""}    <priority>1.0</priority>\n  </url>`,
     ...["/about", "/contact", "/privacy"].map(
       (page, index) =>
-        `  <url>\n    <loc>${base}${page}</loc>\n    <priority>${["0.6", "0.6", "0.5"][index]}</priority>\n  </url>`
+        `  <url>\n    <loc>${base}${page}</loc>\n    <lastmod>${updatedAt || new Date().toISOString().slice(0, 10)}</lastmod>\n    <priority>${["0.6", "0.6", "0.5"][index]}</priority>\n  </url>`
     ),
     ...weeks.map(
       (record) =>

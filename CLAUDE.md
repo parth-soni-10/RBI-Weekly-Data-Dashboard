@@ -122,3 +122,19 @@ scripts/check-syntax.js  → `npm run check`, the whole static check the repo ha
 - Icon lookup keys are PascalCase at runtime (`data-lucide="ship"` → `Ship`). Not every Lucide name exists in this pinned build - verify an icon name against `lucide.icons` before using it (e.g. `barrel` and `droplets` do NOT exist here; `ship`, `fuel`, `factory`, `hand-heart`, `table-2` do).
 - The Reload button re-injects its icon after load: `btn.innerHTML = '<i data-lucide="rotate-cw"></i> Reload data'` then re-runs `lucide.createIcons()`.
 - Size icons via the `.lucide` rules at the bottom of the inline `<style>` (in nav/status/btn/dl/tab). SVGs inherit `currentColor`.
+
+## Explicit state machines
+
+`public/state-machine.js` names the states the dashboard already moves through
+and projects them onto the DOM; `public/app-machines.js` declares the machines.
+Both are observers - they read what `public/app.js` writes and never drive it.
+
+| machine | host | states | source of truth |
+| --- | --- | --- | --- |
+| feed | `#status-dot` | idle, fetching, ready, error | `setStatus()`'s class |
+| freshness | `#status-pill` | fresh, stale | `.stale` from `renderFreshness()` |
+| section | `.nav-links` | dashboard, table, compare, crude, pmcares | `.section.active` |
+| theme | `<html>` | light, dark | `data-theme` |
+
+Switches and undo buttons are adopted automatically. `window.StateMachine.snapshot()`
+is the agent view.
