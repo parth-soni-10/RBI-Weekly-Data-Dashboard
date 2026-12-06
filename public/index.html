@@ -139,6 +139,79 @@
         "NIFTY 50 close",
         "BSE SENSEX close"
       ]
+    },
+    {
+      "@type": "Dataset",
+      "@id": "https://rbiweeklydashboard.pages.dev/#external-debt-dataset",
+      "name": "World Bank QEDS External Debt Rankings",
+      "description": "Quarterly External Debt Statistics (QEDS) from the World Bank covering gross external debt positions for 135+ economies, with India highlighted. Includes debt maturity splits and debt-to-reserves cover ratios.",
+      "url": "https://rbiweeklydashboard.pages.dev/data/external-debt.json",
+      "creator": { "@id": "https://rbiweeklydashboard.pages.dev/#organization" },
+      "publisher": { "@id": "https://rbiweeklydashboard.pages.dev/#organization" },
+      "dateModified": "2026-12-06",
+      "temporalCoverage": "2021Q1/2026Q1",
+      "spatialCoverage": { "@type": "Place", "name": "World" },
+      "variableMeasured": [ "Gross external debt position", "Total reserves incl. gold", "Debt-to-reserves cover ratio", "Short-term debt share" ]
+    },
+    {
+      "@type": "Dataset",
+      "@id": "https://rbiweeklydashboard.pages.dev/#sentiment-dataset",
+      "name": "India Fear & Greed Sentiment History",
+      "description": "Daily composite Fear & Greed scores built from six signals: Nifty momentum, 52-week range position, India VIX percentiles, smallcap vs largecap breadth, USD/INR safe-haven demand, and NSDL FII equity flows.",
+      "url": "https://rbiweeklydashboard.pages.dev/data/sentiment-history.json",
+      "creator": { "@id": "https://rbiweeklydashboard.pages.dev/#organization" },
+      "publisher": { "@id": "https://rbiweeklydashboard.pages.dev/#organization" },
+      "dateModified": "2026-12-06",
+      "temporalCoverage": "2025-12-26/2026-11-27",
+      "spatialCoverage": { "@type": "Place", "name": "India" },
+      "variableMeasured": [ "Composite Fear & Greed score (0-100)", "Nifty vs 125-day MA", "52-week range position", "India VIX percentile", "Smallcap-largecap spread", "USD/INR 21-day change", "FII equity net flows" ]
+    },
+    {
+      "@type": "Dataset",
+      "@id": "https://rbiweeklydashboard.pages.dev/#fii-dii-dataset",
+      "name": "NSDL FII + NSE DII Daily Flow History",
+      "description": "Daily foreign institutional investor (FII) and domestic institutional investor (DII) equity and debt flows from NSDL and NSE, with gross buy/sell/net in INR crores.",
+      "url": "https://rbiweeklydashboard.pages.dev/data/fii-dii-history.json",
+      "creator": { "@id": "https://rbiweeklydashboard.pages.dev/#organization" },
+      "publisher": { "@id": "https://rbiweeklydashboard.pages.dev/#organization" },
+      "dateModified": "2026-12-06",
+      "temporalCoverage": "2025-12-26/2026-11-27",
+      "spatialCoverage": { "@type": "Place", "name": "India" },
+      "variableMeasured": [ "FII equity net", "FII debt net", "DII equity net", "FII equity gross buy/sell", "DII gross buy/sell" ]
+    },
+    {
+      "@type": "Dataset",
+      "@id": "https://rbiweeklydashboard.pages.dev/#forward-book-dataset",
+      "name": "RBI Forward Book Position (USD bn)",
+      "description": "Monthly RBI net forward position from RBI Bulletin Table 4A, cross-checked against Half-Yearly FX Reserves Reports. Covers March 2021 to present with maturity breakdown.",
+      "url": "https://rbiweeklydashboard.pages.dev/data/forex-weekly.json",
+      "creator": { "@id": "https://rbiweeklydashboard.pages.dev/#organization" },
+      "publisher": { "@id": "https://rbiweeklydashboard.pages.dev/#organization" },
+      "dateModified": "2026-12-06",
+      "temporalCoverage": "2021-03/2026-11",
+      "spatialCoverage": { "@type": "Place", "name": "India" },
+      "variableMeasured": [ "Net forward position (USD bn)", "Long/short maturity breakdown", "Half-yearly report anchors" ]
+    },
+    {
+      "@type": "DataCatalog",
+      "@id": "https://rbiweeklydashboard.pages.dev/#datacatalog",
+      "name": "RBI Weekly Dashboard Data Catalog",
+      "description": "Catalog of all datasets published by the RBI Weekly Dashboard including weekly reserves, external debt rankings, sentiment history, FII/DII flows, and forward-book series.",
+      "url": "https://rbiweeklydashboard.pages.dev/",
+      "creator": {
+        "@id": "https://rbiweeklydashboard.pages.dev/#organization"
+      },
+      "publisher": {
+        "@id": "https://rbiweeklydashboard.pages.dev/#organization"
+      },
+      "dateModified": "2026-12-06",
+      "dataset": [
+        { "@id": "https://rbiweeklydashboard.pages.dev/#rbi-wss-dataset" },
+        { "@id": "https://rbiweeklydashboard.pages.dev/#external-debt-dataset" },
+        { "@id": "https://rbiweeklydashboard.pages.dev/#sentiment-dataset" },
+        { "@id": "https://rbiweeklydashboard.pages.dev/#fii-dii-dataset" },
+        { "@id": "https://rbiweeklydashboard.pages.dev/#forward-book-dataset" }
+      ]
     }
   ]
 }

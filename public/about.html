@@ -18,7 +18,67 @@
 <meta name="twitter:title" content="About the RBI Weekly Dashboard">
 <meta name="twitter:description" content="Sources, refresh cadence and limits of an independent RBI weekly reserves dashboard.">
 <meta name="twitter:image" content="https://rbiweeklydashboard.pages.dev/og-image.png">
+<meta name="author" content="Parth Soni">
+<meta name="publisher" content="RBI Weekly Dashboard">
+<meta property="article:author" content="https://rbiweeklydashboard.pages.dev/#organization">
+<meta property="article:publisher" content="https://rbiweeklydashboard.pages.dev/#organization">
 <link rel="manifest" href="manifest.webmanifest">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "CollectionPage",
+      "@id": "https://rbiweeklydashboard.pages.dev/about#collectionpage",
+      "name": "About the RBI Weekly Dashboard",
+      "description": "What the RBI Weekly Dashboard shows, who runs it, where each weekly reserves and market series comes from, how it is refreshed, and what it is not.",
+      "url": "https://rbiweeklydashboard.pages.dev/about",
+      "creator": { "@id": "https://rbiweeklydashboard.pages.dev/#organization" },
+      "publisher": { "@id": "https://rbiweeklydashboard.pages.dev/#organization" },
+      "inLanguage": "en-IN",
+      "mainEntity": { "@id": "https://rbiweeklydashboard.pages.dev/about#faq" },
+      "breadcrumb": {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://rbiweeklydashboard.pages.dev/" },
+          { "@type": "ListItem", "position": 2, "name": "About", "item": "https://rbiweeklydashboard.pages.dev/about" }
+        ]
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://rbiweeklydashboard.pages.dev/about#faq",
+      "name": "RBI Weekly Dashboard — Frequently Asked Questions",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is this an official RBI publication?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. This is an independent project by Parth Soni. It is not published, operated, or endorsed by the Reserve Bank of India."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How often is the data updated?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The committed data is refreshed every Friday after the RBI Weekly Statistical Supplement is published. A scheduled GitHub Actions workflow runs at 22:00 UTC on Fridays."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Where does the data come from?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Primary source: RBI Weekly Statistical Supplement (WSS). Market data from Yahoo Finance. External debt from World Bank QEDS. FII/DII flows from NSDL and NSE. Forward book from RBI Bulletin. Sentiment from Yahoo Finance + NSDL."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="styles.css">
