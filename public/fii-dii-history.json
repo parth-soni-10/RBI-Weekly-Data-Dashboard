@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-06T20:05:56.963Z",
+  "updated_at": "2026-12-10T14:39:39.162Z",
   "source": "NSDL Monthly (FII split) + NSE fii-dii (DII)",
   "series": [
     {
@@ -433,6 +433,45 @@
       "dii_equity_cr": 743.19,
       "dii_buy_cr": 16147.01,
       "dii_sell_cr": 15403.82
+    },
+    {
+      "date": "2026-12-07",
+      "fii_equity_cr": -94.2,
+      "fii_equity_buy_cr": 13136.94,
+      "fii_equity_sell_cr": 13231.14,
+      "fii_debt_cr": -52.51,
+      "fii_debt_buy_cr": 1806.64,
+      "fii_debt_sell_cr": 1859.15
+    },
+    {
+      "date": "2026-12-08",
+      "fii_equity_cr": 3141.62,
+      "fii_equity_buy_cr": 15089.15,
+      "fii_equity_sell_cr": 11947.53,
+      "fii_debt_cr": -272.53,
+      "fii_debt_buy_cr": 1872.44,
+      "fii_debt_sell_cr": 2144.97
+    },
+    {
+      "date": "2026-12-09",
+      "fii_equity_cr": -11397.67,
+      "fii_equity_buy_cr": 19103.91,
+      "fii_equity_sell_cr": 30501.58,
+      "fii_debt_cr": -295.89,
+      "fii_debt_buy_cr": 1750.18,
+      "fii_debt_sell_cr": 2046.07
+    },
+    {
+      "date": "2026-12-10",
+      "fii_equity_cr": 5373.61,
+      "fii_equity_buy_cr": 23451.47,
+      "fii_equity_sell_cr": 18077.86,
+      "fii_debt_cr": 623.5,
+      "fii_debt_buy_cr": 1717.84,
+      "fii_debt_sell_cr": 1094.34,
+      "dii_equity_cr": 3944.39,
+      "dii_buy_cr": 18962.28,
+      "dii_sell_cr": 15017.89
     }
   ]
 }
