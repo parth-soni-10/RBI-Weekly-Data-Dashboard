@@ -2936,7 +2936,7 @@ function renderDataVintage() {
       else ok.push(MACRO_LABELS[id]);
     }
     if (ok.length) parts.push('Also refreshed on ' + fetchedOn(macroSnapshot.fetched_at) + ': ' + ok.join(', ') + '.');
-    if (fallback.length) parts.push('The publisher was unreachable on the last run for ' + fallback.join(', ') + ', so those show the publisher's own fallback figure.');
+    if (fallback.length) parts.push('The publisher was unreachable on the last run for ' + fallback.join(', ') + ", so those show the publisher's own fallback figure.");
     if (kept.length) parts.push('Could not be reached on the last run: ' + kept.join(', ') + '.');
     if (none.length) parts.push('No figure yet: ' + none.join(', ') + '.');
   }
