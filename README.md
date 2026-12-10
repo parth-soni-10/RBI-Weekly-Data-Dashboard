@@ -23,7 +23,9 @@ A 30-second trailer - click the poster to play:
 
 ## How it stays current
 
-A scheduled job runs once a week, after Friday's RBI report, and re-pulls the World Bank ranking, the forward-book series and FII/DII flows, committing whatever changed so the site deploys with the new numbers. The in-page reload button live-checks RBI for a newer week and bypasses caches.
+A scheduled job runs once a week, after Friday's RBI report. It pulls the RBI weekly figures, the World Bank ranking, the forward-book series, FII/DII flows, the rupee and index closes, crude imports and the macro tiles, and writes them into committed JSON files. The push that follows is what deploys the site, so the page serves what the job fetched.
+
+Every figure on the page prints the date it was fetched, in plain words, in the panel above the charts. The page reads only those committed files - no serverless function, no browser scrape - so a source that is down for an hour keeps its last good figure and says so, instead of freezing the site or failing the deploy.
 
 ## Built with
 

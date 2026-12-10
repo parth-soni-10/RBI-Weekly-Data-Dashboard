@@ -272,11 +272,26 @@ test("the weekly run guards freshness and the live check after committing", () =
   assert.ok(commit !== -1 && guard > commit, "the guards run after the data commit, so what did change still ships");
 });
 
-test("freshness: a healthy run leaves the newest week ~7 days old, a missed one 14", () => {
-  const now = new Date("2026-11-20T22:30:00Z");
-  assert.equal(guards.MAX_AGE_DAYS, 9);
-  assert.equal(guards.ageDays("2026-11-13", now), 7, "the WSS published tonight is as on last Friday");
-  assert.equal(guards.ageDays("2026-11-06", now), 14, "a week of failed scrapes");
+test("freshness is measured on the publication Friday, so a healthy week is never red", () => {
+  // The as-on date is always 7 days behind the publication date, and the gap
+  // grows to 13 days by the eve of the next issue. Measuring THAT against a
+  // 9-day limit turned every healthy run red (which is how this guard was
+  // found failing on every weekly run, 2026-12-04 onward).
+  const friday = new Date("2026-11-20T22:30:00Z");
+  assert.equal(guards.MAX_AGE_DAYS, 8);
+  assert.equal(guards.publicationOf("2026-11-13"), "2026-11-20");
+  assert.equal(guards.ageDays(guards.publicationOf("2026-11-13"), friday), 0, "the WSS published tonight is as on last Friday");
+  const thursday = new Date("2026-11-26T12:00:00Z");
+  assert.equal(guards.ageDays(guards.publicationOf("2026-11-13"), thursday), 6, "still healthy the day before the next issue");
+  const missed = new Date("2026-11-30T12:00:00Z");
+  assert.equal(guards.ageDays(guards.publicationOf("2026-11-13"), missed), 10, "a missed publication is past the limit");
+  assert.ok(guards.ageDays(guards.publicationOf("2026-11-13"), missed) > guards.MAX_AGE_DAYS);
+});
+
+test("the guard checks the deployed file and bans function calls, not a function path", () => {
+  assert.equal(typeof guards.checkDeployedData, "function");
+  assert.equal(typeof guards.checkNoFunctionCalls, "function");
+  assert.ok(!workflow.includes("fetch-data?after="), "the smoke check no longer calls the function path");
 });
 
 test("the live smoke check accepts only healthy answers", () => {

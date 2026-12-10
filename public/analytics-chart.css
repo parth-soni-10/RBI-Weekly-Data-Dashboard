@@ -145,14 +145,16 @@
   border: 0;
 }
 
-/* The focused reading, in words. Visible: it is the keyboard user's tooltip. */
+/* The focused reading, in words. Visible: it is the keyboard user's tooltip.
+   No opacity here: at 62% the 11.5px line composited to #9aa4b3 on the light
+   card - 2.51:1, a real WCAG failure. The quiet look comes from --ac-ink
+   (--ink2, 7.4:1 on white) instead of from fading the text. */
 .ac-live {
   margin: 6px 0 0;
   min-height: 1.4em;
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
   color: var(--ac-ink, currentColor);
-  opacity: .62;
 }
 
 .ac-empty {

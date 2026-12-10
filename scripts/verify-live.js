@@ -4,22 +4,20 @@
 // whatever did change while the job reports red. Both questions a silent
 // breakage leaves open are asked here:
 //
-//   1. Freshness. The committed public/rbi-data.json is what the site serves.
-//      A healthy Friday run leaves its newest week about seven days old (the
-//      WSS published that evening is "as on" the Friday before); nine days
-//      means a scrape has been failing for at least a cycle. Nobody would
-//      otherwise see it - the dashboard keeps rendering, just with the week
-//      it already had.
+//   1. Freshness, measured on the PUBLICATION Friday. RBI prints each week's
+//      supplement seven days after the week it describes, so the newest as-on
+//      date is always 7-13 days old between publications. Measuring the as-on
+//      date against a 9-day limit therefore went red every week for a healthy
+//      pipeline - a false alarm is as bad as no alarm. What matters is when the
+//      newest week was published: a Friday run should be 1 day after one, and
+//      8 days means a publication has been missed.
 //
-//   2. The live check. The dashboard's Reload asks the DEPLOYED function for
-//      weeks newer than the committed snapshot, and that function runs on
-//      Cloudflare's edge where RBI's file CDN is unreachable - the HTML-view
-//      fallback is what has to answer. This calls it exactly as the dashboard
-//      does and accepts only the healthy answers: a record, "nothing newer
-//      published yet", or "not published yet". An errorCode that means a
-//      broken path (source_unreachable / page_unreachable / parse_failed /
-//      download_blocked) fails the run, because that is the "live week check
-//      unavailable" line users would see on Reload.
+//   2. The live site. The dashboard reads only committed files now, so the
+//      question is whether the deploy carries the commit this run just made:
+//      the deployed /rbi-data.json must hold the newest committed week. The
+//      same check confirms the deployed page and script carry no
+//      /.netlify/functions call, because a page that depends on a function
+//      path is exactly the rot this pipeline was rebuilt to remove.
 //
 // Both checks run and the exit status is non-zero if either fails, so one red
 // run tells the whole story. No dependencies - global fetch (Node 18+).
@@ -27,7 +25,13 @@
 const fs = require("fs");
 const path = require("path");
 
-const MAX_AGE_DAYS = 9;
+// Days after the newest week's PUBLICATION Friday. A healthy pipeline is 0-7
+// days past the newest publication whatever day the guard runs (the weekly job
+// also runs on every push); past 8 a publication has definitely been missed.
+// The one-day allowance stops a Friday-morning push - hours before that day's
+// WSS - from reporting a healthy pipeline as broken. See the header for why
+// this is measured on the publication date, not the as-on date.
+const MAX_AGE_DAYS = 8;
 const SITE = process.env.LIVE_SITE_URL || "https://rbiweeklydashboard.pages.dev";
 const DATA_FILE = path.join(__dirname, "..", "public", "rbi-data.json");
 // A fresh push is deployed a minute or two after it lands, so a first answer
@@ -84,30 +88,58 @@ function checkFreshness() {
   const doc = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
   const newest = newestWeek(doc);
   if (!newest) return { ok: false, newest: null, message: "rbi-data.json has no dated records at all" };
-  const age = ageDays(newest);
+  const published = publicationOf(newest);
+  const age = ageDays(published);
   return {
     ok: age <= MAX_AGE_DAYS,
     newest,
-    message: `newest committed week ${newest} is ${age} days old (healthy ~7, limit ${MAX_AGE_DAYS})`,
+    published,
+    message: `newest committed week ${newest} was published ${published}, ${age} day${age === 1 ? "" : "s"} ago (limit ${MAX_AGE_DAYS}; a missed publication is ${MAX_AGE_DAYS + 1})`,
   };
 }
 
-async function checkLiveCheck(newest) {
-  const after = publicationOf(newest);
-  const url = `${SITE}/.netlify/functions/fetch-data?after=${after}&weekOffset=0`;
+async function getText(url) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 30000);
   try {
     const res = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
-    let body = null;
-    try { body = await res.json(); } catch (_) { /* a non-JSON answer is judged below */ }
-    const verdict = judgeLive(res.status, body);
-    return { ...verdict, url };
-  } catch (e) {
-    return { ok: false, url, message: `could not reach ${url} (${e.message})` };
+    return { ok: res.ok, status: res.status, text: await res.text() };
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** The deployed site must serve the newest committed week from a static file. */
+async function checkDeployedData(newest) {
+  const url = `${SITE}/rbi-data.json?cb=${Date.now()}`;
+  try {
+    const res = await getText(url);
+    if (!res.ok) return { ok: false, url, message: `deployed rbi-data.json answered HTTP ${res.status}` };
+    let body = null;
+    try { body = JSON.parse(res.text); } catch (_) { return { ok: false, url, message: "deployed rbi-data.json is not JSON" }; }
+    const live = newestWeek(body);
+    if (!live) return { ok: false, url, message: "deployed rbi-data.json holds no dated week" };
+    if (live !== newest) return { ok: false, url, message: `deployed snapshot is ${live}, committed is ${newest} - the deploy has not shipped this commit` };
+    return { ok: true, url, message: `deployed snapshot holds the newest week, ${live}` };
+  } catch (e) {
+    return { ok: false, url, message: `could not reach ${url} (${e.message})` };
+  }
+}
+
+/** No page or script on the live site may call a /.netlify/functions path. */
+async function checkNoFunctionCalls() {
+  const bad = [];
+  for (const p of ["/", "/app.js"]) {
+    const url = `${SITE}${p}?cb=${Date.now()}`;
+    try {
+      const res = await getText(url);
+      if (!res.ok) continue; // a missing optional file is not this check's business
+      if (res.text.includes(".netlify/functions")) bad.push(p);
+    } catch (_) { /* unreachable is reported by the deployed-data check */ }
+  }
+  return bad.length
+    ? { ok: false, message: `${bad.join(" and ")} still call .netlify/functions` }
+    : { ok: true, message: "no /.netlify/functions call in the live page or app script" };
 }
 
 async function main() {
@@ -116,16 +148,19 @@ async function main() {
 
   let live = { ok: false, url: "-", message: "skipped - no committed week to anchor on" };
   if (fresh.newest) {
-    live = await checkLiveCheck(fresh.newest);
+    live = await checkDeployedData(fresh.newest);
     if (!live.ok) {
-      console.log(`… live check failed once (${live.message}); retrying after ${RETRY_DELAY_MS / 1000}s in case this run's deploy is still landing`);
+      console.log(`… deployed data check failed once (${live.message}); retrying after ${RETRY_DELAY_MS / 1000}s in case this run's deploy is still landing`);
       await sleep(RETRY_DELAY_MS);
-      live = await checkLiveCheck(fresh.newest);
+      live = await checkDeployedData(fresh.newest);
     }
   }
-  console.log(`${live.ok ? "✓" : "✗"} live check (${live.url}): ${live.message}`);
+  console.log(`${live.ok ? "✓" : "✗"} deployed data (${live.url}): ${live.message}`);
 
-  if (!fresh.ok || !live.ok) {
+  const statics = await checkNoFunctionCalls();
+  console.log(`${statics.ok ? "✓" : "✗"} committed-only: ${statics.message}`);
+
+  if (!fresh.ok || !live.ok || !statics.ok) {
     console.error("::error::the data path is broken - see the two checks above");
     // exitCode, not process.exit(): tearing the process down with fetch's
     // sockets still open aborts libuv on Windows (exit 127, no clean step
@@ -136,7 +171,7 @@ async function main() {
   console.log("✓ data path healthy");
 }
 
-module.exports = { MAX_AGE_DAYS, newestWeek, ageDays, publicationOf, judgeLive };
+module.exports = { MAX_AGE_DAYS, newestWeek, ageDays, publicationOf, judgeLive, checkDeployedData, checkNoFunctionCalls };
 
 if (require.main === module) {
   main().catch(e => {

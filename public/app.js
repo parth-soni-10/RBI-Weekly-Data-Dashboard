@@ -18,10 +18,14 @@ let records = [], charts = {}, modes = {res:'usd',gold:'usd',fx:'usd',idx:'nifty
    via `npm run fetch:data`). The dashboard just loads that file - no
    browser cache, no per-week scraping in the frontend. */
 const DATA_URL = 'rbi-data.json';
-// Durable merge cache (KV, behind the data-sync function): the
-// dashboard persists merged live weeks here so repeat reloads don't re-scrape
-// them from RBI. Falls back silently when the function isn't deployed.
-const SYNC_URL = '.netlify/functions/data-sync';
+// The macro figures (FPI flows, G-Sec, tax, REER, Fear & Greed, the World Bank
+// debt ranking, crude imports and the EM-peers overlay) come from one committed
+// file, written by scripts/snapshot-macro.js in the weekly GitHub Action. The
+// page reads files only: no function path is called from here, so a host without
+// those functions can neither break the tiles nor freeze them.
+const SNAPSHOT_URL = 'macro-snapshot.json';
+let macroSnapshot = null;      // the parsed file (sources + em)
+let macroSnapshotAt = 0;       // when this page last read it
 
 function showSection(name, el) {
   document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
@@ -130,8 +134,8 @@ initHeaderShadow();
 const fmt = (n,d=0) => n==null ? '-' : Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
 const fmtD = (n,d=0) => { if(n==null) return ''; const s=n>=0?'+':'',c=n>=0?'up':'dn'; return `<span class="${c}">${s}${fmt(n,d)}</span>`; };
 /* Escape a value before it can become HTML. Everything this page takes from
-   outside the file - above all the shared data-sync blob, which is a public
-   cache anyone can post to - reaches the DOM through escHtml, fmt or fmtDate,
+   outside the file - the committed JSON files, whose values come from scraped
+   pages - reaches the DOM through escHtml, fmt or fmtDate,
    and none of the three ever echoes a raw string back. */
 const escHtml = v => String(v == null ? '' : v).replace(/[&<>"']/g,
   c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -234,10 +238,10 @@ async function startFetch() {
       + (fetchedAt ? ` (generated ${fetchedAt.toLocaleString('en-IN')})` : ''));
     updateFooterLink();
     setStatus('done');
-    // Phase 2: also live-check RBI for weeks newer than the file, merge any
-    // found, and re-render. Falls back silently when the function is absent.
+    // Phase 2: notice a newer committed week (a tab left open across the Friday
+    // refresh), then re-read the committed macro snapshot so the tiles, charts
+    // and crude section carry the weekly commit's own fetch dates.
     await mergeLiveUpdates();
-    // Phase 3: live-check the forward book and EM-peers series too.
     await refreshLiveSeries();
   } catch (err) {
     document.getElementById('empty').hidden = false;
@@ -285,134 +289,45 @@ function renderFreshness(){
 }
 setInterval(renderFreshness, 30 * 1000);
 
-// After the static file loads, live-check the fetch-data function for
-// weeks newer than the newest record in the file, merge them in, and re-render.
-// Falls back silently to file-only when the function isn't deployed (local
-// preview / static hosting). The function processes one week per call via
-// ?weekOffset=, so we page through it; a failed week stops the walk and is
-// retried on the next click (the ?after= anchor only advances past successes).
+// Reload re-reads the committed weekly file. The weekly Action is the only
+// writer, so this can only ever notice that a newer commit has landed - e.g. a
+// tab left open across the Friday refresh - and merge it in.
 async function mergeLiveUpdates() {
   if (!records.length) return;
-  const FN = '.netlify/functions/fetch-data';
-  let added = 0, blobNewest = null;
   try {
     setStatus('running');
-    // 1. Restore previously merged weeks from the durable sync store first, so
-    //    the live check anchors on the newest record across file + saved data
-    //    and repeat reloads never re-scrape the same weeks.
-    const blob = await loadSyncRecords();
-    // Defensive PM CARES restore: the blob mirrors the curated rows (persisted
-    // on every Reload); the inline array stays the source of truth, the blob
-    // copy only fills in if a deploy ever ships without it.
-    if (blob && blob.pmcares && Array.isArray(blob.pmcares.rows) && blob.pmcares.rows.length) {
-      pmcaresData = blob.pmcares.rows;
-      if (!(PMCARES && PMCARES.length)) renderPmCares();
+    const res = await fetch(DATA_URL + '?v=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (!Array.isArray(data.records)) throw new Error('malformed data file');
+    const known = new Set(records.map(r => r.date));
+    const added = data.records.filter(r => r && ISO_DAY_RE.test(String(r.date || '')) && !known.has(r.date));
+    if (!added.length) {
+      appendLog('✓ Up to date - the committed file has no newer RBI week');
+      setStatus('done');
+      return;
     }
-    if (blob && Array.isArray(blob.records) && blob.records.length) {
-      let fromBlob = 0;
-      for (const rec of blob.records) {
-        const clean = cleanLiveRecord(rec);
-        if (!clean) continue; // malformed, or a "date" that is not a date
-        if (mergeLiveRecord(clean)) fromBlob++;
-        if (!blobNewest || clean.date > blobNewest) blobNewest = clean.date;
-      }
-      if (fromBlob) {
-        records.sort((a, b) => a.date.localeCompare(b.date));
-        updateUI();
-        appendLog(`✓ Restored ${fromBlob} week${fromBlob > 1 ? 's' : ''} from saved sync data → ${records.length} total`);
-      }
-    }
-    // 2. Live-check RBI for anything newer than file + saved data. The function's
-    //    ?after= filter compares *publication* Fridays (> after); our record dates
-    //    are as-on dates, so anchor on the newest publication Friday (= as-on + 7
-    //    days) to request strictly newer weeks.
-    const latest = records[records.length - 1];
-    const pub = rbiPublicationDate(latest.date);
-    const after = `${pub.getFullYear()}-${String(pub.getMonth()+1).padStart(2,'0')}-${String(pub.getDate()).padStart(2,'0')}`;
-    appendLog(`Checking RBI for weeks newer than ${latest.date}…`);
-    let offset = 0, walked = 0;
-    while (walked < 60) {
-      const res = await fetch(`${FN}?after=${after}&weekOffset=${offset}`, { cache: 'no-store' });
-      if (res.status === 404) {
-        let body = null;
-        try { body = await res.json(); } catch (_) {}
-        if (body && body.done === true) break; // walked past the end - up to date
-        appendLog('ℹ Live check skipped - fetch-data function isn\'t deployed here');
-        setStatus('done');
-        return;
-      }
-      if (!res.ok) { appendLog(`⚠ Live check stopped (HTTP ${res.status}) - click Reload to retry`); setStatus('done'); return; }
-      const j = await res.json();
-      offset = (Number(j.weekIndex) + 1) || (offset + 1);
-      walked++;
-      if (j.done) break;
-      if (j.record && j.record.date) {
-        if (mergeLiveRecord(j.record)) added++;
-      } else if (j.error) {
-        // The live check is a bonus on top of the committed Friday snapshot, so
-        // it reports what happened without pretending the user has to fix it:
-        // a week RBI has not published yet, and an edge that cannot reach
-        // RBI's file host, are both normal states - not a warning, and not
-        // something "click Reload to retry" can fix.
-        const code = j.errorCode || '';
-        const detail = j.hint || j.error;
-        if (code === 'not_published') {
-          appendLog(`ℹ ${j.iso || walked}: ${detail}`);
-        } else if (code === 'source_unreachable' || code === 'page_unreachable') {
-          appendLog(`ℹ Live week check unavailable from this edge - ${detail}`);
-        } else if (code === 'download_blocked') {
-          appendLog(`ℹ ${j.iso || walked}: ${detail}`);
-        } else {
-          appendLog(`⚠ Skipped week ${j.iso || walked}: ${j.error} - click Reload to retry`);
-        }
-        break;
-      }
-    }
-    if (walked >= 60) appendLog('⚠ Stopped after 60 weeks - click Reload to continue');
-    if (added) {
-      records.sort((a, b) => a.date.localeCompare(b.date));
-      updateUI();
-      appendLog(`✓ Merged ${added} newer week${added > 1 ? 's' : ''} from RBI → ${records.length} total`);
-      updateFooterLink();
-      notifyNewWeek(records[records.length - 1], added);
-    } else {
-      appendLog('✓ Up to date - no newer RBI weeks found');
-    }
-    // 3. Persist the merged set whenever it advanced past what the store had,
-    //    so the next reload restores it instead of re-scraping RBI.
-    const newestDate = records[records.length - 1] && records[records.length - 1].date;
-    if (newestDate && (!blobNewest || newestDate > blobNewest)) {
-      await persistSyncRecords();
-    }
+    records = records.concat(added).sort((a, b) => a.date.localeCompare(b.date));
+    window.__rbiSnapshotMeta = {
+      fetched_at: data.data_updated_at || data.fetched_at || null,
+      date_modified: data.date_modified || null,
+      temporal_coverage: data.temporal_coverage || null,
+    };
+    updateUI();
+    appendLog('✓ Merged ' + added.length + ' newer week' + (added.length > 1 ? 's' : '') + ' from the committed file → ' + records.length + ' total');
+    updateFooterLink();
+    notifyNewWeek(records[records.length - 1], added.length);
     setStatus('done');
   } catch (err) {
-    appendLog(`⚠ Live update unavailable: ${err.message}`);
+    appendLog('⚠ Could not re-read ' + DATA_URL + ': ' + err.message);
     setStatus('done');
   }
 }
 
-// Read the merged records previously persisted by data-sync (KV).
-// Returns null when unavailable - callers fall back to file + live check.
-// Last blob payload read (records + forward + em + pmcares) - loaded once per
-// Reload in mergeLiveUpdates, reused by the forward/EM live checks so they
-// don't re-fetch.
+// This browser's cache of the curated PM CARES rows, so a reload keeps the
+// hand-entered copy of the audited accounts. The inline PMCARES array is the
+// source of truth and always wins when present; nothing here is networked.
 let syncBlob = null;
-// Blob-persistence circuit breaker (per page load): once data-sync answers
-// 503/404 (or is unreachable), every later sync read/write in this session
-// stops fetching the function - one honest log line instead of the same
-// warning repeated by each of the merged/forward/PM CARES/EM saves. Reads and
-// writes then route to a per-browser localStorage mirror (same payload shape
-// as the blob), so the merge cache still survives reloads here; it just isn't
-// shared across visitors until the blob store is back.
-let syncDown = null;
-function markSyncDown(reason){
-  if(syncDown) return syncDown;
-  syncDown = reason || 'unreachable';
-  appendLog(`ℹ Blob persistence unavailable (${syncDown}) - using this browser's local cache instead (no cross-visit memory)`);
-  return syncDown;
-}
-// Per-browser mirror of the sync payload - localStorage backing for when the
-// The KV store is unavailable (local preview, static hosting, or a 503).
 const SYNC_LOCAL_KEY = 'rbi-sync-cache-v1';
 function syncLocalRead(){
   try {
@@ -428,42 +343,14 @@ function syncLocalWrite(patch){
     localStorage.setItem(SYNC_LOCAL_KEY, JSON.stringify(Object.assign({}, cur, patch)));
   } catch(_){ /* storage unavailable or full - the session cache still works */ }
 }
-// PM CARES rows restored from the blob (defensive fallback only - the inline
+// PM CARES rows restored from the local cache (fallback only - the inline
 // PMCARES array is the source of truth and always wins when present).
 let pmcaresData = null;
 
-// Read the merged records previously persisted by data-sync (KV).
-// Falls back to the localStorage mirror when the function is unavailable, and
-// to null when there's nothing saved anywhere - callers fall back to file +
-// live check.
 async function loadSyncRecords() {
-  if(syncDown){ syncBlob = syncLocalRead(); return syncBlob; }
-  try {
-    const res = await fetch(SYNC_URL, { cache: 'no-store' });
-    if (!res.ok) {
-      if(res.status === 404){
-        markSyncDown('data-sync function not deployed here');
-      } else {
-        let reason = `HTTP ${res.status}`;
-        try {
-          const j = await res.json();
-          if(j && j.error) reason = String(j.error).replace(/^blob store unavailable:\s*/, '');
-        } catch(_){}
-        markSyncDown(reason);
-      }
-      syncBlob = syncLocalRead();
-      return syncBlob;
-    }
-    const j = await res.json();
-    // An empty blob (records: null) still gives way to any locally cached
-    // payload - the browser's own saves are as good a source as the store's.
-    syncBlob = (j && Array.isArray(j.records)) ? j : syncLocalRead();
-    return syncBlob;
-  } catch (err) {
-    markSyncDown('data-sync function not deployed here');
-    syncBlob = syncLocalRead();
-    return syncBlob;
-  }
+  // This browser's cache of the curated PM CARES rows. Nothing networked.
+  syncBlob = syncLocalRead();
+  return syncBlob;
 }
 
 // Live-check the other series the dashboard shows, beyond the weekly RBI
@@ -481,279 +368,59 @@ async function reloadData(isAuto){
 }
 
 async function refreshLiveSeries() {
+  // Everything below reads committed files. The snapshot carries the macro
+  // tiles, the charts, crude and the EM-peers overlay; the PM CARES rows are
+  // restored from this browser's cache (the inline array is the source of truth).
+  const blob = await loadSyncRecords();
+  if (blob && blob.pmcares && Array.isArray(blob.pmcares.rows) && blob.pmcares.rows.length) {
+    pmcaresData = blob.pmcares.rows;
+    if (!(PMCARES && PMCARES.length)) renderPmCares();
+  }
   await refreshMacroData();
-  await checkForwardLive();
   refreshEmPeers();
-  if (explicitReload) refreshCrudeData(); // fire-and-forget - never blocks the other checks
-  savePmcaresToBlob();                    // fire-and-forget - durable mirror
-}
-
-// Persist the curated PM CARES rows into the data-sync blob (durable mirror;
-// the inline array stays the source of truth). Records + saved forward/em ride
-// along so the write never loses them.
-async function savePmcaresToBlob() {
+  if (explicitReload) await refreshCrudeData();
   const rows = pmRows();
-  if (!rows.length) return;
-  const pmcares = { rows, checkedAt: new Date().toISOString() };
-  const fwd = (syncBlob && syncBlob.forward) ? syncBlob.forward : undefined;
-  const em = (syncBlob && syncBlob.em) ? syncBlob.em : undefined;
-  // Blob down → keep the durable mirror in this browser's local cache instead.
-  if(syncDown){
-    syncLocalWrite(Object.assign({ records, pmcares }, fwd ? { forward: fwd } : {}, em ? { em } : {}));
-    if (syncBlob) syncBlob.pmcares = pmcares;
-    return;
-  }
-  try {
-    const res = await fetch(SYNC_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ records, ...(fwd ? { forward: fwd } : {}), ...(em ? { em } : {}), pmcares }),
-    });
-    if (res.ok && syncBlob) syncBlob.pmcares = pmcares;
-    if (res.ok) appendLog('✓ PM CARES data saved to blob');
-    else appendLog(`⚠ Could not save PM CARES data (HTTP ${res.status})`);
-  } catch (err) {
-    appendLog(`⚠ Could not save PM CARES data: ${err.message}`);
-  }
+  if (rows.length) syncLocalWrite({ pmcares: { rows, checkedAt: new Date().toISOString() } });
 }
 
-// Check the forward book without re-scraping rbi.org.in on every reload. The
-// newest official figure found by a live check is persisted in the data-sync
-// blob (syncBlob.forward). While that figure is fresh (checked within
-// FWD_BLOB_MAX_AGE_MS), Reload reuses it: restored in-memory when the deployed
-// series tail lags it, or reported up to date when the tail already caught up
-// (the daily cron advances the deployed series). Only a stale or missing saved
-// figure triggers a fresh fetch-fwd-latest scrape, and whatever it finds is
-// saved back. Skips silently when the forward data isn't loaded (static
-// hosting) or the function isn't deployed.
-const FWD_BLOB_MAX_AGE_MS = 3 * 864e5; // reuse a saved figure for 3 days
-
-async function checkForwardLive() {
-  const fx = macroData.fxintv || {};
-  if (!fx.history || !fx.history.length) return; // nothing loaded to extend
-  const tail = fx.history[fx.history.length - 1];
-  const saved = (syncBlob && syncBlob.forward && typeof syncBlob.forward.date === 'string' && typeof syncBlob.forward.net_fwd === 'number')
-    ? syncBlob.forward : null;
-  const fresh = !!(saved && saved.checkedAt && (Date.now() - new Date(saved.checkedAt).getTime()) < FWD_BLOB_MAX_AGE_MS);
-  if (saved && fresh) {
-    // Reuse the saved figure - no RBI scrape this reload.
-    if (saved.date > tail.date) {
-      const point = { date: saved.date, net_fwd: saved.net_fwd, source: (saved.source || 'RBI Bulletin Table 4A') + ' (live-checked)' };
-      fx.history.push(point);
-      fx.month = saved.date;
-      fx.net_fwd = saved.net_fwd;
-      renderFwdChart(fx);
-      renderReserveForwardKpis();
-      appendLog(`✓ Forward book: restored ${saved.date} (${fwdDate(saved.date)}, ${saved.net_fwd >= 0 ? '+$' : '−$'}${Math.abs(saved.net_fwd).toFixed(2)}B) from saved check`);
-    } else {
-      appendLog('✓ Forward book up to date');
-    }
-    return;
-  }
-  // No fresh saved figure: ask fetch-fwd-latest (same discovery + parse as
-  // scripts/update-fwd-monthly.js, no file writes). The figure is persisted so
-  // the next reload reuses it - even when it merely matches the series tail.
-  try {
-    const res = await fetch('.netlify/functions/fetch-fwd-latest', { cache: 'no-store' });
-    if (!res.ok) { appendLog(`ℹ Forward-book check skipped (HTTP ${res.status})`); return; }
-    const j = await res.json();
-    if (j.error || !j.date || j.net_fwd == null) {
-      appendLog(`ℹ Forward-book check: ${j.error || 'no figure available'}`);
-      return;
-    }
-    if (j.date <= tail.date) {
-      appendLog('✓ Forward book up to date');
-      saveForwardToBlob({ date: j.date, net_fwd: j.net_fwd, source: j.source || 'RBI Bulletin Table 4A', asOn: j.asOn || null, checkedAt: new Date().toISOString() });
-      return;
-    }
-    const point = { date: j.date, net_fwd: j.net_fwd, source: (j.source || 'RBI Bulletin Table 4A (live-checked)') + ' (live-checked)' };
-    fx.history.push(point);
-    fx.month = j.date;
-    fx.net_fwd = j.net_fwd;
-    renderFwdChart(fx);
-    renderReserveForwardKpis();
-    appendLog(`✓ Forward book: added ${j.date} (${fwdDate(j.date)}, ${j.net_fwd >= 0 ? '+$' : '−$'}${Math.abs(j.net_fwd).toFixed(2)}B) - live-checked`);
-    saveForwardToBlob({ date: j.date, net_fwd: j.net_fwd, source: point.source, asOn: j.asOn || null, checkedAt: new Date().toISOString() });
-  } catch (err) {
-    appendLog(`⚠ Forward-book live check failed: ${err.message}`);
-  }
-}
-
-// Persist the newest official forward figure into the data-sync blob so repeat
-// reloads restore it instead of re-scraping rbi.org.in. Records ride along in
-// the same POST (the blob stores one payload) so the write never loses the
-// weekly merge.
-async function saveForwardToBlob(forward) {
-  // Blob down → cache the figure in this browser's local mirror instead.
-  if(syncDown){ syncLocalWrite({ records, forward }); return; }
-  try {
-    const res = await fetch(SYNC_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ records, forward }),
-    });
-    if (res.ok) appendLog('✓ Forward figure saved - next reload skips the RBI scrape');
-    else appendLog(`⚠ Could not save forward figure (HTTP ${res.status})`);
-  } catch (err) {
-    appendLog(`⚠ Could not save forward figure: ${err.message}`);
-  }
-}
-
-// EM-peers data is fetched live per range by the server-side proxy; the
-// per-range cache avoids refetching on every tab click. Payloads are persisted
-// in the data-sync blob (key `em`) so repeat reloads restore them instead of
-// re-fetching from Yahoo while they're fresh (EM_BLOB_MAX_AGE_MS). Stale
-// payloads are dropped - the active range refetches immediately, the rest
-// lazily on their tab.
-const EM_BLOB_MAX_AGE_MS = 12 * 3600e3; // reuse a persisted EM payload for 12h
-
-function emFresh(fetchedAt){
-  if (!fetchedAt) return false;
-  const t = new Date(fetchedAt).getTime();
-  return !isNaN(t) && (Date.now() - t) < EM_BLOB_MAX_AGE_MS;
-}
-
+// EM peers and crude come from the same committed snapshot: one payload per
+// look-back range for the overlay, one payload for the crude section. There is
+// nothing to live-check - the weekly job is the fetcher.
 function refreshEmPeers() {
-  // 1. Restore fresh persisted payloads from the blob into the session cache.
-  if (syncBlob && syncBlob.em) {
-    for (const range of Object.keys(syncBlob.em)) {
-      const e = syncBlob.em[range];
-      if (e && Array.isArray(e.peers) && e.peers.length && emFresh(e.fetchedAt) && !emPeerCache[range]) {
-        emPeerCache[range] = e.peers;
-        emMeta[range] = e.fetchedAt;
-      }
+  const em = (macroSnapshot && macroSnapshot.em) || {};
+  for (const range of Object.keys(em)) {
+    const e = em[range];
+    if (e && Array.isArray(e.peers) && e.peers.length) {
+      emPeerCache[range] = e.peers;
+      emMeta[range] = e.fetched_at || null;
     }
-  }
-  // 2. Drop stale session entries; the active range refetches immediately.
-  let dropped = 0;
-  for (const range of Object.keys(emPeerCache)) {
-    const t = emMeta[range] ? new Date(emMeta[range]).getTime() : 0;
-    if (!t || (Date.now() - t) >= EM_BLOB_MAX_AGE_MS) {
-      delete emPeerCache[range];
-      delete emMeta[range];
-      dropped++;
-    }
-  }
-  if (dropped) {
-    if (modes.fx === 'em') {
-      rebuildFx(); // restores a fresh blob payload, or refetches Yahoo when stale
-      appendLog(`✓ EM peers: ${dropped} stale range${dropped > 1 ? 's' : ''} dropped - active range refreshing`);
-    } else {
-      appendLog(`✓ EM peers: ${dropped} stale range${dropped > 1 ? 's' : ''} dropped - refreshes on next view`);
-    }
-  } else if (Object.keys(emPeerCache).length) {
-    appendLog('✓ EM peers: restored from saved data (no Yahoo fetch)');
   }
 }
 
-// Crude-oil data is the heaviest fetch on the site (~150 external requests, up
-// to a 26s function timeout), so Reload refreshes it FIRE-AND-FORGET: the other
-// live checks never wait on it. An hourly cap (CRUDE_CHECK_MIN_MS) keeps
-// impatient clicking from hammering the pipeline: the live-check runs at most
-// once per hour per session after a success - skipped reloads log and keep the
-// tile's current data, while failed checks never arm the cap, so the next
-// reload retries. The dashboard highlights + import bill/cover re-render when
-// a fresh payload lands, and the full crude section re-renders too when it's
-// the tab on screen.
-const CRUDE_CHECK_MIN_MS = 60 * 60 * 1000;
-let crudeCheckedAt = 0; // last successful crude pipeline fetch (session-scoped)
+// Reload re-reads the snapshot and re-renders the crude figures. Cheap: one
+// static file, not the ~150 upstream requests the live pipeline made.
 async function refreshCrudeData() {
-  if (crudeData && Date.now() - crudeCheckedAt < CRUDE_CHECK_MIN_MS) {
-    appendLog(`ℹ Crude live-check skipped - last ran ${freshAgeText(Date.now() - crudeCheckedAt)} (hourly cap); tile keeps current data`);
-    return;
-  }
   crudeData = null;
   crudePromise = null;
-  appendLog('Crude data refreshing in background…');
   try {
+    await loadMacroSnapshot(true);
     await loadCrudeData();
     renderCrudeHighlights();
     const sec = document.getElementById('sec-crude');
     if (sec && sec.classList.contains('active')) await renderCrudeSection();
-    appendLog('✓ Crude data refreshed (import bill updated)');
+    appendLog('✓ Crude figures reloaded from the committed snapshot');
   } catch (err) {
-    appendLog(`ℹ Crude refresh unavailable: ${err.message} - tile keeps last data`);
+    appendLog('ℹ Crude figures unavailable: ' + err.message);
   }
 }
 
 // Write the current merged records back through data-sync so repeat reloads
 // restore them instead of re-scraping the same weeks from RBI.
-async function persistSyncRecords() {
-  // Blob down → save into this browser's local mirror so the next reload in
-  // this browser still restores the merged weeks without re-scraping RBI.
-  if(syncDown){ syncLocalWrite({ records }); return; }
-  try {
-    const res = await fetch(SYNC_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ records }),
-    });
-    if (res.ok) appendLog(`✓ Saved merged data (${records.length} weeks) - next reload stays up to date`);
-    else appendLog(`⚠ Could not save merged data (HTTP ${res.status})`);
-  } catch (err) {
-    appendLog(`⚠ Could not save merged data: ${err.message}`);
-  }
-}
-
 // Merge a single live-fetched record into the global set (dedupe by date).
 // Returns true when the record is new; upgrades in place when a same-date
 // record already exists.
-/* Shape-check a record before it joins the series. The blob is a shared cache
-   anyone can write to, so nothing about a stored record is trusted: the date
-   must be a real ISO day (a record whose "date" is markup is exactly how a
-   payload reached the table before), numbers must be finite, and every string
-   is stripped of angle brackets and capped. */
+/* A record only joins the series if its date is a real ISO day. */
 const ISO_DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
-function cleanLiveRecord(rec){
-  if(!rec || typeof rec !== 'object' || Array.isArray(rec)) return null;
-  const date = typeof rec.date === 'string' ? rec.date : '';
-  if(!ISO_DAY_RE.test(date) || isNaN(new Date(date).getTime())) return null;
-  const out = { date };
-  for(const k of Object.keys(rec)){
-    if(k === 'date' || !/^[A-Za-z0-9_]{1,40}$/.test(k)) continue;
-    const v = rec[k];
-    if(typeof v === 'number' && isFinite(v)) out[k] = v;
-    else if(typeof v === 'string') out[k] = v.replace(/[<>]/g,'').slice(0,400);
-    else if(v === null || typeof v === 'boolean') out[k] = v;
-  }
-  // Decomposition sanity (defence against saved/live payloads written before
-  // the parser's column-swap fix): the WSS sheet lays rows out as
-  // [₹ crore | US$ mn], so a swapped payload shows fca_usd ≈ 9× fca_inr. In
-  // correct data the USD-mn value is always below the INR-cr value, so any
-  // inversion is unambiguous - swap it back rather than plot a 9× lie.
-  for (const [usd, inr] of [['fca_usd','fca_inr'], ['sdr_usd','sdr_inr'], ['imf_reserve_usd','imf_reserve_inr']]) {
-    const a = out[usd], b = out[inr];
-    if (a != null && b != null && a > b) { out[usd] = b; out[inr] = a; }
-  }
-  // A USD-mn component can never exceed the week's total reserves; if one
-  // does it is a stray ₹-crore figure without its pair - drop it (the merge
-  // below then lets the file's parsed value, if any, win).
-  if (out.total_usd != null) {
-    for (const k of ['fca_usd', 'sdr_usd', 'imf_reserve_usd']) {
-      if (out[k] != null && out[k] > out.total_usd) out[k] = null;
-    }
-  }
-  return out;
-}
-function mergeLiveRecord(rec) {
-  const clean = cleanLiveRecord(rec);
-  if (!clean) return false;
-  const i = records.findIndex(r => r.date === clean.date);
-  if (i >= 0) {
-    // Merge field-by-field: a null in a saved/live payload means "not parsed
-    // at the time", never real data - it must not shadow a value the file
-    // already carries (e.g. decomposition fields filled by a later backfill).
-    const merged = Object.assign({}, records[i]);
-    for (const k of Object.keys(clean)) {
-      if (clean[k] === null && merged[k] != null) continue;
-      merged[k] = clean[k];
-    }
-    records[i] = merged; return false;
-  }
-  records.push(clean);
-  return true;
-}
-
 // Point the footer's "latest Friday" link at the most recent record we have.
 function updateFooterLink(){
   const latest = records[records.length-1];
@@ -795,6 +462,7 @@ function updateUI(){
   const summary = document.getElementById('weekly-summary');
   if (summary) summary.classList.add('show');
   renderWeeklySummary();
+  renderDataVintage();
   const snapshotText = {
     'snapshot-observation': fmtDate(latest.date),
     'snapshot-generated': generatedText,
@@ -2393,8 +2061,8 @@ function closeRidge(){
   const t = document.getElementById('ridge-toggle');
   if(t){ t.classList.remove('on'); t.setAttribute('aria-expanded', 'false'); }
 }
-// All crude data fetched live from /.netlify/functions/fetch-crude
-// (PPAC monthly data + TankerMap AIS + Yahoo Finance prices, server-side).
+// Crude data (PPAC monthly + TankerMap AIS + Yahoo prices) from the committed
+// macro snapshot's `crude` source, refreshed by the weekly job.
 let crudeData = null;
 let crudePromise = null;
 let crudeCharts = {};
@@ -2404,28 +2072,31 @@ async function loadCrudeData() {
   if (!crudePromise) {
     crudePromise = (async () => {
       setCrudeStatus('loading');
-      try {
-        const res = await fetch('/.netlify/functions/fetch-crude?action=all');
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        if (data.error) throw new Error(data.error);
-        crudeData = {
-          daily:      data.daily_estimates      || [],
-          ports:      data.port_summaries       || {},
-          tankers:    data.india_bound_tankers   || [],
-          monthly:    data.ppac_monthly_barrels  || {},
-          quality:    data.quality_metrics       || {},
-          prices:     data.live_prices           || {},
-          ppac_import_price_usd_bbl: data.ppac_import_price_usd_bbl ?? null,
-          ppac_price_month:          data.ppac_price_month          ?? null,
-          fetched_at: data.fetched_at            || new Date().toISOString(),
-        };
-        crudeCheckedAt = Date.now(); // arms the hourly cap on explicit-reload live-checks
-        setCrudeStatus('done');
-      } catch (e) {
-        crudePromise = null; // allow a retry on the next call
-        setCrudeStatus('error', e.message);
-        throw e;
+      await loadMacroSnapshot();
+      const src = macroSource('crude');
+      const data = src && src.payload;
+      if (!data) {
+        crudePromise = null;
+        setCrudeStatus('error', 'no crude figures in the committed snapshot');
+        throw new Error('no crude figures in the committed snapshot');
+      }
+      crudeData = {
+        daily:      data.daily_estimates      || [],
+        ports:      data.port_summaries       || {},
+        tankers:    data.india_bound_tankers  || [],
+        monthly:    data.ppac_monthly_barrels || {},
+        quality:    data.quality_metrics      || {},
+        prices:     data.live_prices          || {},
+        ppac_import_price_usd_bbl: data.ppac_import_price_usd_bbl ?? null,
+        ppac_price_month:          data.ppac_price_month          ?? null,
+        fetched_at: data.fetched_at || src.fetched_at || null,
+        stale:      !!src.stale,
+      };
+      setCrudeStatus('done');
+      const at = document.getElementById('crude-fetched-at');
+      if (at) {
+        at.textContent = 'Figures fetched ' + fetchedOn(crudeData.fetched_at) +
+          (src.stale ? ' - the last run could not refresh them' : '');
       }
       return crudeData;
     })();
@@ -3197,32 +2868,86 @@ function printDashboard(){ window.print(); }
 // receipts) plus the daily FII/DII history chart load from the
 // functions. They serve real data when scraping succeeds and fall back to
 // curated values flagged with `status: static fallback` when it doesn't.
-const MACRO_ENDPOINTS = {
-  fii:    '/.netlify/functions/fetch-fii',
-  fiih:   '/.netlify/functions/fetch-fii-history',
-  fxintv: '/.netlify/functions/fetch-fx-intervention',
-  gsec:   '/.netlify/functions/fetch-gsec',
-  tax:    '/.netlify/functions/fetch-tax',
-  reer:   '/.netlify/functions/fetch-reer',
-  fng:    '/.netlify/functions/fetch-sentiment',
-  debt:   '/.netlify/functions/fetch-external-debt',
+// The macro tiles read one committed file. Each source inside it carries the
+// date it was fetched and a `stale` flag, so a tile whose upstream was down
+// shows its last good figure and says so.
+const MACRO_KEYS = ['fii', 'fiih', 'fxintv', 'gsec', 'tax', 'reer', 'fng', 'debt'];
+const MACRO_LABELS = {
+  fii: 'Foreign portfolio flows',
+  fiih: 'FII and DII daily flows',
+  fxintv: 'RBI forward book',
+  gsec: '10-year G-Sec yield and repo rate',
+  tax: 'Tax receipts',
+  reer: 'Rupee REER',
+  fng: 'Fear & Greed meter',
+  debt: 'World Bank debt ranking',
+  crude: 'Crude imports and prices',
 };
 let macroData  = {};
-// World's biggest-borrower ranking (World Bank QEDS): loaded with the macro
-// cards, plus a static-file fallback (external-debt.json, regenerated on
-// every deploy/cron) for local previews without the live functions.
 let debtData = null;
-async function loadExternalDebt(noStore, debtRefresh){
-  if(debtRefresh === undefined) debtRefresh = noStore;
-  // debtRefresh (explicit Reload) also appends ?refresh=1 so the function busts
-  // its own 6h in-process memo and re-pulls the World Bank API - not just the
-  // browser cache. Plain page loads re-check past the browser cache but keep
-  // the server memo (World Bank QEDS moves quarterly).
-  const url = debtRefresh ? MACRO_ENDPOINTS.debt + '?refresh=1' : MACRO_ENDPOINTS.debt;
+
+async function loadMacroSnapshot(noStore) {
+  if (macroSnapshot && !noStore) return macroSnapshot;
   try {
-    const r = await fetch(url, noStore ? { cache: 'no-store' } : { cache: 'default' });
-    if (r.ok) { debtData = await r.json(); return; }
-  } catch (_) { /* fall through to the static file */ }
+    const url = SNAPSHOT_URL + (noStore ? '?v=' + Date.now() : '');
+    const r = await fetch(url, { cache: noStore ? 'no-store' : 'default' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    if (!j || !j.sources) throw new Error('no sources in the file');
+    macroSnapshot = j;
+    macroSnapshotAt = Date.now();
+  } catch (err) {
+    appendLog('ℹ Macro snapshot unavailable (' + err.message + ') - tiles keep their last values');
+  }
+  return macroSnapshot;
+}
+function macroSource(id) {
+  return (macroSnapshot && macroSnapshot.sources && macroSnapshot.sources[id]) || null;
+}
+function fetchedOn(iso) {
+  if (!iso) return 'an earlier run';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return 'an earlier run';
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+
+/* When each figure was fetched, in plain words: the weekly file's own date, then
+   one entry per macro source, stale ones flagged. Replaces the old promise that
+   "Reload" would go and get fresher numbers - it cannot, and saying so is better
+   than implying it. */
+function renderDataVintage() {
+  const el = document.getElementById('data-vintage');
+  if (!el) return;
+  const parts = [];
+  const latest = records[records.length - 1];
+  if (latest) {
+    const meta = window.__rbiSnapshotMeta || {};
+    parts.push('Reserves, gold, USD/INR, Nifty and Sensex: week ended ' + fmtDate(latest.date) + ', fetched ' + fetchedOn(meta.fetched_at) + '.');
+    const age = Math.floor((Date.now() - new Date(latest.date + 'T00:00:00Z').getTime()) / 86400000);
+    if (age > 16) parts.push('⚠ No new week has been added for ' + age + ' days - the weekly job may have stopped.');
+  }
+  if (macroSnapshot) {
+    const ok = [], fallback = [], kept = [], none = [];
+    for (const id of Object.keys(MACRO_LABELS)) {
+      const src = macroSource(id);
+      if (!src || !src.payload) none.push(MACRO_LABELS[id]);
+      else if (src.status === 'fallback') fallback.push(MACRO_LABELS[id]);
+      else if (src.stale) kept.push(MACRO_LABELS[id] + ' (last good copy from ' + fetchedOn(src.fetched_at) + ')');
+      else ok.push(MACRO_LABELS[id]);
+    }
+    if (ok.length) parts.push('Also refreshed on ' + fetchedOn(macroSnapshot.fetched_at) + ': ' + ok.join(', ') + '.');
+    if (fallback.length) parts.push('The publisher was unreachable on the last run for ' + fallback.join(', ') + ', so those show the publisher's own fallback figure.');
+    if (kept.length) parts.push('Could not be reached on the last run: ' + kept.join(', ') + '.');
+    if (none.length) parts.push('No figure yet: ' + none.join(', ') + '.');
+  }
+  el.textContent = parts.join(' ');
+  el.classList.toggle('stale', /⚠|unreachable|Could not be reached/.test(el.textContent));
+}
+
+async function loadExternalDebt() {
+  const src = macroSource('debt');
+  if (src && src.payload) { debtData = src.payload; return; }
+  // Static-file fallback for a snapshot that has not been written yet.
   try {
     const r = await fetch('external-debt.json', { cache: 'no-cache' });
     if (r.ok) debtData = await r.json();
@@ -3272,22 +2997,16 @@ const MACRO_EVENTS = [
 // cache (used by the Reload live refresh); returns false only when the fetch
 // loop itself blew up (offline etc.) - individual endpoint failures just store
 // null, exactly like the initial load.
-async function fetchAllMacro(noStore, debtRefresh){
-  const keys = Object.keys(MACRO_ENDPOINTS);
-  let settled;
-  try {
-    settled = await Promise.allSettled(
-      keys.map(k => fetch(MACRO_ENDPOINTS[k], noStore ? { cache: 'no-store' } : { cache: 'default' })
-                          .then(r => r.ok ? r.json() : null)
-                          .catch(() => null))
-    );
-  } catch(_) { return false; }
-  for (let i = 0; i < keys.length; i++) {
-    macroData[keys[i]] = settled[i].status === 'fulfilled' ? settled[i].value : null;
+async function fetchAllMacro(noStore){
+  const snap = await loadMacroSnapshot(noStore);
+  if (!snap) return false;
+  for (const k of MACRO_KEYS) {
+    const src = macroSource(k);
+    macroData[k] = src && src.payload ? src.payload : null;
   }
   // The borrower ranking goes to its own store (it also has a static-file
   // fallback and feeds the chart card); keep it out of macroData.
-  await loadExternalDebt(noStore, debtRefresh);
+  await loadExternalDebt();
   await loadFiiHistory();
   return true;
 }
@@ -3300,6 +3019,7 @@ async function loadMacroData(){
   // Reload busts it with ?refresh=1.
   await fetchAllMacro(true, false);
   renderMacroCards();
+  renderDataVintage();
   const mex = document.getElementById('metric-extras');
   if(mex) mex.classList.add('show');
 }
@@ -3314,7 +3034,8 @@ async function refreshMacroData(){
   const ok = await fetchAllMacro(true);
   if(!ok){ appendLog('ℹ Macro refresh skipped - endpoints unreachable'); return; }
   renderMacroCards();
-  const any = Object.keys(MACRO_ENDPOINTS).some(k => macroData[k] != null);
+  renderDataVintage();
+  const any = MACRO_KEYS.some(k => macroData[k] != null);
   appendLog(any
     ? '✓ Macro cards refreshed (FII, G-Sec, tax, REER, forward source)'
     : 'ℹ Macro refresh: endpoints unavailable here');
@@ -3443,25 +3164,12 @@ function renderImportCover(){
    Used so the crude price KPI shows the live Brent price even when the
    heavyweight action=all crude pipeline fails. Session-cached so repeated
    renders don't re-hit Yahoo. */
-let brentPriceCache = null; // { price, date, fetchedAt }
-const BRENT_CACHE_MS = 15 * 60 * 1000; // 15 min
 async function fetchBrentPrice(){
-  const now = Date.now();
-  if(brentPriceCache && now - brentPriceCache.fetchedAt < BRENT_CACHE_MS){
-    return brentPriceCache;
-  }
-  try {
-    const res = await fetch('/.netlify/functions/fetch-crude?action=prices', { cache: 'no-cache' });
-    const j = await res.json();
-    brentPriceCache = {
-      price: j.brent ?? null,
-      date:  j.brent_date ?? null,
-      fetchedAt: now,
-    };
-    return brentPriceCache;
-  } catch(_){
-    return { price: null, date: null, fetchedAt: now };
-  }
+  // Brent comes from the committed crude payload; no separate request.
+  await loadMacroSnapshot();
+  const src = macroSource('crude');
+  const p = (crudeData && crudeData.prices) || (src && src.payload && src.payload.live_prices) || {};
+  return { price: p.brent != null ? p.brent : null, date: p.brent_date || null, fetchedAt: Date.now() };
 }
 
 /* ─── Crude price KPI (standalone, independent) ─────────────────────────
@@ -3986,56 +3694,21 @@ function renderVolatility(){
 }
 
 // EM Peer overlay - indexed-to-100 INR/BRL/IDR/CNY/ZAR over a selectable
-// lookback (1M/3M/6M/1Y tabs). Yahoo is fetched SERVER-SIDE by
-// /.netlify/functions/fetch-em-peers (the browser can't call Yahoo directly on
-// arbitrary origins - CORS); each range is cached per session after its first
-// fetch, and the tab falls back to an empty series when the function is
-// unavailable (e.g. static local preview).
+// lookback (1M/3M/6M/1Y tabs). Yahoo is read by the weekly job, server-side, and
+// committed as macro-snapshot.json's `em` map (one payload per range); each
+// range is cached per session after its first read. No range in the file = the
+// tab draws its empty state.
 async function loadEmPeers(range){
   range = range || '6mo';
-  if(emPeerCache[range]) return emPeerCache[range];
-  // Fresh persisted payload in the blob? Restore it instead of hitting Yahoo.
-  if (syncBlob && syncBlob.em && syncBlob.em[range]) {
-    const e = syncBlob.em[range];
-    if (Array.isArray(e.peers) && e.peers.length && emFresh(e.fetchedAt)) {
-      emPeerCache[range] = e.peers;
-      emMeta[range] = e.fetchedAt;
-      return e.peers;
-    }
+  if (emPeerCache[range]) return emPeerCache[range];
+  await loadMacroSnapshot();
+  const e = macroSnapshot && macroSnapshot.em && macroSnapshot.em[range];
+  if (e && Array.isArray(e.peers) && e.peers.length) {
+    emPeerCache[range] = e.peers;
+    emMeta[range] = e.fetched_at || null;
+    return e.peers;
   }
-  try {
-    const r = await fetch('/.netlify/functions/fetch-em-peers?range=' + encodeURIComponent(range) + '&interval=1d', { cache: 'no-cache' });
-    const j = r.ok ? await r.json() : null;
-    if(j && Array.isArray(j.peers) && j.peers.length) {
-      emPeerCache[range] = j.peers;
-      emMeta[range] = new Date().toISOString();
-      persistEmToBlob(range, j.peers); // fire-and-forget - never blocks the chart
-    }
-  } catch(_) { /* keep cache empty → EM tab draws its empty state */ }
-  return emPeerCache[range] || [];
-}
-
-// Persist a freshly fetched EM payload into the data-sync blob (key `em`) so
-// repeat reloads restore it instead of re-fetching from Yahoo. Records and the
-// saved forward figure ride along so the write never loses them.
-async function persistEmToBlob(range, peers) {
-  const em = Object.assign({}, (syncBlob && syncBlob.em) || {});
-  em[range] = { peers, fetchedAt: new Date().toISOString() };
-  const fwd = (syncBlob && syncBlob.forward) ? syncBlob.forward : undefined;
-  // Blob down → cache the payload in this browser's local mirror instead.
-  if(syncDown){
-    syncLocalWrite(Object.assign({ records, em }, fwd ? { forward: fwd } : {}));
-    if (syncBlob) syncBlob.em = em; // keep the in-session copy current
-    return;
-  }
-  try {
-    const res = await fetch(SYNC_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ records, ...(fwd ? { forward: fwd } : {}), em }),
-    });
-    if (res.ok && syncBlob) syncBlob.em = em; // keep the local copy current
-  } catch (_) { /* persist failure is non-fatal - the session cache still works */ }
+  return []; // the EM tab draws its empty state
 }
 
 // ─── FII + DII daily history chart ──────────────────────────────────────────

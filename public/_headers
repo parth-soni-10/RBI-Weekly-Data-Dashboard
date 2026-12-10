@@ -11,9 +11,8 @@
 # synchronous Netlify function was, so the scrapers that walk several upstream
 # weeks or pages sequentially have more room, not less.
 #
-# The site is static with same-origin scripts/styles/fonts, plus the Cloudflare
-# Web Analytics beacon that Pages injects; the function API lives under /data/*
-# and /.netlify/functions/*.
+# The site is fully static with same-origin scripts/styles/fonts only; the
+# function API lives under /data/* and /.netlify/functions/*.
 
 # frame-ancestors names the Dashboard Portal alongside 'self': the portal shows
 # this dashboard in a preview frame, and 'none' made every preview refuse to
@@ -24,11 +23,16 @@
 # The portal's workers.dev hostname used to be listed here beside its Pages
 # address, because both hosts served it and a frame's origin is whichever it
 # loaded from. The Workers are gone; the Pages address is the only one left.
-#
-# The Cloudflare Web Analytics beacon is the one third-party script: Pages
-# injects static.cloudflareinsights.com/beacon.min.js, which posts to
-# cloudflareinsights.com. Both hosts are allowed in the CSP below.
 /*
+
+  # HTTPS-only: one year, and every subdomain of the host follows. Same line as
+  # the Irish Visa Tracker's policy.
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+
+  # No other site may frame the dashboard. The CSP's frame-ancestors below is
+  # the control browsers actually enforce; this header is the legacy half of
+  # the same rule, and browsers that understand frame-ancestors ignore it.
+  X-Frame-Options: DENY
 
   X-Content-Type-Options: nosniff
 
@@ -36,7 +40,7 @@
 
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'self' https://dashboards-home-portal.pages.dev; base-uri 'self'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self' https://dashboards-home-portal.pages.dev; base-uri 'self'; form-action 'self'
 
 # Long-cache the vendored libraries and the icons (they change only with a
 # deploy).

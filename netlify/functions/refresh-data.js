@@ -32,6 +32,14 @@
 //   debt          public/external-debt.json           scripts/fetch-debt-rankings.js
 //   sentiment     public/sentiment-history.json       scripts/snapshot-sentiment.js
 //   fii-dii       public/fii-dii-history.json         scripts/snapshot-fii-dii.js
+//   macro         public/macro-snapshot.json           scripts/snapshot-macro.js
+//
+// `macro` is the tiles and charts below the headline - FPI flows, G-Sec, tax,
+// REER, Fear & Greed, the World Bank ranking, crude, EM peers. The page used to
+// fetch them from /.netlify/functions/* in the browser; it now reads this one
+// committed file, so this step is what keeps them current. Each source inside
+// it is refreshed on its own and a failed source keeps its last good copy,
+// marked stale with the date that copy was fetched.
 //
 // Every step calls the builder that its CLI calls, so `npm run refresh` and the
 // scheduled run write the same bytes - the reason those builders were split out
@@ -81,6 +89,7 @@ const { buildFwdMonthlyFile } = require("../../scripts/update-fwd-monthly.js");
 const { buildExternalDebtFile } = require("../../scripts/fetch-debt-rankings.js");
 const { buildSentimentFile } = require("../../scripts/snapshot-sentiment.js");
 const { buildFiiHistoryFile } = require("../../scripts/snapshot-fii-dii.js");
+const { buildMacroSnapshot } = require("../../scripts/snapshot-macro.js");
 const { injectSnapshot } = require("../../scripts/inject-snapshot.js");
 
 const RBI = "public/rbi-data.json";
@@ -90,6 +99,7 @@ const FX_INTERVENTION = "netlify/functions/fetch-fx-intervention.js";
 const DEBT = "public/external-debt.json";
 const SENTIMENT = "public/sentiment-history.json";
 const FII_DII = "public/fii-dii-history.json";
+const MACRO = "public/macro-snapshot.json";
 
 // How many weeks one invocation may fetch. fetch-all is incremental, so in a
 // normal Friday this is 0 or 1; the cap exists for the other case - a cold or
@@ -174,6 +184,15 @@ const STEPS = [
     path: FII_DII,
     label: "FII/DII flow history",
     run: ({ priorText }) => buildFiiHistoryFile({ priorText }),
+  },
+  {
+    id: "macro",
+    path: MACRO,
+    label: "Macro snapshot (tiles, charts, crude)",
+    run: async ({ priorText, log }) => {
+      const built = await buildMacroSnapshot({ priorText, log });
+      return { text: built.text, detail: built.detail };
+    },
   },
 ];
 
@@ -308,5 +327,5 @@ module.exports = {
   comparable,
   STEPS,
   DEFAULT_WEEK_LIMIT,
-  PATHS: { RBI, FEED, INDEX, FX_INTERVENTION, DEBT, SENTIMENT, FII_DII },
+  PATHS: { RBI, FEED, INDEX, FX_INTERVENTION, DEBT, SENTIMENT, FII_DII, MACRO },
 };
