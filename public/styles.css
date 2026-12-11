@@ -375,6 +375,14 @@ html{-webkit-tap-highlight-color:transparent}
 [data-peer-dot="CHN"]{background:#f97070}
 [data-peer-dot="RUS"]{background:#8b9bb4}
 .peers-table caption{caption-side:top;text-align:left;font-size:12px;line-height:1.6;color:var(--ink3);padding:0 0 .6rem}
+/* Five short columns fit a phone without the 640px floor the other tables
+   need, so this one shrinks instead of forcing a sideways swipe. */
+@media(max-width:560px){
+  .tbl-scroll .peers-table{min-width:0}
+  .peers-table th,.peers-table td{padding:.42rem .4rem}
+  .peers-table{font-size:11px}
+  .peers-table caption{font-size:11px}
+}
 .peers-table th[scope="row"]{font-family:var(--mono);font-weight:500;color:var(--ink2)}
 .peers-table td{font-family:var(--mono)}
 
