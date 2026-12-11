@@ -230,7 +230,7 @@ header.header-scrolled{box-shadow:var(--shadow);border-bottom-color:var(--border
 .section.active{display:block}
 
 /* ─── Shared surface ─────────────────────────────────────────────────── */
-.note-strip,.fetch-panel,.weekly-summary,.tbl-intro,.tbl-wrap,.chart-card,
+.note-strip,.fetch-panel,.weekly-summary,.chg-card,.tbl-intro,.tbl-wrap,.chart-card,
 .macro-context,.mex,.mctx,.mc{
   background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);
   box-shadow:var(--shadow-sm);
@@ -349,6 +349,34 @@ html{-webkit-tap-highlight-color:transparent}
 .weekly-summary strong{color:var(--ink);font-weight:600}
 .weekly-summary .lucide{width:15px;height:15px;color:var(--brand);flex-shrink:0;margin-top:2px}
 .weekly-summary .panel-label{display:flex;gap:.5rem;align-items:center;color:var(--brand);margin-bottom:.5rem;text-transform:none;letter-spacing:.01em;font-size:12px}
+
+/* ─── What changed this week (top of the dashboard) ───────────────────
+   Five plain lines, each with the two dates it compares. 16px on every
+   screen: it is the one block meant to be read without the tables. */
+.chg-card{padding:1rem 1.15rem;margin-bottom:1.1rem;border-left:3px solid var(--brand)}
+.chg-card .panel-label{color:var(--brand);text-transform:none;letter-spacing:.01em;font-size:12px}
+.chg-list{list-style:none;margin:.45rem 0 0;padding:0;display:grid;gap:.6rem}
+.chg-line{display:block;font-size:16px;line-height:1.45;color:var(--ink);min-width:0}
+.chg-what{font-weight:600}
+.chg-date{display:block;margin-top:.15rem;font-size:12px;color:var(--ink3);font-family:var(--mono);letter-spacing:-.01em}
+.chg-note{margin-top:.7rem;font-size:12px;line-height:1.6;color:var(--ink3)}
+@media(max-width:430px){
+  .chg-card{padding:.85rem .8rem}
+  .chg-list{gap:.5rem}
+}
+
+/* ─── Reserves vs peers ─────────────────────────────────────────────── */
+.peer-sources{list-style:none;margin:.5rem 0 0;padding:0;display:grid;gap:.3rem}
+.peer-sources li{font-size:12.5px;line-height:1.6;color:var(--ink2)}
+.peer-sources strong{color:var(--ink);font-weight:600}
+.peer-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:.35rem;vertical-align:1px}
+[data-peer-dot="IND"]{background:#f59e0b}
+[data-peer-dot="BRA"]{background:#2fb67c}
+[data-peer-dot="CHN"]{background:#f97070}
+[data-peer-dot="RUS"]{background:#8b9bb4}
+.peers-table caption{caption-side:top;text-align:left;font-size:12px;line-height:1.6;color:var(--ink3);padding:0 0 .6rem}
+.peers-table th[scope="row"]{font-family:var(--mono);font-weight:500;color:var(--ink2)}
+.peers-table td{font-family:var(--mono)}
 
 /* ─── Glossary dotted hints ─────────────────────────────────────────── */
 [data-glossary]{border-bottom:1px dotted var(--border3);cursor:help;position:relative}

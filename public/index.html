@@ -323,6 +323,7 @@
       <a class="nav-link active" href="#sec-dashboard" data-click="return showSection(dashboard,$el)"><i data-lucide="layout-dashboard"></i>Dashboard</a>
       <a class="nav-link" href="#sec-table" data-click="return showSection(table,$el)"><i data-lucide="table-2"></i>10-Week Table</a>
       <a class="nav-link" href="#sec-compare" data-click="return showSection(compare,$el)"><i data-lucide="git-compare"></i>Compare</a>
+      <a class="nav-link" href="#sec-peers" data-click="return showSection(peers,$el)"><i data-lucide="globe"></i>Reserves vs Peers</a>
       <a class="nav-link" href="#sec-crude" data-click="return showSection(crude,$el)"><i data-lucide="ship"></i>Crude Oil Imports</a>
       <a class="nav-link" href="#sec-pmcares" data-click="return showSection(pmcares,$el)"><i data-lucide="hand-heart"></i>PM CARES Fund</a>
     </nav>
@@ -349,6 +350,23 @@
 
 <main id="main">
 <div class="section active" id="sec-dashboard">
+  <!-- "What changed this week": the lines between the chg markers are baked
+       from rbi-data.json by scripts/inject-snapshot.js (public/week-changes.js)
+       and re-rendered by app.js after the data loads, so a reader with no
+       script still sees the week's moves. -->
+  <div class="chg-card" id="week-changes" aria-labelledby="chg-title">
+    <div class="panel-label" id="chg-title">What changed this week</div>
+    <ul class="chg-list" id="chg-list">
+    <!-- chg:start -->
+      <li class="chg"><span class="chg-line"><span class="chg-what">Foreign exchange reserves</span>: down $1.5 billion to $699.4 billion</span><span class="chg-date"><time datetime="2026-11-27">27 Nov 2026</time> vs <time datetime="2026-11-20">20 Nov 2026</time></span></li>
+      <li class="chg"><span class="chg-line"><span class="chg-what">Foreign currency assets</span>: up $1.9 billion to $585.0 billion</span><span class="chg-date"><time datetime="2026-11-27">27 Nov 2026</time> vs <time datetime="2026-11-20">20 Nov 2026</time></span></li>
+      <li class="chg"><span class="chg-line"><span class="chg-what">Gold reserves</span>: down $3.3 billion to $91.2 billion</span><span class="chg-date"><time datetime="2026-11-27">27 Nov 2026</time> vs <time datetime="2026-11-20">20 Nov 2026</time></span></li>
+      <li class="chg"><span class="chg-line"><span class="chg-what">Rupee (USD/INR)</span>: stronger ₹0.85 to ₹92.45 per US dollar</span><span class="chg-date"><time datetime="2026-11-27">27 Nov 2026</time> vs <time datetime="2026-11-20">20 Nov 2026</time></span></li>
+      <li class="chg"><span class="chg-line"><span class="chg-what">Nifty 50</span>: down 193 points to 25,607</span><span class="chg-date"><time datetime="2026-11-27">27 Nov 2026</time> vs <time datetime="2026-11-20">20 Nov 2026</time></span></li>
+    <!-- chg:end -->
+    </ul>
+    <p class="chg-note">Two dated RBI Weekly Statistical Supplement observations. Only figures with a reading for both weeks are compared; a figure with no reading for the week says so.</p>
+  </div>
   <div id="snapshot-metrics" class="sr-snapshot" aria-label="Latest static weekly data snapshot">
     Latest committed snapshot: RBI WSS week ended <time id="snapshot-observation">27 November 2026</time>. Generated <time id="snapshot-generated">6 Dec 2026, 8:05 pm UTC</time>.
     Forex reserves: <span id="snapshot-reserves">6,99,390</span> USD million. Gold holdings: <span id="snapshot-gold">91,191</span> USD million.
@@ -781,6 +799,75 @@
   </div>
 </div>
 
+<div class="section" id="sec-peers">
+  <div class="note-strip">
+    <i data-lucide="globe" aria-hidden="true"></i>
+    <div><strong>What this compares:</strong> the size and the direction of total reserves for four large economies. It does not compare the strength of their currencies or economies - the reserves are held in different currencies and assets, and each country reports in US dollars at its own exchange rates. One indicator and one annual interval for all four (World Bank WDI), so the lines are comparable in the way the numbers allow and no more.</div>
+  </div>
+  <div class="tbl-intro">
+    <p><strong>Total reserves including gold, USD billion, end of year.</strong> India, Brazil, China and Russia all report this series to the World Bank on the same annual interval. A gap means the World Bank has no value for that country and year; the line is not filled in.</p>
+    <ul class="peer-sources" id="peer-sources">
+      <!-- peers-sources:start -->
+<li><strong>India</strong> - World Bank World Development Indicators (WDI), annual series FI.RES.TOTL.CD, latest 2025: $700.1 billion.</li>
+      <li><strong>Brazil</strong> - World Bank World Development Indicators (WDI), annual series FI.RES.TOTL.CD, latest 2025: $358.5 billion.</li>
+      <li><strong>China</strong> - World Bank World Development Indicators (WDI), annual series FI.RES.TOTL.CD, latest 2025: $3,748.7 billion.</li>
+      <li><strong>Russia</strong> - World Bank World Development Indicators (WDI), annual series FI.RES.TOTL.CD, latest 2024: $608.4 billion.</li>
+<!-- peers-sources:end -->
+    </ul>
+    <p class="chart-note">Switch a country on or off with its button under the chart title. The table lists every value with its year, so the figures stay readable with no script.</p>
+  </div>
+  <div class="chart-card">
+    <div class="chart-hdr"><div><h3 class="chart-title">Reserves over time: India, Brazil, China and Russia</h3><div class="chart-note">USD billion, end of year \u00b7 World Bank WDI FI.RES.TOTL.CD \u00b7 annual \u00b7 each line ends at that country's latest published year \u00b7 the chart draws when you reach it</div></div></div>
+    <div class="tab-row" id="peer-toggles" role="group" aria-label="Show or hide a country">
+      <button class="tab on" type="button" aria-pressed="true" data-click="return togglePeer($el,IND)"><span class="peer-dot" data-peer-dot="IND"></span>India</button>
+      <button class="tab on" type="button" aria-pressed="true" data-click="return togglePeer($el,BRA)"><span class="peer-dot" data-peer-dot="BRA"></span>Brazil</button>
+      <button class="tab on" type="button" aria-pressed="true" data-click="return togglePeer($el,CHN)"><span class="peer-dot" data-peer-dot="CHN"></span>China</button>
+      <button class="tab on" type="button" aria-pressed="true" data-click="return togglePeer($el,RUS)"><span class="peer-dot" data-peer-dot="RUS"></span>Russia</button>
+    </div>
+    <div class="chart-wrap"><canvas id="cPeers" role="img" aria-label="Line chart of total reserves for India, Brazil, China and Russia, USD billion, by year"></canvas></div>
+    <div class="chart-empty" id="peers-empty" hidden>The reserves chart could not be loaded. The table below still lists the committed values.</div>
+  </div>
+  <div class="tbl-wrap">
+    <div class="tbl-header"><h2>Every value, with its year</h2><div class="hdr-actions"><a class="dl" href="reserves-peers.json" download>Download JSON</a></div></div>
+    <div class="tbl-scroll">
+      <!-- peers-table:start -->
+<table class="peers-table">
+  <caption>Total reserves including gold, USD billion, end of year - World Bank World Development Indicators (WDI), indicator FI.RES.TOTL.CD. Latest World Bank year: 2025. Russia reports 2024, so its 2025 cell stays empty until the World Bank publishes it.</caption>
+  <thead><tr><th scope="col">Year</th><th scope="col">India</th><th scope="col">Brazil</th><th scope="col">China</th><th scope="col">Russia</th></tr></thead>
+  <tbody>
+        <tr><th scope="row">2025</th><td>700.1</td><td>358.5</td><td>3,748.7</td><td>-</td></tr>
+        <tr><th scope="row">2024</th><td>643.0</td><td>329.7</td><td>3,456.0</td><td>608.4</td></tr>
+        <tr><th scope="row">2023</th><td>627.8</td><td>355.0</td><td>3,449.5</td><td>597.2</td></tr>
+        <tr><th scope="row">2022</th><td>567.3</td><td>324.7</td><td>3,306.8</td><td>581.7</td></tr>
+        <tr><th scope="row">2021</th><td>638.5</td><td>362.2</td><td>3,427.9</td><td>632.2</td></tr>
+        <tr><th scope="row">2020</th><td>590.2</td><td>355.6</td><td>3,357.2</td><td>596.8</td></tr>
+        <tr><th scope="row">2019</th><td>463.5</td><td>356.9</td><td>3,222.9</td><td>555.2</td></tr>
+        <tr><th scope="row">2018</th><td>399.2</td><td>374.7</td><td>3,168.2</td><td>468.6</td></tr>
+        <tr><th scope="row">2017</th><td>412.6</td><td>374.0</td><td>3,235.7</td><td>432.7</td></tr>
+        <tr><th scope="row">2016</th><td>361.7</td><td>365.0</td><td>3,097.7</td><td>377.1</td></tr>
+        <tr><th scope="row">2015</th><td>353.3</td><td>356.5</td><td>3,405.3</td><td>368.0</td></tr>
+        <tr><th scope="row">2014</th><td>325.1</td><td>363.6</td><td>3,900.0</td><td>386.2</td></tr>
+        <tr><th scope="row">2013</th><td>298.1</td><td>358.8</td><td>3,880.4</td><td>509.7</td></tr>
+        <tr><th scope="row">2012</th><td>300.4</td><td>373.2</td><td>3,387.5</td><td>537.8</td></tr>
+        <tr><th scope="row">2011</th><td>298.7</td><td>352.0</td><td>3,254.7</td><td>497.4</td></tr>
+        <tr><th scope="row">2010</th><td>300.5</td><td>288.6</td><td>2,913.7</td><td>479.2</td></tr>
+        <tr><th scope="row">2009</th><td>284.7</td><td>238.5</td><td>2,452.9</td><td>439.3</td></tr>
+        <tr><th scope="row">2008</th><td>257.4</td><td>193.8</td><td>1,966.0</td><td>426.3</td></tr>
+        <tr><th scope="row">2007</th><td>276.6</td><td>180.3</td><td>1,546.4</td><td>478.8</td></tr>
+        <tr><th scope="row">2006</th><td>178.0</td><td>85.8</td><td>1,080.8</td><td>303.8</td></tr>
+        <tr><th scope="row">2005</th><td>137.8</td><td>53.8</td><td>831.4</td><td>182.3</td></tr>
+        <tr><th scope="row">2004</th><td>131.6</td><td>52.9</td><td>622.9</td><td>126.3</td></tr>
+        <tr><th scope="row">2003</th><td>103.7</td><td>49.3</td><td>416.2</td><td>78.4</td></tr>
+        <tr><th scope="row">2002</th><td>71.6</td><td>37.8</td><td>297.7</td><td>48.3</td></tr>
+        <tr><th scope="row">2001</th><td>49.1</td><td>35.9</td><td>220.1</td><td>36.3</td></tr>
+        <tr><th scope="row">2000</th><td>41.1</td><td>33.0</td><td>171.8</td><td>27.7</td></tr>
+  </tbody>
+</table>
+<!-- peers-table:end -->
+    </div>
+  </div>
+</div>
+
 <div class="section" id="sec-crude">
   <div class="tbl-intro">
     <p><strong>India Crude Oil Import Data</strong> - daily estimates built from PPAC official monthly data, AIS tanker tracking via TankerMap, and Brent/WTI spot prices from Yahoo Finance. The figures come from the last scheduled refresh; the fetch date is printed below.</p>
@@ -1006,6 +1093,7 @@
      labels and travels between their widths (copyCsvText() falls back to plain
      text when this never loads). -->
 <script src="dynamic-button.js" defer></script>
+<script src="week-changes.js" defer></script>
 <script src="app.js" defer></script>
 <!-- After app.js, so initMacroToggle() has already written aria-checked from
      the stored rbi-macro value when the component reads it: a strip restored

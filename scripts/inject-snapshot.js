@@ -1,3 +1,5 @@
+const { build: buildChanges, render: renderChanges } = require("../public/week-changes.js");
+
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 function formatNumber(value, decimals = 0) {
@@ -14,6 +16,14 @@ function formatDate(value) {
   return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-IN", {
     day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
   });
+}
+
+// Blocks that are generated wholesale (the change lines) live between a
+// start/end comment pair; the comments are the contract with the markup.
+function replaceBlock(html, name, inner) {
+  const pattern = new RegExp(`(<!-- ${name}:start -->)[\\s\\S]*?(<!-- ${name}:end -->)`);
+  if (!pattern.test(html)) throw new Error(`the ${name} block is missing from index.html`);
+  return html.replace(pattern, (_, open, close) => `${open}\n      ${inner}\n    ${close}`);
 }
 
 function replaceElementText(html, id, text) {
@@ -64,6 +74,10 @@ function injectSnapshot(html, rbiDataText) {
   if (snapshot.date_modified) dataset.dateModified = snapshot.date_modified;
   if (snapshot.temporal_coverage) dataset.temporalCoverage = snapshot.temporal_coverage;
   output = output.replace(schemaPattern, (_, open, _body, close) => `${open}\n${JSON.stringify(schema, null, 2)}\n${close}`);
+
+  // "What changed this week", from the same records: see public/week-changes.js
+  // for why the page ships this baked and not only drawn by a script.
+  output = replaceBlock(output, "chg", renderChanges(buildChanges(records)));
 
   for (const [id, value] of Object.entries({
     "snapshot-observation": dateText,

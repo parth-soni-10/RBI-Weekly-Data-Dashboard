@@ -40,6 +40,7 @@ function showSection(name, el) {
   }
   if(name==='crude') renderCrudeSection().catch(()=>{});
   if(name==='compare' && records.length){ cmpEnsureDefaults(); fillCompareSelects(); renderCompare(); }
+  if(name==='peers') armPeers();
   hashSave();
   return false;
 }
@@ -467,6 +468,7 @@ async function updateUI(){
   const summary = document.getElementById('weekly-summary');
   if (summary) summary.classList.add('show');
   renderWeeklySummary();
+  renderWeekChanges();
   renderDataVintage();
   const snapshotText = {
     'snapshot-observation': fmtDate(latest.date),
@@ -4064,9 +4066,128 @@ function updatePrintVintage(){
     ' · rbi.org.in';
 }
 
-// ─── Keyboard shortcuts: 1–5 switch tabs (ignored while typing) ──
+/* ─── What changed this week ────────────────────────────────────────────
+   The card at the top of the dashboard. scripts/inject-snapshot.js bakes the
+   same lines into index.html from rbi-data.json, so the card reads with no
+   script; re-rendering here lets a week merged by Reload data join it too.
+   public/week-changes.js holds the wording, shared with the baker. */
+function renderWeekChanges(){
+  const list = document.getElementById('chg-list');
+  if(!list || !window.WeekChanges || !records.length) return;
+  const html = WeekChanges.render(WeekChanges.build(records));
+  if(html) list.innerHTML = html;
+}
+
+/* ─── Reserves vs peers (World Bank WDI, annual) ────────────────────────
+   The values live in reserves-peers.json, and the table under the chart is
+   baked into index.html from that file, so every value stays readable with no
+   script. Nothing runs at page load: the file is fetched and the chart drawn
+   on the first intersection with the section, when the reader actually gets
+   there, so the first paint carries none of this cost. */
+const PEERS = [
+  { iso3:'IND', name:'India',  color:'#f59e0b' },
+  { iso3:'BRA', name:'Brazil', color:'#2fb67c' },
+  { iso3:'CHN', name:'China',  color:'#f97070' },
+  { iso3:'RUS', name:'Russia', color:'#8b9bb4' },
+];
+const peerHidden = {};
+let peersData = null, peersAsked = false, peersChart = null, peersIO = null;
+
+function armPeers(){
+  const el = document.getElementById('cPeers');
+  if(!el || peersIO || peersAsked) return;
+  if(!('IntersectionObserver' in window)){ loadPeers(); return; }
+  peersIO = new IntersectionObserver(entries => {
+    if(!entries.some(entry => entry.isIntersecting)) return;
+    peersIO.disconnect(); peersIO = null;
+    loadPeers();
+  }, { threshold: .05 });
+  peersIO.observe(el);
+}
+
+function loadPeers(){
+  if(peersAsked) return;
+  peersAsked = true;
+  fetch('reserves-peers.json', { cache:'no-store' })
+    .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
+    .then(data => { peersData = data; drawPeers(); })
+    .catch(error => {
+      console.warn('Reserves vs peers: the data file could not be loaded:', error);
+      setChartEmpty('cPeers', 'peers-empty', true);
+    });
+}
+
+function drawPeers(){
+  const el = document.getElementById('cPeers');
+  if(!el || !peersData || typeof Chart === 'undefined') return;
+  if(peersChart){ peersChart.destroy(); peersChart = null; }
+  const countries = Array.isArray(peersData.countries) ? peersData.countries : [];
+  const years = [...new Set(countries.flatMap(c => (c.series||[]).map(p => p.date)))].sort();
+  const datasets = PEERS.map(meta => {
+    const country = countries.find(c => c.iso3 === meta.iso3);
+    if(!country || !Array.isArray(country.series) || !country.series.length) return null;
+    const byYear = new Map(country.series.map(p => [p.date, p.usd_bn]));
+    return {
+      _iso3: meta.iso3,
+      label: meta.name,
+      data: years.map(year => byYear.has(year) ? byYear.get(year) : null),
+      borderColor: meta.color, backgroundColor: meta.color + '14',
+      pointRadius: 2, pointBackgroundColor: meta.color, borderWidth: 2,
+      tension: .2, spanGaps: false,
+      hidden: peerHidden[meta.iso3] === true,
+    };
+  }).filter(Boolean);
+  if(!datasets.length){ setChartEmpty('cPeers', 'peers-empty', true); return; }
+  setChartEmpty('cPeers', 'peers-empty', false);
+  peersChart = new Chart(el, {
+    type: 'line',
+    data: { labels: years, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: CH.tbg, titleColor: CH.tt, bodyColor: CH.tb,
+          borderColor: CH.tbord, borderWidth: 1,
+          callbacks: {
+            label: ctx => ctx.dataset.label + ': ' + (ctx.parsed.y == null ? '-' : '$' + ctx.parsed.y.toLocaleString('en-IN', { maximumFractionDigits: 1 }) + ' billion'),
+          },
+        },
+      },
+      interaction: { mode: 'index', intersect: false },
+      scales: axOpts(v => '$' + v + 'B'),
+    },
+  });
+  charts.cPeers = peersChart;
+  syncPeerButtons();
+}
+
+function togglePeer(el, iso3){
+  peerHidden[iso3] = peerHidden[iso3] !== true;
+  syncPeerButtons();
+  if(peersChart){
+    const index = peersChart.data.datasets.findIndex(ds => ds._iso3 === iso3);
+    if(index >= 0) peersChart.setDatasetVisibility(index, peerHidden[iso3] !== true);
+    peersChart.update('none');
+  }
+  return false;
+}
+
+// The buttons are the legend, so their state has to match the chart's - including
+// a button pressed before the chart had been drawn.
+function syncPeerButtons(){
+  document.querySelectorAll('#peer-toggles .tab').forEach(btn => {
+    const hit = /togglePeer\(\$el,([A-Z]{3})\)/.exec(btn.getAttribute('data-click') || '');
+    if(!hit) return;
+    const off = peerHidden[hit[1]] === true;
+    btn.classList.toggle('on', !off);
+    btn.setAttribute('aria-pressed', off ? 'false' : 'true');
+  });
+}
+
+// ─── Keyboard shortcuts: 1–6 switch tabs (ignored while typing) ──
 (function initKeys(){
-  const ORDER = ['dashboard','table','compare','crude','pmcares'];
+  const ORDER = ['dashboard','table','compare','peers','crude','pmcares'];
   document.addEventListener('keydown', e => {
     if(e.ctrlKey || e.metaKey || e.altKey) return;
     const t = e.target;
@@ -4270,7 +4391,7 @@ function dlPmCaresCSV(){
    said `return`, and only then does `false` prevent the default action. */
 
 const ACTIONS = {
-  sw, showSection, swRange, quickCompare, dlChartPNG, toggleRidge, toggleMacro,
+  sw, showSection, swRange, quickCompare, dlChartPNG, toggleRidge, toggleMacro, togglePeer,
   swapCompare, gotoNewWeek, copyDebtCSV, copyChartCSV, clearDateRange,
   reloadData, dlPmCaresCSV, dlCompareCSV, dlCSV, applyDateRange, onCompareChange,
 };
