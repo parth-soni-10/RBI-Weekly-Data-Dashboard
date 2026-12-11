@@ -52,16 +52,18 @@ const out = resolve(flags.out);
 // own last commit, never from a typed date (scripts/sitemap-dates.js). Applying
 // them here, in the build command itself, is what stops the deployed sitemap
 // from drifting: a page's date is true because the repository says so, not
-// because someone remembered to edit it. A build with no readable history
-// keeps the committed dates, so this never invents a change.
+// because someone remembered to edit it. A shallow build clone has no history
+// to read (git would report the deploy's own commit for every file), so the
+// committed dates are kept - this never invents a change.
 const sitemapPath = join(assets, "sitemap.xml");
 if (existsSync(sitemapPath)) {
   try {
     const { resolved, changes } = sitemapDates.applyDocPageDatesToFile({ sitemapPath });
     const moved = changes.filter((change) => change.written);
+    const kept = resolved.every((page) => page.source === "previous");
     console.log(
       `sitemap-dates: ${resolved.map((page) => `${page.path} ${page.date || "(none)"}`).join(", ")}` +
-        (moved.length ? ` (${moved.length} updated)` : "")
+        (kept ? " (no git history here - committed dates kept)" : moved.length ? ` (${moved.length} updated)` : "")
     );
   } catch (error) {
     console.warn(`sitemap-dates: skipped (${error.message})`);

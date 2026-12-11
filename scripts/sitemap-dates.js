@@ -64,8 +64,35 @@ function clampDate(date, today = todayIso()) {
   return date > today ? today : date;
 }
 
-/** The commit date of one file, or null when git has no answer. */
+const shallow = new Map();
+
+/**
+ * True for a shallow clone (or no repository): history cannot be trusted.
+ * In a depth-1 clone the newest commit has no parent, so git treats it as a
+ * root commit and reports it as the last change to EVERY file - which once
+ * dated all three pages with the deploy's own date.
+ */
+function hasNoHistory(root = ROOT) {
+  if (shallow.has(root)) return shallow.get(root);
+  let empty = true;
+  try {
+    const out = execFileSync("git", ["rev-parse", "--is-shallow-repository"], {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      windowsHide: true,
+    });
+    empty = String(out).trim() === "true";
+  } catch {
+    empty = true;
+  }
+  shallow.set(root, empty);
+  return empty;
+}
+
+/** The commit date of one file, or null when git has no usable answer. */
 function gitDate(file, { root = ROOT } = {}) {
+  if (hasNoHistory(root)) return null;
   try {
     const out = execFileSync("git", ["log", "-1", "--format=%cs", "--", file], {
       cwd: root,
@@ -203,6 +230,7 @@ module.exports = {
   isIsoDate,
   todayIso,
   clampDate,
+  hasNoHistory,
   gitDate,
   sitemapDates,
   resolveDocPageDates,

@@ -10,10 +10,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import dates from "../scripts/sitemap-dates.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -138,6 +138,49 @@ test("only the three written pages are rewritten", () => {
       .map((match) => [match[1], match[2]])
       .filter(([loc]) => !WRITTEN.includes(new URL(loc).pathname));
   assert.deepEqual(others(next), others(xml), "the home page and every week keep their date");
+});
+
+test("a shallow clone does not date every page with the deploy's own commit", () => {
+  // A depth-1 clone's newest commit has no parent, so `git log -1 -- <file>`
+  // reports that commit for EVERY file. The deployed sitemap once carried the
+  // deploy's date on all three pages because of it. With no history to trust,
+  // the committed dates must be kept.
+  const dir = mkdtempSync(path.join(tmpdir(), "sitemap-shallow-"));
+  const repo = path.join(dir, "repo");
+  const clone = path.join(dir, "clone");
+  mkdirSync(path.join(repo, "public"), { recursive: true });
+  const git = (...args) =>
+    execFileSync("git", ["-c", "user.name=test", "-c", "user.email=test@example.com", ...args], {
+      cwd: repo,
+      encoding: "utf8",
+      stdio: "pipe",
+    });
+  try {
+    writeFileSync(path.join(repo, "public", "about.html"), "<p>about</p>");
+    git("init", "-q");
+    git("add", ".");
+    git("commit", "-q", "-m", "first");
+    writeFileSync(path.join(repo, "public", "contact.html"), "<p>contact</p>");
+    git("add", ".");
+    git("commit", "-q", "-m", "second");
+    execFileSync("git", ["clone", "-q", "--depth", "1", pathToFileURL(repo).href, clone], {
+      encoding: "utf8",
+      stdio: "pipe",
+    });
+    assert.equal(
+      dates.gitDate("public/about.html", { root: clone }),
+      null,
+      "a shallow clone's history is not read"
+    );
+    const previous = { "/about": "2026-01-02", "/contact": "2026-01-02", "/privacy": "2026-01-02" };
+    const resolved = dates.resolveDocPageDates({ root: clone, previous });
+    for (const page of resolved) {
+      assert.equal(page.date, "2026-01-02", `${page.path} keeps the committed date`);
+      assert.equal(page.source, "previous");
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("--print shows old and new and writes nothing", () => {

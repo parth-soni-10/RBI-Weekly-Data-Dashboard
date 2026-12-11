@@ -95,8 +95,9 @@ scripts/make-week-pages.js → `npm run pages`: writes public/forex-reserves/<da
   files, not `-u`); its checkout is fetch-depth 0 for those commit dates
 scripts/sitemap-dates.js → the sitemap dates of the three written pages: each
   page's own `git log -1 --format=%cs -- <file>`, clamped to today, with the
-  newest page date shared by any page that has no commit of its own. Called by
-  make-week-pages.js and by tools/deploy-pages.mjs (the build command)
+  newest page date shared by any page that has no commit of its own; a shallow
+  build clone has no history it can trust, so the committed dates are kept.
+  Called by make-week-pages.js and by tools/deploy-pages.mjs (the build command)
 tools/build-sitemap-dates.mjs → `npm run sitemap:dates`: writes those dates;
   --print shows old and new per page; --check exits 1 when the file disagrees
   with git, has a bad date format or has a future date
