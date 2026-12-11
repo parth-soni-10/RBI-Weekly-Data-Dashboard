@@ -40,7 +40,12 @@
 
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self' https://dashboards-home-portal.pages.dev; base-uri 'self'; form-action 'self'
+  # Cloudflare Web Analytics: the platform injects its beacon script
+  # (static.cloudflareinsights.com) into the page, and the beacon posts to
+  # cloudflareinsights.com. With script-src 'self' alone the browser blocked
+  # the script and logged a CSP violation on every load. Only those two
+  # origins are added; nothing else in the policy is relaxed.
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'self' https://dashboards-home-portal.pages.dev; base-uri 'self'; form-action 'self'
 
 # Long-cache the vendored libraries and the icons (they change only with a
 # deploy).

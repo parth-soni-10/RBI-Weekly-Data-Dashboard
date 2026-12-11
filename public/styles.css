@@ -32,11 +32,25 @@
 @font-face { font-family: 'DM Mono'; src: url('fonts/dmmono-500-latin-ext.woff2') format('woff2'); font-weight: 500; font-display: swap; font-style: normal;
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 
+/* Metric-matched stand-in for Inter, used until the woff2 arrives.
+
+   Inter is 5.4% wider than Arial at weight 400 and 2.7% wider at 700, so with
+   plain Arial as the fallback every paragraph rewrapped when the font swapped
+   in: on a throttled phone that cost 0.153 CLS, most of the page's 0.163. The
+   faces below keep the fallback's advance widths and line box equal to Inter's
+   (size-adjust from measured text widths, ascent/descent from Inter's own
+   0.97em/0.24em), so the swap only changes the glyphs. Weighted faces because
+   Arial widens faster than Inter as weight rises. */
+@font-face { font-family: 'Inter Fallback'; src: local('Arial'), local('Helvetica Neue'), local('Liberation Sans'); font-weight: 400; font-style: normal; size-adjust: 105.43%; ascent-override: 92%; descent-override: 22.76%; line-gap-override: 0%; }
+@font-face { font-family: 'Inter Fallback'; src: local('Arial'), local('Helvetica Neue'), local('Liberation Sans'); font-weight: 500; font-style: normal; size-adjust: 104.5%; ascent-override: 92.82%; descent-override: 22.97%; line-gap-override: 0%; }
+@font-face { font-family: 'Inter Fallback'; src: local('Arial'), local('Helvetica Neue'), local('Liberation Sans'); font-weight: 600; font-style: normal; size-adjust: 103.6%; ascent-override: 93.63%; descent-override: 23.17%; line-gap-override: 0%; }
+@font-face { font-family: 'Inter Fallback'; src: local('Arial'), local('Helvetica Neue'), local('Liberation Sans'); font-weight: 700 800; font-style: normal; size-adjust: 102.66%; ascent-override: 94.49%; descent-override: 23.38%; line-gap-override: 0%; }
+
 :root{
   /* shared shape + type */
   --r2:7px;--r3:10px;--pill:999px;
   --w:1180px;
-  --font:'Inter',system-ui,-apple-system,sans-serif;
+  --font:'Inter','Inter Fallback',system-ui,-apple-system,sans-serif;
   --mono:'DM Mono',ui-monospace,'SF Mono',Menlo,monospace;
   --fs-body:14px;
   /* Motion: state changes ease 150–300ms; nothing animates layout. */
@@ -324,6 +338,12 @@ html{-webkit-tap-highlight-color:transparent}
      below it - the fetch panel, the hero cards - down at exactly the moment a
      reader had started reading. */
   display:block;min-height:9.5rem;
+}
+/* On a phone the placeholder sentence wraps to six lines and the sentence the
+   script writes over it takes five, so the panel used to lose 24px and pull the
+   rest of the page up once the data landed. Reserve the taller of the two. */
+@media (max-width: 700px){
+  .weekly-summary{min-height:15.875rem}
 }
 .weekly-summary p{font-size:13.5px;color:var(--ink2);line-height:1.75}
 .weekly-summary strong{color:var(--ink);font-weight:600}
