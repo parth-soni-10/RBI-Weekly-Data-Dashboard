@@ -59,6 +59,58 @@ test("every written page's sitemap date is its own commit date", () => {
   assert.equal(checkStatus(SITEMAP), 0, "--check passes on the committed sitemap");
 });
 
+test("every sitemap date is a plain YYYY-MM-DD, and the home page matches data_updated_at", () => {
+  const data = JSON.parse(readFileSync(path.join(ROOT, "public", "rbi-data.json"), "utf8"));
+  const values = [...xml.matchAll(/<lastmod>([^<]*)<\/lastmod>/g)].map((match) => match[1]);
+  assert.ok(values.length > 4, "the sitemap has dates to check");
+  for (const value of values) {
+    assert.match(value, /^\d{4}-\d{2}-\d{2}$/, `<lastmod>${value}</lastmod> is a plain date`);
+    assert.ok(value <= dates.todayIso(), `<lastmod>${value}</lastmod> is not in the future`);
+  }
+  const home = xml.match(
+    /<url>\s*<loc>https:\/\/rbiweeklydashboard\.pages\.dev\/<\/loc>\s*<lastmod>([^<]+)<\/lastmod>/
+  );
+  assert.ok(home, "the home page has a lastmod");
+  assert.equal(home[1], String(data.data_updated_at).slice(0, 10), "home lastmod is the date part of data_updated_at");
+});
+
+test("the home page dates from data_updated_at, else its own commit, never empty", () => {
+  const fromData = dates.resolveHomeDate({
+    dataUpdatedAt: "2026-12-11T15:35:48.375Z",
+    today: "2026-12-11",
+  });
+  assert.equal(fromData.date, "2026-12-11", "the timestamp is written as its date part");
+  assert.equal(fromData.source, "data");
+
+  const noData = dates.resolveHomeDate({
+    dataUpdatedAt: "not a date",
+    git: () => "2026-12-09",
+    today: "2026-12-11",
+  });
+  assert.equal(noData.date, "2026-12-09", "an unusable stamp falls back to index.html's commit");
+  assert.equal(noData.source, "git");
+
+  const clamped = dates.resolveHomeDate({
+    dataUpdatedAt: "2099-01-01T00:00:00Z",
+    git: () => null,
+    today: "2026-12-11",
+  });
+  assert.equal(clamped.date, "2026-12-11", "a future stamp is clamped to today");
+  assert.equal(clamped.source, "data-clamped");
+
+  const nothing = dates.resolveHomeDate({ dataUpdatedAt: null, git: () => null, today: "2026-12-11" });
+  assert.match(nothing.date, /^\d{4}-\d{2}-\d{2}$/, "the last resort is a date, never empty");
+});
+
+test("a full timestamp in the home entry is rewritten as a plain date", () => {
+  const stamped = xml.replace(/<lastmod>[^<]*<\/lastmod>/, "<lastmod>2026-12-11T15:35:48.375Z</lastmod>");
+  const { xml: next, change } = dates.applyHomeDate(stamped, "2026-12-11");
+  assert.equal(change.written, true);
+  assert.ok(next.includes("<lastmod>2026-12-11</lastmod>"), "the date is written plainly");
+  assert.doesNotMatch(next, /<lastmod>[^<]*T\d{2}:\d{2}/, "no timestamp is left in a lastmod");
+  assert.equal(dates.sitemapHomeDate(next), "2026-12-11");
+});
+
 test("a date in the wrong format fails the check", () => {
   const aboutDate = dates.sitemapDates(xml)["/about"];
   const status = withSitemap(

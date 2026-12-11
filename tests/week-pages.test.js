@@ -6,7 +6,7 @@
 // would cost: the title and summary reflect the live committed week, the
 // week-on-week arithmetic is correct, a canonical URL and parseable JSON-LD
 // exist, there is no inline style (the CSP drops it), and the sitemap's home
-// <lastmod> is the snapshot's real date.
+// <lastmod> is the date part of the snapshot's real timestamp.
 //
 // Expected values are derived from public/rbi-data.json itself rather than
 // hardcoded, so a weekly refresh that adds a new record does not break them.
@@ -133,9 +133,11 @@ test("every record gets a page, and the pages link to their neighbours", () => {
 
 test("the sitemap dates the home page from the snapshot and lists every week", () => {
   const sitemap = buildSitemap({ records: data.records, dataUpdatedAt: data.data_updated_at });
+  const homeDay = String(data.data_updated_at).slice(0, 10);
   assert.match(
     sitemap,
-    new RegExp(`<loc>https://rbiweeklydashboard\\.pages\\.dev/</loc>\\s*<lastmod>${data.data_updated_at}</lastmod>`)
+    new RegExp(`<loc>https://rbiweeklydashboard\\.pages\\.dev/</loc>\\s*<lastmod>${homeDay}</lastmod>`),
+    "the home lastmod is the date part of data_updated_at, not the timestamp"
   );
   const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
   assert.equal(locations.length, 4 + records.length);

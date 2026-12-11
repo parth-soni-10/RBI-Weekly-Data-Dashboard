@@ -25,7 +25,7 @@
  * indistinguishable from a real page.
  */
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import sitemapDates from "../scripts/sitemap-dates.js";
 
@@ -61,9 +61,22 @@ if (existsSync(sitemapPath)) {
     const { resolved, changes } = sitemapDates.applyDocPageDatesToFile({ sitemapPath });
     const moved = changes.filter((change) => change.written);
     const kept = resolved.every((page) => page.source === "previous");
+    // The home page's date is the date part of the shipped snapshot's
+    // data_updated_at (its last commit when that stamp is unusable), so one
+    // site never gets two date shapes and no <lastmod> is ever empty.
+    let dataUpdatedAt = null;
+    try {
+      dataUpdatedAt = JSON.parse(readFileSync(join(assets, "rbi-data.json"), "utf8")).data_updated_at || null;
+    } catch {
+      dataUpdatedAt = null;
+    }
+    const xml = readFileSync(sitemapPath, "utf8");
+    const home = sitemapDates.resolveHomeDate({ dataUpdatedAt, previous: sitemapDates.sitemapHomeDate(xml) });
+    const applied = sitemapDates.applyHomeDate(xml, home.date);
+    if (applied.xml !== xml) writeFileSync(sitemapPath, applied.xml);
     console.log(
-      `sitemap-dates: ${resolved.map((page) => `${page.path} ${page.date || "(none)"}`).join(", ")}` +
-        (kept ? " (no git history here - committed dates kept)" : moved.length ? ` (${moved.length} updated)` : "")
+      `sitemap-dates: ${[home, ...resolved].map((page) => `${page.path} ${page.date || "(none)"}`).join(", ")}` +
+        (kept ? " (no git history here - committed dates kept)" : moved.length || applied.change.written ? ` (${moved.length + (applied.change.written ? 1 : 0)} updated)` : "")
     );
   } catch (error) {
     console.warn(`sitemap-dates: skipped (${error.message})`);

@@ -1,5 +1,7 @@
-// scripts/sitemap-dates.js - the sitemap <lastmod> of the three written pages,
-// taken from each page's own last commit instead of a typed date.
+// scripts/sitemap-dates.js - the sitemap <lastmod> of the home page and the
+// three written pages: the home page's from the data snapshot's timestamp (its
+// date part), the others from each page's own last commit instead of a typed
+// date.
 //
 // WHY
 //
@@ -30,6 +32,10 @@ const path = require("path");
 
 const ROOT = path.join(__dirname, "..");
 const SITEMAP = "public/sitemap.xml";
+
+// The home page is the one entry dated by the data snapshot, not by a commit;
+// `file` is what git is asked about when that snapshot has no usable date.
+const HOME = { path: "/", file: "public/index.html" };
 
 // The three written pages. `file` is where the page's content lives, which is
 // what git is asked about.
@@ -107,6 +113,37 @@ function gitDate(file, { root = ROOT } = {}) {
   }
 }
 
+/** The date part of a timestamp ("2026-12-11T15:35:48Z" -> "2026-12-11"), or null. */
+function datePart(value) {
+  const text = String(value == null ? "" : value).trim();
+  const match = text.match(/^(\d{4}-\d{2}-\d{2})(?:[T\s]|$)/);
+  return match && isIsoDate(match[1]) ? match[1] : null;
+}
+
+/**
+ * The home page's one date: the date part of `data_updated_at`, else the last
+ * commit of index.html, else the date already published. Never empty, never in
+ * the future.
+ */
+function resolveHomeDate({ dataUpdatedAt = null, root = ROOT, today = todayIso(), git = null, previous = null } = {}) {
+  const stamped = datePart(dataUpdatedAt);
+  if (stamped) {
+    const date = clampDate(stamped, today);
+    return { path: HOME.path, file: HOME.file, date, source: stamped > today ? "data-clamped" : "data" };
+  }
+  const read = git || ((file) => gitDate(file, { root }));
+  const commit = read(HOME.file);
+  if (commit && isIsoDate(commit)) {
+    const date = clampDate(commit, today);
+    return { path: HOME.path, file: HOME.file, date, source: commit > today ? "git-clamped" : "git" };
+  }
+  const kept = datePart(previous);
+  if (kept) return { path: HOME.path, file: HOME.file, date: clampDate(kept, today), source: "previous" };
+  // No snapshot, no history and no published date: today is the last resort,
+  // because a sitemap entry must never carry an empty <lastmod>.
+  return { path: HOME.path, file: HOME.file, date: today, source: "build-date" };
+}
+
 const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** The <url> block of one page, capturing the text around its <lastmod>. */
@@ -114,6 +151,28 @@ function urlPattern(pagePath) {
   return new RegExp(
     `(<url>\\s*<loc>[^<]*${escapeRegex(pagePath)}</loc>\\s*<lastmod>)([^<]*)(</lastmod>)`
   );
+}
+
+/** The home page's <lastmod> as written, or null. */
+function sitemapHomeDate(xml) {
+  const match = String(xml || "").match(
+    /(<url>\s*<loc>https?:\/\/[^/]+\/<\/loc>\s*<lastmod>)([^<]*)(<\/lastmod>)/
+  );
+  return match ? match[2] : null;
+}
+
+/** Replace the home page's <lastmod> with a plain date; add one when it is missing. */
+function applyHomeDate(xml, date) {
+  const source = String(xml || "");
+  const pattern = /(<url>\s*<loc>https?:\/\/[^/]+\/<\/loc>\s*)(?:<lastmod>[^<]*<\/lastmod>\s*)?/;
+  const match = source.match(pattern);
+  const from = sitemapHomeDate(source);
+  if (!match || !date) {
+    return { xml: source, change: { path: HOME.path, from, to: date || null, written: false } };
+  }
+  if (from === date) return { xml: source, change: { path: HOME.path, from, to: date, written: false } };
+  const next = source.replace(pattern, () => `${match[1]}<lastmod>${date}</lastmod>\n    `);
+  return { xml: next, change: { path: HOME.path, from, to: date, written: true } };
 }
 
 /** { "/about": "2026-12-10", ... } read from an existing sitemap. */
@@ -237,4 +296,9 @@ module.exports = {
   applySitemapDates,
   applyDocPageDatesToFile,
   describeProblems,
+  HOME,
+  datePart,
+  resolveHomeDate,
+  sitemapHomeDate,
+  applyHomeDate,
 };

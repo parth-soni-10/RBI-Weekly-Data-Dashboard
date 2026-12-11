@@ -33,7 +33,7 @@ Static dashboard of India's RBI Weekly Statistical Supplement (forex reserves, g
 - The dashboard's **Reload data** button re-reads the committed files (`rbi-data.json` and `macro-snapshot.json`) past the browser cache and merges any newer week the weekly commit added. It calls no server function, and no page or script on the site now references `/.netlify/functions/*`: that is the rot this pipeline was rebuilt to remove. The macro tiles and charts below the headline (FPI flows, G-Sec and repo path, tax receipts, REER, forward book, Fear & Greed, the World Bank debt ranking, crude imports and prices, and the EM-peers overlay) come from `public/macro-snapshot.json`, written by `scripts/snapshot-macro.js` - step `macro` of the weekly plan - so a deploy ships them with the site instead of scraping them in the browser. Each source inside that file carries `fetched_at` and a `stale` flag: an upstream that was unreachable on the run keeps the last copy the file had, marked stale with the date that copy was taken, and `status: fallback` when the handler answered with its curated figures. `#data-vintage` in the fetch panel prints those dates in plain words, and the page warns when no new week has been added for over 16 days. The KV merge cache (`data-sync`) and the live scrapers are still routed for the public `/data/*.json` API and for other consumers, but the dashboard itself no longer calls them.
 - Syntax check: `npm run check`
 - Local dev: serve `public/` with any static server, or run the real thing with `npx wrangler pages dev public` - that is the same config, the same bindings and the same function compilation the deploy uses (add `--persist-to <dir>` to keep local KV/cache state out of the repo, which also stops the file watcher reloading the server on every write)
-- Deploy: a push to `main` builds and deploys it - the repo is connected to the **Cloudflare Pages** project `rbiweeklydashboard` (production branch `main`, preview builds off). Pages compiles `functions/`, and the build command stages `public/` as the upload (`node tools/deploy-pages.mjs --assets public --out .pages-dist`; `npm run build` is the same thing), so one host serves the site and every function. The staging step first applies the sitemap's written-page dates from git, so the deployed `/about`, `/contact` and `/privacy` lastmod values cannot drift from the repository. Pushes that matter include the weekly refresh's own data commit, so a refreshed `public/*.json` reaches the dashboard without anyone running anything. Nothing is deployed from a shell any more: there is no Worker to deploy, `wrangler.toml` is the Pages project itself, and refreshing by hand is `npm run refresh`
+- Deploy: a push to `main` builds and deploys it - the repo is connected to the **Cloudflare Pages** project `rbiweeklydashboard` (production branch `main`, preview builds off). Pages compiles `functions/`, and the build command stages `public/` as the upload (`node tools/deploy-pages.mjs --assets public --out .pages-dist`; `npm run build` is the same thing), so one host serves the site and every function. The staging step first applies the sitemap's written-page dates from git and rewrites the home page's lastmod as the date part of `data_updated_at`, so the deployed `/about`, `/contact` and `/privacy` dates cannot drift from the repository and no deployed `<lastmod>` is a timestamp. Pushes that matter include the weekly refresh's own data commit, so a refreshed `public/*.json` reaches the dashboard without anyone running anything. Nothing is deployed from a shell any more: there is no Worker to deploy, `wrangler.toml` is the Pages project itself, and refreshing by hand is `npm run refresh`
 
 ## Project Structure
 ```
@@ -89,15 +89,20 @@ scripts/refresh-static.js → `npm run refresh`: the whole weekly plan over the
   filesystem (--check writes nothing, --only=id,id and --limit=N narrow it)
 scripts/make-week-pages.js → `npm run pages`: writes public/forex-reserves/<date>.html
   for every rbi-data.json record and regenerates public/sitemap.xml (home lastmod =
-  the snapshot's data_updated_at; /about, /contact and /privacy carry their own
-  last commit date from scripts/sitemap-dates.js). The weekly workflow runs it
+  the date part of the snapshot's data_updated_at, falling back to index.html's
+  last commit, so every lastmod is a plain YYYY-MM-DD; /about, /contact and
+  /privacy carry their own last commit date from scripts/sitemap-dates.js). The weekly workflow runs it
   after the refresh, before the commit, and stages public/forex-reserves (new
   files, not `-u`); its checkout is fetch-depth 0 for those commit dates
-scripts/sitemap-dates.js → the sitemap dates of the three written pages: each
-  page's own `git log -1 --format=%cs -- <file>`, clamped to today, with the
-  newest page date shared by any page that has no commit of its own; a shallow
-  build clone has no history it can trust, so the committed dates are kept.
-  Called by make-week-pages.js and by tools/deploy-pages.mjs (the build command)
+scripts/sitemap-dates.js → the sitemap dates of the home page and the three
+  written pages. The home page is the date part of data_updated_at (a plain
+  YYYY-MM-DD), falling back to index.html's own commit and then to the date
+  already published; the written pages are each page's own `git log -1
+  --format=%cs -- <file>`, clamped to today, with the newest page date shared by
+  any page that has no commit of its own; a shallow build clone has no history
+  it can trust, so the committed dates are kept. Called by make-week-pages.js and
+  by tools/deploy-pages.mjs (the build command), which also normalises the home
+  lastmod before staging
 tools/build-sitemap-dates.mjs → `npm run sitemap:dates`: writes those dates;
   --print shows old and new per page; --check exits 1 when the file disagrees
   with git, has a bad date format or has a future date
