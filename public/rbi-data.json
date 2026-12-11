@@ -1,11 +1,11 @@
 {
-  "fetched_at": "2026-12-06T20:05:47.800Z",
-  "data_updated_at": "2026-12-06T20:05:47.800Z",
-  "date_modified": "2026-12-06",
-  "temporal_coverage": "2025-12-26/2026-11-27",
+  "fetched_at": "2026-12-11T15:35:48.375Z",
+  "data_updated_at": "2026-12-11T15:35:48.375Z",
+  "date_modified": "2026-12-11",
+  "temporal_coverage": "2025-12-26/2026-12-04",
   "source": "RBI Weekly Statistical Supplement (Excel) + Yahoo Finance",
   "generated_by": "scripts/fetch-all.js",
-  "count": 49,
+  "count": 50,
   "records": [
     {
       "date": "2025-12-26",
@@ -849,6 +849,24 @@
       "eur_inr": 101.34200286865234,
       "nifty": 25607.19921875,
       "sensex": 83339.2578125
+    },
+    {
+      "date": "2026-12-04",
+      "total_usd": 698588,
+      "total_inr": 6495648,
+      "gold_usd": 95934,
+      "gold_inr": 892016,
+      "gold_tonnes": null,
+      "fca_usd": 579590,
+      "fca_inr": 5389156,
+      "sdr_usd": 18348,
+      "sdr_inr": 170600,
+      "imf_reserve_usd": 4716,
+      "imf_reserve_inr": 43876,
+      "usd_inr": 92.25,
+      "eur_inr": 100.39600372314453,
+      "nifty": 25698.900390625,
+      "sensex": 83796.9375
     }
   ]
 }
