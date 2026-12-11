@@ -33,7 +33,7 @@ Static dashboard of India's RBI Weekly Statistical Supplement (forex reserves, g
 - The dashboard's **Reload data** button re-reads the committed files (`rbi-data.json` and `macro-snapshot.json`) past the browser cache and merges any newer week the weekly commit added. It calls no server function, and no page or script on the site now references `/.netlify/functions/*`: that is the rot this pipeline was rebuilt to remove. The macro tiles and charts below the headline (FPI flows, G-Sec and repo path, tax receipts, REER, forward book, Fear & Greed, the World Bank debt ranking, crude imports and prices, and the EM-peers overlay) come from `public/macro-snapshot.json`, written by `scripts/snapshot-macro.js` - step `macro` of the weekly plan - so a deploy ships them with the site instead of scraping them in the browser. Each source inside that file carries `fetched_at` and a `stale` flag: an upstream that was unreachable on the run keeps the last copy the file had, marked stale with the date that copy was taken, and `status: fallback` when the handler answered with its curated figures. `#data-vintage` in the fetch panel prints those dates in plain words, and the page warns when no new week has been added for over 16 days. The KV merge cache (`data-sync`) and the live scrapers are still routed for the public `/data/*.json` API and for other consumers, but the dashboard itself no longer calls them.
 - Syntax check: `npm run check`
 - Local dev: serve `public/` with any static server, or run the real thing with `npx wrangler pages dev public` - that is the same config, the same bindings and the same function compilation the deploy uses (add `--persist-to <dir>` to keep local KV/cache state out of the repo, which also stops the file watcher reloading the server on every write)
-- Deploy: a push to `main` builds and deploys it - the repo is connected to the **Cloudflare Pages** project `rbiweeklydashboard` (production branch `main`, preview builds off). Pages compiles `functions/`, and the build command stages `public/` as the upload (`node tools/deploy-pages.mjs --assets public --out .pages-dist`), so one host serves the site and every function. Pushes that matter include the weekly refresh's own data commit, so a refreshed `public/*.json` reaches the dashboard without anyone running anything. Nothing is deployed from a shell any more: there is no Worker to deploy, `wrangler.toml` is the Pages project itself, and refreshing by hand is `npm run refresh`
+- Deploy: a push to `main` builds and deploys it - the repo is connected to the **Cloudflare Pages** project `rbiweeklydashboard` (production branch `main`, preview builds off). Pages compiles `functions/`, and the build command stages `public/` as the upload (`node tools/deploy-pages.mjs --assets public --out .pages-dist`; `npm run build` is the same thing), so one host serves the site and every function. The staging step first applies the sitemap's written-page dates from git, so the deployed `/about`, `/contact` and `/privacy` lastmod values cannot drift from the repository. Pushes that matter include the weekly refresh's own data commit, so a refreshed `public/*.json` reaches the dashboard without anyone running anything. Nothing is deployed from a shell any more: there is no Worker to deploy, `wrangler.toml` is the Pages project itself, and refreshing by hand is `npm run refresh`
 
 ## Project Structure
 ```
@@ -89,8 +89,17 @@ scripts/refresh-static.js → `npm run refresh`: the whole weekly plan over the
   filesystem (--check writes nothing, --only=id,id and --limit=N narrow it)
 scripts/make-week-pages.js → `npm run pages`: writes public/forex-reserves/<date>.html
   for every rbi-data.json record and regenerates public/sitemap.xml (home lastmod =
-  the snapshot's data_updated_at). The weekly workflow runs it after the refresh,
-  before the commit, and stages public/forex-reserves (new files, not `-u`)
+  the snapshot's data_updated_at; /about, /contact and /privacy carry their own
+  last commit date from scripts/sitemap-dates.js). The weekly workflow runs it
+  after the refresh, before the commit, and stages public/forex-reserves (new
+  files, not `-u`); its checkout is fetch-depth 0 for those commit dates
+scripts/sitemap-dates.js → the sitemap dates of the three written pages: each
+  page's own `git log -1 --format=%cs -- <file>`, clamped to today, with the
+  newest page date shared by any page that has no commit of its own. Called by
+  make-week-pages.js and by tools/deploy-pages.mjs (the build command)
+tools/build-sitemap-dates.mjs → `npm run sitemap:dates`: writes those dates;
+  --print shows old and new per page; --check exits 1 when the file disagrees
+  with git, has a bad date format or has a future date
 scripts/fetch-all.js    → CLI that regenerates public/rbi-data.json (exports
   buildRbiDataFile, which the weekly refresh calls with the repo's copy on disk)
 scripts/fetch-debt-rankings.js → CLI that regenerates public/external-debt.json
@@ -120,7 +129,7 @@ scripts/check-syntax.js  → `npm run check`, the whole static check the repo ha
 - Keep inline `style=""` out of new markup; add classes to the stylesheet instead
 - The "What changed this week" card and the reserves-vs-peers table are generated, never hand-edited: the card comes from `rbi-data.json` via `injectSnapshot` (part of the weekly plan), the peer table from `reserves-peers.json` via `npm run peers`. A line only appears when both weeks have a reading - a missing figure is said in words, never shown as a zero. The peer chart is built on the first intersection with its section, so page load pays nothing for it.
 
-The dated week pages and `sitemap.xml` are generated, never hand-edited: run `npm run pages` after a data change (the weekly workflow does, and stages the new files). A sitemap entry and a page must always agree - `tests/week-pages.test.js` pins that
+The dated week pages and `sitemap.xml` are generated, never hand-edited: run `npm run pages` after a data change (the weekly workflow does, and stages the new files). A sitemap entry and a page must always agree - `tests/week-pages.test.js` pins that. The dates for `/about`, `/contact` and `/privacy` are never typed: they are each page's own last commit (`npm run sitemap:dates --print` shows old and new), `tools/deploy-pages.mjs` applies them before staging, and `tests/sitemap-dates.test.mjs` fails on a disagreement, a bad format or a future date. A commit dated ahead of today is clamped to today; a page with no commit shares the newest page date
 - The borrower tiles/chart live on `debtData` (loaded by `loadExternalDebt` inside `fetchAllMacro`, static-file fallback `external-debt.json` for local previews), NOT in `macroData`; rendered by `renderExternalDebt()`/`renderDebtChart()` with tab group `debt` (top/india/cover/maturity/rank/history) wired through `sw()`; the `rank` tab inverts the y-axis (#1 on top) and lists each quarter's ±2 rank neighbours in the tooltip. Debt cover = external debt ÷ FX reserves: India's tile uses the dashboard's own fresher RBI weekly reserves (`records`) via `debtCoverRatio()`, falling back to the WDI annual figure; the `cover` chart tab plots cover ratios on a LOG x-axis (financial hubs like Luxembourg ~1300× / Ireland ~280× would crush a linear scale) with India's ratio as a dashed amber line dataset. `updateUI()` re-renders the tile after records load so the RBI figure replaces the WB one
 
 ## Icons (Lucide)

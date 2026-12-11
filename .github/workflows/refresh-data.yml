@@ -51,6 +51,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Full history: the sitemap dates /about, /contact and /privacy from
+          # each page's own last commit (`git log -1 --format=%cs -- <file>`),
+          # and a depth-1 clone has only the newest commit's files.
+          fetch-depth: 0
 
       - name: Set up Node
         uses: actions/setup-node@v4

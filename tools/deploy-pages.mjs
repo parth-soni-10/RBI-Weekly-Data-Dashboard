@@ -27,6 +27,7 @@
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
+import sitemapDates from "../scripts/sitemap-dates.js";
 
 const flags = { assets: null, out: null };
 const argv = process.argv.slice(2);
@@ -46,6 +47,26 @@ if (!flags.assets || !flags.out) {
 
 const assets = resolve(flags.assets);
 const out = resolve(flags.out);
+
+// The sitemap's dates for /about, /contact and /privacy come from each page's
+// own last commit, never from a typed date (scripts/sitemap-dates.js). Applying
+// them here, in the build command itself, is what stops the deployed sitemap
+// from drifting: a page's date is true because the repository says so, not
+// because someone remembered to edit it. A build with no readable history
+// keeps the committed dates, so this never invents a change.
+const sitemapPath = join(assets, "sitemap.xml");
+if (existsSync(sitemapPath)) {
+  try {
+    const { resolved, changes } = sitemapDates.applyDocPageDatesToFile({ sitemapPath });
+    const moved = changes.filter((change) => change.written);
+    console.log(
+      `sitemap-dates: ${resolved.map((page) => `${page.path} ${page.date || "(none)"}`).join(", ")}` +
+        (moved.length ? ` (${moved.length} updated)` : "")
+    );
+  } catch (error) {
+    console.warn(`sitemap-dates: skipped (${error.message})`);
+  }
+}
 
 // Directives the platform reads from the upload rather than serving as files.
 const HONOURED_FILES = new Set(["_headers", "_redirects", "_routes.json"]);

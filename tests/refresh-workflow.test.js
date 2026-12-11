@@ -36,6 +36,13 @@ test("the workflow can push its data commit", () => {
   assert.match(workflow, /git push/);
 });
 
+test("the checkout has the history the sitemap dates need", () => {
+  // make-week-pages dates /about, /contact and /privacy from each page's own
+  // last commit, and actions/checkout defaults to a depth-1 clone in which
+  // only the newest commit's files have history.
+  assert.match(workflow, /uses: actions\/checkout@v4[\s\S]*?\n\s+fetch-depth: 0\n/);
+});
+
 test("dependencies are installed before the refresh runs", () => {
   const install = workflow.indexOf("npm ci");
   const refresh = workflow.indexOf("node scripts/refresh-static.js");
