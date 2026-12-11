@@ -44,7 +44,18 @@ test("the newest week's page leads with the words a weekly search asks for", () 
   const html = buildWeekPage(latest, previous, { records });
 
   assert.equal(latest.date, records[records.length - 1].date);
-  assert.match(html, new RegExp(`<title>India forex reserves, week ended ${shortDate(latest.date)}: US\\$${num(latest.total_usd / 1000, 1)} billion \\| RBI Weekly Dashboard</title>`));
+  // A result shows about 60 characters of the title and about 155 of the
+  // description, so both are checked for length as well as for the words.
+  const pageTitle = html.match(/<title>([^<]+)<\/title>/)[1];
+  assert.equal(
+    pageTitle,
+    `Forex reserves, week ended ${shortDate(latest.date)}: US$${num(latest.total_usd / 1000, 1)}B | RBI Weekly`
+  );
+  assert.ok(pageTitle.length <= 65, `title is ${pageTitle.length} characters`);
+  const pageDesc = html.match(/<meta name="description" content="([^"]+)">/)[1];
+  assert.ok(pageDesc.length >= 110 && pageDesc.length <= 160, `description is ${pageDesc.length} characters`);
+  assert.ok(pageDesc.includes(shortDate(publicationOf(latest.date))), "description names the RBI release date");
+  assert.ok(pageDesc.includes(num(latest.total_usd)), "description carries the headline figure");
   // The lede states the total's move against the previous week.
   const move = Number(latest.total_usd) - Number(previous.total_usd);
   assert.match(
@@ -130,6 +141,13 @@ test("the sitemap dates the home page from the snapshot and lists every week", (
   assert.equal(locations.length, 4 + records.length);
   assert.ok(locations.includes(`https://rbiweeklydashboard.pages.dev/forex-reserves/${latest.date}`));
   assert.match(sitemap, new RegExp(`<lastmod>${publicationOf(latest.date)}</lastmod>`), "the week page is dated when RBI published it");
+  // The three written pages carry the date their own text changed, not the data
+  // snapshot's timestamp: a weekly refresh must not claim they changed.
+  for (const page of ["about", "contact", "privacy"]) {
+    const entry = sitemap.match(new RegExp(`<loc>https://rbiweeklydashboard\\.pages\\.dev/${page}</loc>\\s*<lastmod>([^<]+)</lastmod>`));
+    assert.ok(entry, `${page} has a lastmod`);
+    assert.match(entry[1], /^\d{4}-\d{2}-\d{2}$/, `${page} lastmod is a date`);
+  }
 });
 
 test("the generated files on disk match what the builder produces", () => {

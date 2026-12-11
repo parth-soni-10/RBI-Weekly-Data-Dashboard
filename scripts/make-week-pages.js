@@ -28,6 +28,17 @@ const SITEMAP = "public/sitemap.xml";
 const DATA = "public/rbi-data.json";
 const WSS = "https://www.rbi.org.in/Scripts/BS_ViewWss.aspx";
 
+// The three written pages, each with the date its own content last changed
+// (`git log -1 --format=%cs -- public/about.html`). They used to inherit the
+// data snapshot's timestamp, so a weekly data refresh made three unchanged
+// pages claim they had changed. Update the date here when the page's text does
+// change - a data refresh must not move it.
+const DOC_PAGES = [
+  { path: "/about", priority: "0.6", updated: "2026-12-10" },
+  { path: "/contact", priority: "0.6", updated: "2026-12-06" },
+  { path: "/privacy", priority: "0.5", updated: "2026-12-06" },
+];
+
 // The five lines RBI's WSS publishes, in the order it publishes them.
 const COMPONENTS = [
   { label: "Total reserves", usd: "total_usd", inr: "total_inr" },
@@ -156,19 +167,48 @@ function summaryFor(record, previous = null, yearEarlier = null, earliest = null
   return [head, fca, gold, tail, yoy].filter(Boolean).join(" ").trim();
 }
 
+/**
+ * The <meta name="description"> for a dated page: one sentence of about 150
+ * characters with the headline figure and the day RBI published it. The page's
+ * own opening paragraph keeps the full detail; this is what a search result
+ * shows, and it must not be cut off in the middle of the release date.
+ */
+function metaDescriptionFor(record, previous) {
+  const asOn = shortDate(record.date);
+  const released = shortDate(publicationOf(record.date));
+  const total = record.total_usd;
+  if (total == null) {
+    return `India's foreign-exchange reserves for the week ended ${asOn}, as published in RBI's Weekly Statistical Supplement on ${released}.`;
+  }
+  const delta =
+    previous && previous.total_usd != null ? Number(total) - Number(previous.total_usd) : null;
+  const move =
+    delta == null
+      ? "stood at"
+      : delta === 0
+        ? "were unchanged at"
+        : `${delta < 0 ? "fell" : "rose"} by US$${num(Math.abs(delta))} million to`;
+  return `India's forex reserves ${move} US$${num(total)} million in the week ended ${asOn}, per RBI's WSS released ${released}.`;
+}
+
 /** The body of /forex-reserves/<date>: figures first, sources after. */
 function buildWeekPage(record, previous = null, { siteUrl = DEFAULT_SITE, records = [] } = {}) {
   const base = site(siteUrl);
   const url = `${base}/forex-reserves/${record.date}`;
-  const title = `India forex reserves, week ended ${shortDate(record.date)}: US$${num(
+  // Google shows about 60 characters of a title and about 155 of a description,
+  // and the old pair ran to 85 and 195 - the tail was cut off in every result.
+  // The title keeps the query words (forex reserves, the week) and the headline
+  // figure in the shortest form that still reads; the description keeps the
+  // figure and the day RBI published it.
+  const title = `Forex reserves, week ended ${shortDate(record.date)}: US$${num(
     record.total_usd == null ? null : record.total_usd / 1000,
     1
-  )} billion | RBI Weekly Dashboard`;
+  )}B | RBI Weekly`;
   const sorted = (records.length ? records : [record])
     .filter((row) => row && row.date)
     .sort((a, b) => a.date.localeCompare(b.date));
   const summary = summaryFor(record, previous, yearAgo(sorted, record.date), sorted[0]);
-  const description = summary.split(/(?<=\.)\s/)[0] || summary;
+  const description = metaDescriptionFor(record, previous);
   const published = publicationOf(record.date);
 
   const rows = COMPONENTS.map((component) => {
@@ -432,9 +472,9 @@ function buildSitemap({ records = [], dataUpdatedAt = null, siteUrl = DEFAULT_SI
 
   const entries = [
     `  <url>\n    <loc>${base}/</loc>\n${updatedAt ? `    <lastmod>${esc(updatedAt)}</lastmod>\n` : ""}    <changefreq>weekly</changefreq>\n    <priority>1.0</priority>\n  </url>`,
-    ...["/about", "/contact", "/privacy"].map(
-      (page, index) =>
-        `  <url>\n    <loc>${base}${page}</loc>\n    <lastmod>${updatedAt || new Date().toISOString().slice(0, 10)}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>${["0.6", "0.6", "0.5"][index]}</priority>\n  </url>`
+    ...DOC_PAGES.map(
+      (page) =>
+        `  <url>\n    <loc>${base}${page.path}</loc>\n    <lastmod>${page.updated}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>${page.priority}</priority>\n  </url>`
     ),
     ...weeks.map(
       (record) =>
