@@ -986,7 +986,10 @@
 </footer>
 
 
-<script src="lucide.min.js"></script>
+<!-- Deferred like the rest: 82KB of icon definitions does not need to block
+     the parse. It is the first deferred script, so it still runs before every
+     script that calls lucide.createIcons(). -->
+<script src="lucide.min.js" defer></script>
 <!-- Deferred: runs after the parse, so #theme-toggle exists and lucide is
      already loaded. Document order puts it after the vendored chart/gsap
      tags, so window.Chart and window.gsap are defined too. -->

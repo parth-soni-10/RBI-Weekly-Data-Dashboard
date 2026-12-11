@@ -232,7 +232,7 @@ async function startFetch() {
       .sort((a,b) => a.date.localeCompare(b.date));
     if (!records.length) throw new Error('data file has no records yet - run `npm run fetch:data`');
     loaded = true; // at least the committed file parsed - the pill's age is honest
-    updateUI();
+    await updateUI();
     const fetchedAt = data.fetched_at ? new Date(data.fetched_at) : null;
     appendLog(`✓ Loaded ${records.length} week${records.length>1?'s':''} from ${DATA_URL}`
       + (fetchedAt ? ` (generated ${fetchedAt.toLocaleString('en-IN')})` : ''));
@@ -313,7 +313,7 @@ async function mergeLiveUpdates() {
       date_modified: data.date_modified || null,
       temporal_coverage: data.temporal_coverage || null,
     };
-    updateUI();
+    await updateUI();
     appendLog('✓ Merged ' + added.length + ' newer week' + (added.length > 1 ? 's' : '') + ' from the committed file → ' + records.length + ' total');
     updateFooterLink();
     notifyNewWeek(records[records.length - 1], added.length);
@@ -435,7 +435,12 @@ function updateFooterLink(){
   }
 }
 
-function updateUI(){
+/* One turn of the event loop, so a data render is several short tasks instead
+   of one long blocking one. Ordering is unchanged: every step is awaited in
+   the same sequence it used to run in. */
+const yieldToMain = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+async function updateUI(){
   if(!records.length) return;
   document.getElementById('empty').hidden = true;
   document.getElementById('metrics').classList.add('show');
@@ -534,21 +539,29 @@ function updateUI(){
   set('m-nifty',   L.nifty,    'd-nifty',   P?+(L.nifty-P.nifty).toFixed(1):null,1);
   set('m-sensex',  L.sensex,   'd-sensex',  P?+(L.sensex-P.sensex).toFixed(1):null,1);
   renderSparklines();
+  await yieldToMain();
   renderReserveLevel();
-  rebuildCharts();
+  await yieldToMain();
+  await rebuildCharts();
+  await yieldToMain();
   renderWeeklySummary();
   rebuildTable();
   rebuildEqTable();
   rebuildRupeeEqTable();
+  await yieldToMain();
   setRangeLabels();
   renderImportCover();
+  await yieldToMain();
   renderVolatility();
   renderReserveForwardKpis();
+  await yieldToMain();
   renderExternalDebt(); // borrower tile: swaps WB reserves for the fresher RBI weekly figure
   updateMiniBar();
   updateDocTitle();
   updatePrintVintage();
+  await yieldToMain();
   cmpEnsureDefaults(); fillCompareSelects(); renderCompare();
+  await yieldToMain();
   renderCrudeHighlights().catch(()=>{});
 }
 
@@ -1141,12 +1154,19 @@ function rebuildIdxDelta(){
     mkBar('cIdxDelta', diff(senD), 'Sensex Δ points');
   }
 }
-function rebuildCharts(){
+/* Six charts, one turn each: the same six are drawn in the same order, but no
+   single task carries all of them. */
+async function rebuildCharts(){
   rebuildResGold();
-  rebuildFx();
+  await yieldToMain();
+  await rebuildFx();
+  await yieldToMain();
   rebuildIdxClose();
+  await yieldToMain();
   rebuildIdxDelta();
+  await yieldToMain();
   rebuildDecomp();
+  await yieldToMain();
   renderCompChart();
 }
 
@@ -3018,7 +3038,7 @@ async function loadMacroData(){
   // endpoint's 6h server memo stands on plain loads, and only an explicit
   // Reload busts it with ?refresh=1.
   await fetchAllMacro(true, false);
-  renderMacroCards();
+  await renderMacroCards();
   renderDataVintage();
   const mex = document.getElementById('metric-extras');
   if(mex) mex.classList.add('show');
@@ -3033,7 +3053,7 @@ async function loadMacroData(){
 async function refreshMacroData(){
   const ok = await fetchAllMacro(true);
   if(!ok){ appendLog('ℹ Macro refresh skipped - endpoints unreachable'); return; }
-  renderMacroCards();
+  await renderMacroCards();
   renderDataVintage();
   const any = MACRO_KEYS.some(k => macroData[k] != null);
   appendLog(any
@@ -3048,7 +3068,7 @@ function setMctxVal(id, val, sub){
   if(subEl && sub) subEl.textContent = sub;
 }
 
-function renderMacroCards(){
+async function renderMacroCards(){
   try {
     const fii  = macroData.fii    || {};
     const gsec = macroData.gsec   || {};
@@ -3097,6 +3117,7 @@ function renderMacroCards(){
 
     // Render history chart from the same series
     renderFiiHistoryChart();
+    await yieldToMain();
 
     setMctxVal('gsec-yield', gsec.gsec_10y_yield_pct != null ? gsec.gsec_10y_yield_pct.toFixed(2) + '%' : null,
                gsec.source_yield || (gsec.gsec_10y_yield_pct ? 'Yahoo Finance' : 'unavailable'));
@@ -3109,6 +3130,7 @@ function renderMacroCards(){
 
     // Borrower KPI tiles + the biggest-borrowers chart (own loader, own store).
     renderExternalDebt();
+    await yieldToMain();
 
     setMctxVal('fx-fwd', fx.net_fwd != null
               ? (fx.net_fwd >= 0 ? '+$' : '−$') + Math.abs(fx.net_fwd).toFixed(2) + 'B'
