@@ -91,5 +91,11 @@ test("app.js labels the axis and the tooltip as week-end, and claims no daily se
   assert.match(APP, /'Week-end ' \+ wkLabel\(p\.date\)/, "the tooltip title names the Friday");
   assert.match(APP, /week-end yield: /, "the tooltip body says week-end");
   assert.match(APP, /text: 'week-end Fridays'/, "the x-axis carries the frequency");
-  assert.match(APP, /labelGsecAsWeekEnd\(chart, ys\)/, "the labels are applied to the drawn chart");
+  assert.match(APP, /labelGsecAsWeekEnd\(c, ys\)/, "the labels are applied to the drawn chart");
+  assert.match(APP, /setGsecNote\(ys\)/, "the note is written even before the chart is drawn");
+  // The chart gate queues the draw when the canvas is off-screen: the labels
+  // have to travel with that queued draw, or a chart drawn on scroll keeps the
+  // default tooltip and axis.
+  assert.match(APP, /function drawSeriesLine\(canvasId, emptyId, points, color, yFmt, tipFmt, decorate\)/);
+  assert.match(APP, /if\(typeof decorate === 'function'\) decorate\(c\)/, "the decorate hook runs inside the gated draw");
 });
