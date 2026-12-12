@@ -161,6 +161,11 @@ Cloudflare appends its Web Analytics beacon (`static.cloudflareinsights.com/beac
 - The Lighthouse job serves `.pages-dist`, not `public/`: it measures what a visitor downloads.
 - `lighthouse-budget.json` holds the line at 160 KB script and 100 KB font; `tests/page-weight.test.mjs` measures the same totals from the files. `node tools/lh-audits.mjs` prints the audits behind each Lighthouse score.
 
+## The /data/ route
+- `/data/*.json` is answered by the `PUBLIC_API` table in `functions/_router.js` - a Pages Function catch-all, not a static directory. Eleven addresses, each pointing at a handler under `netlify/functions/`: `latest`, `forex-weekly`, `crude-bpd`, `fii`, `fii-history`, `fx-intervention`, `gsec`, `tax`, `reer`, `sentiment`, `external-debt`. `public/_redirects` records the same contract in its Netlify form and `public/llms.txt` documents it; the three are the same list and `tests/data-route.test.mjs` fails if they drift apart.
+- **The committed history files are not under `/data/`.** `sentiment-history.json`, `fii-dii-history.json`, `macro-snapshot.json`, `rbi-data.json` and `reserves-peers.json` are staged at the site root, and that is where `app.js` fetches them (`fetch('sentiment-history.json')`) and where the weekly refresh writes them (`scripts/snapshot-sentiment.js`, `scripts/snapshot-fii-dii.js`, `scripts/snapshot-macro.js` all write into `public/`, which the staging step uploads). Do not prefix them with `/data/` in markup or a script: that address is the function API and answers 404 for anything outside the table. Item 148 fixed exactly that - two `Dataset` nodes named `/data/<file>.json` and answered 404 while the files sat one directory up.
+- An unknown `/data/*.json` address answers `404` with `application/json` and a `served` list, not the HTML 404 page, so the next wrong address explains itself instead of looking like a broken route.
+
 ## Structured data (JSON-LD)
 - One `<script type="application/ld+json">` block per page, in the head, and it is static: `scripts/inject-snapshot.js` no longer edits it.
   - `/` - `#seo-site-schema`: Organization, WebSite, WebApplication.
