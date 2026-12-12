@@ -622,6 +622,10 @@ const SPARK_METRICS = [
 function renderReserveLevel(){
   const host = document.getElementById('resLevel');
   if(!host || !window.AnalyticsChart || !records.length) return;
+  // Hand-written SVG, so it needs no library - but it still sits below the
+  // first screen, so it waits for the screen through the same gate as the
+  // Chart.js charts. The second call (from the gate) draws at once.
+  if(typeof ChartGate !== 'undefined' && !ChartGate.whenOnScreen('res-level', host, renderReserveLevel)) return;
   const rows = records.filter(r => r.total_usd != null).slice(-52);
   if(rows.length < 2) return;
   AnalyticsChart.render(host, rows.map(r => ({
@@ -1836,9 +1840,7 @@ function labelForFng(s){
 /* ─── Chart PNG export ─────────────────────────────────────────
    One click downloads the rendered canvas at its on-screen resolution,
    composited onto an opaque background so the PNG matches the theme. */
-function dlChartPNG(id, name){
-  const c = charts[id];
-  if(!c || !c.canvas) return false;
+function saveChartPNG(c, name){
   const src = c.canvas;
   const out = document.createElement('canvas');
   out.width = src.width; out.height = src.height;
@@ -1855,6 +1857,30 @@ function dlChartPNG(id, name){
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     URL.revokeObjectURL(a.href);
   }, 'image/png');
+  return false;
+}
+
+function dlChartPNG(id, name){
+  const drawn = charts[id];
+  if(drawn && drawn.canvas) return saveChartPNG(drawn, name);
+  /* Nothing to save yet: the chart sits in a tab nobody opened, or the click
+     came before its canvas reached the screen. Open its tab, ask the gate to
+     draw that canvas now, and save it once it exists. */
+  const canvas = document.getElementById(id);
+  if(!canvas) return false;
+  const section = canvas.closest('.section');
+  if(section && !section.classList.contains('active')){
+    const tab = section.id.replace(/^sec-/, '');
+    showSection(tab, navLinkFor(tab));
+  }
+  if(typeof ChartGate === 'undefined' || typeof ChartGate.drawNow !== 'function'){
+    console.warn('Download PNG: there is no chart to draw for ' + id);
+    return false;
+  }
+  ChartGate.drawNow(canvas).then(drew => {
+    if(charts[id] && charts[id].canvas) saveChartPNG(charts[id], name);
+    else if(!drew) console.warn('Download PNG: ' + id + ' was not waiting to be drawn');
+  }).catch(() => {});
   return false;
 }
 

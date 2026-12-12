@@ -177,6 +177,88 @@ test("an old browser with no IntersectionObserver still gets its chart", async (
   assert.equal(ran, 1);
 });
 
+test("a hand-written chart waits for the screen without loading the library", async () => {
+  const tags = [];
+  const observers = [];
+  const gate = freshGate({
+    Chart: undefined,
+    document: fakeDocument(tags),
+    IntersectionObserver: fakeObserver(observers),
+    console: { warn() {} },
+  });
+  const host = { id: "resLevel" };
+  const drawn = [];
+  const draw = () => drawn.push("level");
+
+  assert.equal(gate.whenOnScreen("res-level", host, draw), false, "not drawn before it is on screen");
+  assert.equal(observers[0].options.rootMargin, "250px 0px", "it waits at the same margin as the charts");
+  assert.deepEqual(drawn, [], "nothing is drawn at load");
+
+  observers[0].intersect(host);
+  await tick();
+  assert.deepEqual(drawn, ["level"], "the renderer ran when the host came into view");
+  assert.equal(tags.length, 0, "a chart that needs no library fetches none");
+  assert.equal(gate.pending(), 0);
+  assert.equal(gate.whenOnScreen("res-level", host, draw), true, "a host already drawn draws at once");
+});
+
+test("a browser with no IntersectionObserver draws the hand-written chart at once", () => {
+  const gate = freshGate({
+    Chart: undefined,
+    document: fakeDocument([]),
+    IntersectionObserver: undefined,
+    console: { warn() {} },
+  });
+  let ran = 0;
+  assert.equal(gate.whenOnScreen("res-level", { id: "resLevel" }, () => { ran += 1; }), false);
+  assert.equal(ran, 1, "it draws at once, as the page did before the gate");
+});
+
+/* Item 123(b): a Download PNG click on a chart the reader never scrolled to. */
+test("a download click draws a queued chart now, without scrolling to it", async () => {
+  const tags = [];
+  const observers = [];
+  const gate = freshGate({
+    Chart: undefined,
+    document: fakeDocument(tags),
+    IntersectionObserver: fakeObserver(observers),
+    console: { warn() {} },
+  });
+  const canvas = { id: "cRes" };
+  const drawn = [];
+  gate.whenVisible("res", canvas, () => drawn.push("res"));
+  assert.deepEqual(drawn, [], "the chart is still waiting for its canvas to be seen");
+
+  assert.equal(await gate.drawNow(canvas), true, "the click drew the chart");
+  assert.equal(tags.length, 1, "the library was fetched for the click");
+  assert.deepEqual(drawn, ["res"], "the waiting renderer ran");
+  assert.equal(gate.pending(), 0, "nothing is left queued");
+});
+
+test("a download click on a chart nothing queued reports that it drew nothing", async () => {
+  const gate = freshGate({
+    Chart: function Chart() {},
+    document: fakeDocument([]),
+    IntersectionObserver: undefined,
+    console: { warn() {} },
+  });
+  assert.equal(await gate.drawNow({ id: "cNothing" }), false);
+  assert.equal(gate.pending(), 0);
+});
+
+test("the page defers #resLevel and draws a missing chart before saving it", () => {
+  assert.match(
+    app,
+    /ChartGate\.whenOnScreen\('res-level', host, renderReserveLevel\)/,
+    "renderReserveLevel waits for the screen"
+  );
+  const start = app.indexOf("function dlChartPNG");
+  const body = app.slice(start, start + 1600).split("function updatePrintVintage")[0];
+  assert.match(body, /ChartGate\.drawNow\(canvas\)/, "a click draws the chart that is not there yet");
+  assert.match(body, /showSection\(tab, navLinkFor\(tab\)\)/, "and opens the tab that holds it");
+  assert.match(body, /saveChartPNG\(charts\[id\], name\)/, "then saves it");
+});
+
 test("the events plugin registers when the library arrives", async () => {
   const tags = [];
   const gate = freshGate({
