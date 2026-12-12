@@ -94,12 +94,19 @@ test("the reports the assert steps read come from the collect step", () => {
   assert.equal(collect.ci.assert, undefined, "the collect config carries no assert block");
 });
 
-test("the budget file holds numeric budgets the assert command can enforce", () => {
-  assert.ok(Array.isArray(budgets.resourceSizes) && budgets.resourceSizes.length > 0);
-  for (const item of budgets.resourceSizes) {
-    assert.equal(typeof item.resourceType, "string");
-    assert.equal(typeof item.budget, "number");
-    assert.ok(item.budget > 0, `${item.resourceType} has a positive budget`);
+// Lighthouse's own validator rejects a bare budget object - "Budget file is not
+// defined as an array of budgets" - and that error only appears once the budget
+// step is allowed to run, which is why it survived this long.
+test("the budget file is the array of budgets Lighthouse validates", () => {
+  assert.ok(Array.isArray(budgets) && budgets.length > 0, "an array of budgets, not one bare object");
+  for (const budget of budgets) {
+    assert.equal(typeof budget.path, "string", "each budget says which pages it covers");
+    assert.ok(Array.isArray(budget.resourceSizes) && budget.resourceSizes.length > 0);
+    for (const item of budget.resourceSizes) {
+      assert.equal(typeof item.resourceType, "string");
+      assert.equal(typeof item.budget, "number");
+      assert.ok(item.budget > 0, `${item.resourceType} has a positive budget`);
+    }
+    assert.ok(Array.isArray(budget.resourceCounts) && budget.resourceCounts.length > 0);
   }
-  assert.ok(Array.isArray(budgets.resourceCounts) && budgets.resourceCounts.length > 0);
 });
