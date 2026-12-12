@@ -1993,12 +1993,29 @@ function saveChartPNG(c, name){
   return false;
 }
 
+/* The renderer behind each Download PNG button, by canvas id. The gate only
+   knows a renderer once the page has queued it, and a click can arrive first:
+   the reader taps while the data is still landing, the feed failed and the
+   renderer bailed before it reached the gate, or the card never came into view.
+   These are the same functions the page itself calls, so a click on a chart
+   that was never queued draws it instead of doing nothing. */
+const PNG_RENDERERS = {
+  cRes: rebuildResGold,
+  cUsableForex: renderUsableForexChart,
+  cFx: rebuildFx,
+  cIdx: rebuildIdxClose,
+  cRepo: () => renderRepoChart(macroData.gsec || {}),
+  cSpread: () => renderSpreadChart(macroData.gsec || {}),
+  cFng: () => renderFngGauge(macroData.fng),
+  cFngHist: renderFngHistory,
+};
+
 function dlChartPNG(id, name){
-  const drawn = charts[id];
-  if(drawn && drawn.canvas) return saveChartPNG(drawn, name);
+  if(charts[id] && charts[id].canvas) return saveChartPNG(charts[id], name);
   /* Nothing to save yet: the chart sits in a tab nobody opened, or the click
-     came before its canvas reached the screen. Open its tab, ask the gate to
-     draw that canvas now, and save it once it exists. */
+     came before its canvas reached the screen. Open its tab, draw that canvas
+     now - through its own renderer when the page never queued it - and save it
+     once the instance exists. */
   const canvas = document.getElementById(id);
   if(!canvas) return false;
   const section = canvas.closest('.section');
@@ -2010,9 +2027,18 @@ function dlChartPNG(id, name){
     console.warn('Download PNG: there is no chart to draw for ' + id);
     return false;
   }
-  ChartGate.drawNow(canvas).then(drew => {
-    if(charts[id] && charts[id].canvas) saveChartPNG(charts[id], name);
-    else if(!drew) console.warn('Download PNG: ' + id + ' was not waiting to be drawn');
+  ChartGate.drawNow(canvas, PNG_RENDERERS[id]).then(drew => {
+    if(charts[id] && charts[id].canvas) return saveChartPNG(charts[id], name);
+    if(!drew) return console.warn('Download PNG: ' + id + ' has no renderer to draw it');
+    /* An async renderer (the rupee chart waits on a peer download) can finish a
+       few frames after the gate resolves, so wait for the chart, not the call. */
+    let tries = 0;
+    const wait = () => {
+      if(charts[id] && charts[id].canvas) return saveChartPNG(charts[id], name);
+      if(++tries > 120) return console.warn('Download PNG: ' + id + ' did not finish drawing');
+      setTimeout(wait, 50);
+    };
+    setTimeout(wait, 50);
   }).catch(() => {});
   return false;
 }
