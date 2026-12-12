@@ -17,3 +17,9 @@
 /data/sentiment.json        /.netlify/functions/fetch-sentiment        200
 /data/external-debt.json    /.netlify/functions/fetch-external-debt    200
 
+# The first embed is retired. It loaded Chart.js (205 KB) and a data fetch to
+# show one number, and it had no link back to the dashboard; /embed/this-week
+# shows the same week with one 2 KB stylesheet and no script. Both the file and
+# its clean URL go to the one embed that stayed.
+/embed/forex-reserves.html  /embed/this-week  301
+/embed/forex-reserves       /embed/this-week  301

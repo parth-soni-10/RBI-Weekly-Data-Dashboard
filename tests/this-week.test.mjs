@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import weekPages from "../scripts/make-week-pages.js";
 import dates from "../scripts/sitemap-dates.js";
 
-const { buildThisWeekPage, buildWeekEmbed, buildSitemap, publicationOf, THIS_WEEK, EMBED_WEEK } = weekPages;
+const { buildThisWeekPage, buildWeekEmbed, buildSitemap, publicationOf, iframeSnippet, EMBED_SIZE, THIS_WEEK, EMBED_WEEK } = weekPages;
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const data = JSON.parse(fs.readFileSync(path.join(ROOT, "public", "rbi-data.json"), "utf8"));
@@ -29,6 +29,28 @@ const utc = (iso) => { const [y, m, d] = String(iso).split("-").map(Number); ret
 const longDate = (iso) => utc(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const shortDate = (iso) => utc(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const meta = (html, prop) => (html.match(new RegExp(`<meta (?:property|name)="${prop}" content="([^"]*)"`)) || [])[1];
+const readPublic = (...parts) => fs.readFileSync(path.join(ROOT, "public", ...parts), "utf8");
+
+/* One rule of public/_headers, as the pairs Cloudflare reads it as. A rule
+   starts at an unindented selector; the lines under it are `Name: value`. */
+function headerRule(file, selector) {
+  const rules = [];
+  let current = null;
+  for (const raw of file.split("\n")) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    if (!/^\s/.test(raw) && !line.includes(":")) {
+      current = { selector: line, headers: {} };
+      rules.push(current);
+      continue;
+    }
+    if (!current) continue;
+    const at = line.indexOf(":");
+    if (at < 0) continue;
+    current.headers[line.slice(0, at).trim().toLowerCase()] = line.slice(at + 1).trim();
+  }
+  return rules.find((rule) => rule.selector === selector) || null;
+}
 
 test("the this-week page always shows the newest week, and says which week that is", () => {
   const html = buildThisWeekPage(latest, previous, { records, dataUpdatedAt: data.data_updated_at });
@@ -150,6 +172,82 @@ test("the sitemap lists /this-week with the Dublin day of the snapshot", () => {
     "this-week moves with the data"
   );
   assert.doesNotMatch(sitemap, /\/embed\/this-week/, "the embed is not a search destination");
+});
+
+/* ─── item 140 ─────────────────────────────────────────────────────────── */
+
+// (a) The embed's promise is "no script". Cloudflare appends its analytics
+// beacon to HTML on the way out, and `no-transform` is the documented way to
+// tell a proxy not to touch the payload - so the /embed/* rule must carry it.
+// `script-src 'none'` is the second lock, and `frame-ancestors *` is what lets
+// another site frame the block at all.
+test("the embed path tells Cloudflare not to change the bytes", () => {
+  const rule = headerRule(readPublic("_headers"), "/embed/*");
+  assert.ok(rule, "public/_headers has a /embed/* rule");
+
+  assert.match(rule.headers["cache-control"] || "", /no-transform/, "the payload may not be transformed");
+  assert.match(rule.headers["content-security-policy"] || "", /script-src 'none'/, "nothing may run in the embed");
+  assert.match(rule.headers["content-security-policy"] || "", /frame-ancestors \*/, "any site may frame it");
+
+  // The rule is only about the embed: the rest of the site keeps its policy.
+  const site = headerRule(readPublic("_headers"), "/*");
+  assert.ok(site, "the site-wide rule is still there");
+  assert.match(site.headers["content-security-policy"], /frame-ancestors 'self'/, "the dashboard stays unframeable by others");
+  assert.equal(site.headers["cache-control"], undefined, "the site-wide rule does not set a cache policy");
+});
+
+// (b) One embed, not two. The first one loaded Chart.js and a data fetch to
+// show a single number and had no link back; it is retired to the new one.
+test("the first embed is retired, and both of its addresses redirect to the one that stayed", () => {
+  for (const gone of ["embed/forex-reserves.html", "embed/forex-reserves.css", "embed/forex-reserves.js"]) {
+    assert.ok(!fs.existsSync(path.join(ROOT, "public", gone)), `${gone} is gone`);
+  }
+  assert.deepEqual(
+    fs.readdirSync(path.join(ROOT, "public", "embed")).filter((name) => name.endsWith(".html")),
+    ["this-week.html"],
+    "one embed page is left"
+  );
+
+  const redirects = readPublic("_redirects");
+  assert.match(redirects, /^\/embed\/forex-reserves\.html\s+\/embed\/this-week\s+301$/m, "the .html address redirects for good");
+  assert.match(redirects, /^\/embed\/forex-reserves\s+\/embed\/this-week\s+301$/m, "and so does the clean one");
+
+  // Nothing in the site still points at the retired page. `_redirects` is the
+  // one file that must name it - that is the rule that retires it.
+  const textFiles = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.(html|css|js|json|xml|txt|webmanifest)$/.test(entry.name)) textFiles.push(full);
+    }
+  };
+  walk(path.join(ROOT, "public"));
+  const offenders = textFiles
+    .filter((file) => path.basename(file) !== "_redirects")
+    .filter((file) => fs.readFileSync(file, "utf8").includes("embed/forex-reserves"));
+  assert.deepEqual(offenders.map((file) => path.relative(ROOT, file)), [], "no page points at the retired embed");
+});
+
+// (c) The paste-ready iframe, at the size the block actually needs.
+test("the this-week page carries the paste-ready iframe for the embed", () => {
+  const html = buildThisWeekPage(latest, previous, { records, dataUpdatedAt: data.data_updated_at });
+  const snippet = iframeSnippet();
+
+  assert.equal(EMBED_SIZE.width, 360, "the block needs 186px of height at this width");
+  assert.equal(EMBED_SIZE.height, 200, "200px leaves room for a long week line");
+  assert.ok(snippet.startsWith('<iframe src="https://rbiweeklydashboard.pages.dev/embed/this-week"'), "the code points at the embed");
+  assert.ok(snippet.includes('width="360" height="200"'), "the real size is in the code");
+  assert.doesNotMatch(snippet, /<script/i, "the code needs no script");
+
+  const escaped = snippet.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  assert.ok(html.includes(`<pre class="doc-snippet"><code>${escaped}</code></pre>`), "the code is on the page as selectable text");
+  assert.doesNotMatch(html, /<iframe/i, "the page shows the code, it does not frame itself");
+  assert.doesNotMatch(html, /\sstyle="/, "still no inline style on the page");
+
+  // A fork's snippet names the fork, never our host.
+  const fork = buildThisWeekPage(latest, previous, { records, siteUrl: "https://example.test" });
+  assert.ok(fork.includes("https://example.test/embed/this-week&quot;"), "the snippet follows the site URL");
 });
 
 test("the generated files on disk match what the builder produces", () => {
