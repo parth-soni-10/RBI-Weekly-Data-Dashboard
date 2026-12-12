@@ -107,6 +107,12 @@ const SCOPE_NOTE =
 // Curated fallback, verified against api.worldbank.org on 2026-09-11
 // (SDDS meta.lastupdated 2026-08-07). Served (clearly flagged) only when the
 // live API call fails, so the tile never goes blank.
+//
+// That capture day travels with the payload as `fallback_saved_at`, so the
+// page can say when the saved copy is from instead of letting it pass as a
+// reading taken now. `fetched_at` is the run time and says nothing about the
+// age of the numbers.
+const FALLBACK_SAVED_AT = "2026-09-11";
 const FALLBACK_TOP12 = [
   { iso3: 'USA', name: 'United States',  value_bn: 30197.0, period: '2026Q1' }, // #1
   { iso3: 'GBR', name: 'United Kingdom', value_bn: 11182.9, period: '2026Q1' }, // #2
@@ -401,7 +407,9 @@ function fallbackPayload(reason) {
     source_url: `https://api.worldbank.org/v2/country/all/indicator/${IND_SDDS}?format=json&source=22&mrnev=1`,
     indicator: `${IND_SDDS} / ${IND_GDDS}`,
     status: "static fallback",
-    error: reason + " - showing last-known curated figures",
+    fallback: true,
+    fallback_saved_at: FALLBACK_SAVED_AT,
+    error: reason + " - showing the saved fallback captured " + FALLBACK_SAVED_AT,
     scope_note: SCOPE_NOTE,
     as_of_period: FALLBACK_TOP12[0].period,
     worldbank_lastupdated: "2026-08-07",
@@ -454,3 +462,4 @@ exports.handler = async (event) => {
 // following the _getFridays/_processOne export precedent from fetch-data.js.
 exports._buildPayload = buildPayload;
 exports._fallbackPayload = fallbackPayload;
+exports.FALLBACK_SAVED_AT = FALLBACK_SAVED_AT;

@@ -179,11 +179,13 @@ test("sourceProblems names a fallback and an empty payload", () => {
       gsec: { status: "stopped", payload: {}, stale_reason: "" },
       tax: { status: "stopped", payload: { month: "2026-11" }, stale_reason: "series stopped" },
       reer: { status: "ok", payload: { latest: 91.28 } },
+      debt: { status: "fallback", payload: { status: "static fallback", fallback_saved_at: "2026-09-11" } },
     },
   });
   assert.ok(problems.some((p) => /fii: returned a fallback/.test(p)), problems.join("; "));
   assert.ok(problems.some((p) => /fxintv: empty payload/.test(p)), problems.join("; "));
   assert.ok(problems.some((p) => /gsec: stopped without a reason/.test(p)), problems.join("; "));
+  assert.ok(problems.some((p) => /^debt: returned a fallback/.test(p)), "the World Bank fallback is guarded like the rest");
   assert.ok(!problems.some((p) => /^tax|^reer/.test(p)), problems.join("; "));
 });
 

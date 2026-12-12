@@ -205,12 +205,46 @@ async function buildMacroSnapshot({ priorText = null, timeoutMs = SOURCE_TIMEOUT
 }
 
 /**
- * The five sources that used to re-show a publisher fallback (NSDL, RBI DBIE,
- * Yahoo, PIB and the forward series). These are guarded: a fallback or an empty
- * body fails `npm run snapshot:check`. The other sources keep their documented
- * fail-open behaviour and are labelled on the page.
+ * The sources that used to re-show a publisher fallback: NSDL, RBI DBIE,
+ * Yahoo, PIB, the forward series - and the World Bank debt ranking, whose
+ * curated fallback sat outside this guard until item 116, so a failed API call
+ * could ship hand-picked numbers with nothing failing. These are guarded: a
+ * fallback or an empty body fails `npm run snapshot:check`. The other sources
+ * keep their documented fail-open behaviour and are labelled on the page.
  */
-const GUARDED = ["fii", "fxintv", "gsec", "tax", "reer"];
+const GUARDED = ["fii", "fxintv", "gsec", "tax", "reer", "debt"];
+
+/**
+ * A saved fallback is allowed to stand while the publisher is unreachable, but
+ * not forever: past 45 days the run says so out loud. Same window as the GST
+ * manual point (`TAX_MAX_AGE_DAYS`), for the same reason - a figure that stopped
+ * moving must not look current.
+ */
+const DEBT_FALLBACK_MAX_DAYS = 45;
+
+/** Whole days since the debt fallback was captured, or NaN without a date. */
+function debtFallbackAgeDays(payload, now = new Date()) {
+  const anchor = payload && (payload.fallback_saved_at || payload.worldbank_lastupdated);
+  if (!anchor) return NaN;
+  const then = new Date(`${String(anchor).slice(0, 10)}T00:00:00Z`).getTime();
+  if (!Number.isFinite(then)) return NaN;
+  return Math.floor((now.getTime() - then) / 86400000);
+}
+
+/** A one-line warning when the debt tile is a saved fallback past the window. */
+function debtFallbackWarning(sources, now = new Date()) {
+  const entry = (sources && sources.debt) || null;
+  const payload = entry && entry.payload;
+  if (!payload) return null;
+  const isFallback = entry.status === "fallback" || payload.status === "static fallback" || payload.fallback === true;
+  if (!isFallback) return null;
+  const days = debtFallbackAgeDays(payload, now);
+  const age = Number.isFinite(days) ? `${days} days old` : "of unknown age";
+  const over = !Number.isFinite(days) || days > DEBT_FALLBACK_MAX_DAYS;
+  if (!over) return null;
+  return `World Bank debt: the tile is showing the saved fallback of ${payload.fallback_saved_at || payload.worldbank_lastupdated || "an unknown date"} ` +
+    `(${age}), past the ${DEBT_FALLBACK_MAX_DAYS}-day window. The live QEDS call has not answered since.`;
+}
 
 /**
  * Guarded sources that answered with a fallback or an empty body. Empty means
@@ -302,7 +336,7 @@ async function main() {
   console.log(`Wrote ${OUT}`);
 }
 
-module.exports = { buildMacroSnapshot, sourceProblems, taxAgeWarning, taxAgeDays, TAX_MAX_AGE_DAYS, SOURCES, GUARDED, EM_RANGES };
+module.exports = { buildMacroSnapshot, sourceProblems, taxAgeWarning, taxAgeDays, TAX_MAX_AGE_DAYS, debtFallbackWarning, debtFallbackAgeDays, DEBT_FALLBACK_MAX_DAYS, SOURCES, GUARDED, EM_RANGES };
 
 if (require.main === module) {
   main().catch(e => {
