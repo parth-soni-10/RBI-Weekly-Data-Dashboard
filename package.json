@@ -8,7 +8,7 @@
   "scripts": {
     "check": "node scripts/check-syntax.js",
     "test": "node --test",
-    "build": "node tools/build-sitemap-dates.mjs && node tools/deploy-pages.mjs --assets public --out .pages-dist && node tools/minify-assets.mjs",
+    "build": "node tools/build-sitemap-dates.mjs && node tools/deploy-pages.mjs --assets public --out .pages-dist && node tools/pack-assets.mjs",
     "sitemap:dates": "node tools/build-sitemap-dates.mjs",
     "refresh": "node scripts/refresh-static.js",
     "refresh:check": "node scripts/refresh-static.js --check",

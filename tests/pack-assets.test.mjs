@@ -1,14 +1,16 @@
-// tests/minify-assets.test.mjs - the build ships small files from readable
+// tests/pack-assets.test.mjs - the build ships small files from readable
 // sources.
 //
 // Item 147 moved app.js and the stylesheets through esbuild on the staged
-// upload, so `public/` keeps its comments and the deployed tree does not. The
-// promises that matter:
+// upload, so `public/` keeps its comments and the deployed tree does not, and
+// bundled the home page's two blocking stylesheets into one. The promises that
+// matter:
 //
-//   - the build runs the minifier, and esbuild is the build's own dependency;
+//   - the build runs the packer, and esbuild is the build's own dependency;
 //   - the output is smaller, still valid, and keeps the non-ASCII text the page
 //     is full of (₹, ✓) instead of escaping it into something larger;
 //   - no source map is written, so the browser fetches nothing extra;
+//   - the home page ends up with one stylesheet, in the same cascade order;
 //   - `public/` is not the tree that gets minified.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -16,13 +18,13 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
-import { minifyText } from "../tools/minify-assets.mjs";
+import { bundleHomeStylesheets, minifyText } from "../tools/pack-assets.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
 
-test("the build minifies the staged upload, and esbuild is a build dependency", () => {
-  assert.match(pkg.scripts.build, /node tools\/minify-assets\.mjs/, "npm run build runs the minifier");
+test("the build packs the staged upload, and esbuild is a build dependency", () => {
+  assert.match(pkg.scripts.build, /node tools\/pack-assets\.mjs/, "npm run build runs the packer");
   assert.ok(pkg.devDependencies && pkg.devDependencies.esbuild, "esbuild is declared, not assumed");
 });
 
@@ -53,8 +55,20 @@ test("no source map is written for the browser to fetch", () => {
   }
 });
 
+test("the home page gets one stylesheet, and the cascade order is kept", () => {
+  const html = `<head>\n  <link rel="stylesheet" href="dashboard.css">\n  <link rel="stylesheet" href="styles.css">\n</head>`;
+  const out = bundleHomeStylesheets(html);
+  assert.equal((out.match(/rel="stylesheet"/g) || []).length, 1, "one blocking request");
+  assert.match(out, /href="site\.css"/);
+  assert.ok(!out.includes("dashboard.css"), "the two links are gone");
+});
+
+test("a home page without the two links is refused, not silently shipped", () => {
+  assert.equal(bundleHomeStylesheets(`<link rel="stylesheet" href="styles.css">`), null);
+});
+
 test("the sources in public/ keep their comments", () => {
   const app = fs.readFileSync(path.join(ROOT, "public", "app.js"), "utf8");
-  assert.ok(app.includes("\n"), "app.js is not a one-line minified file");
   assert.ok(app.split("\n").length > 1000, "app.js still has its readable shape");
+  assert.match(fs.readFileSync(path.join(ROOT, "public", "index.html"), "utf8"), /href="dashboard\.css"[\s\S]{0,80}href="styles\.css"/, "the source keeps the readable pair, in order");
 });

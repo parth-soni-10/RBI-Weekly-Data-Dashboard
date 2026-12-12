@@ -199,5 +199,5 @@ test("the service worker caches the macro snapshot", () => {
   const sw = readFileSync(path.join(ROOT, "public", "sw.js"), "utf8");
   const list = sw.match(/const DATA_URLS = \[([^\]]+)\]/)[1];
   assert.match(list, /'macro-snapshot\.json'/, "macro-snapshot.json is in DATA_URLS");
-  assert.match(sw, /const CACHE_VERSION = 'rbi-dash-v6'/, "the cache version was bumped");
+  assert.match(sw, /const CACHE_VERSION = 'rbi-dash-v7'/, "the cache version was bumped");
 });
