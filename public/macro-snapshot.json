@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-12T15:28:35.478Z",
+  "fetched_at": "2026-12-12T15:36:16.687Z",
   "generated_by": "scripts/snapshot-macro.js",
   "note": "Committed by the weekly GitHub Action (refresh-data.yml). A source marked stale kept its last good copy; fetched_at says when that copy was taken.",
   "sources": {
@@ -7,10 +7,10 @@
       "label": "FPI equity and debt flows (NSDL)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-12T15:28:14.898Z",
+      "fetched_at": "2026-12-12T15:35:54.995Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T15:28:15.189Z",
+        "fetched_at": "2026-12-12T15:35:55.255Z",
         "source": "NSDL FPI daily flows",
         "status": "ok",
         "as_of_date": "2026-12-11",
@@ -22,10 +22,10 @@
       "label": "FII/DII daily flow history (NSDL + NSE)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-12T15:28:15.190Z",
+      "fetched_at": "2026-12-12T15:35:55.256Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T15:28:15.752Z",
+        "fetched_at": "2026-12-12T15:35:56.056Z",
         "source": "NSDL Monthly (FII split) + NSE fii-dii (DII)",
         "status": "ok",
         "as_of_date": "2026-12-11",
@@ -110,13 +110,16 @@
             "fii_equity_sell_cr": 15296.54,
             "fii_debt_cr": 364.21,
             "fii_debt_buy_cr": 827.21,
-            "fii_debt_sell_cr": 463
+            "fii_debt_sell_cr": 463,
+            "dii_equity_cr": 1272.32,
+            "dii_buy_cr": 15314.1,
+            "dii_sell_cr": 14041.78
           }
         ],
         "ytd": {
           "fii_equity_cr": 16742.98,
           "fii_debt_cr": -5688.17,
-          "dii_equity_cr": 0,
+          "dii_equity_cr": 1272.32,
           "dii_debt_cr": 0
         }
       }
@@ -125,10 +128,10 @@
       "label": "RBI forward book (RBI Bulletin)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-12T15:28:15.753Z",
+      "fetched_at": "2026-12-12T15:35:56.056Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T15:28:18.477Z",
+        "fetched_at": "2026-12-12T15:35:58.765Z",
         "source": "RBI Bulletin Table 4A (monthly) - cross-checked to Half-Yearly FX Reserves Reports",
         "status": "ok",
         "month": "2026-09",
@@ -471,7 +474,7 @@
             "source": "RBI Bulletin Table 4A (Maturity Breakdown of Outstanding Forwards), as on September 30, 2026"
           }
         ],
-        "live_checked_at": "2026-12-12T15:28:18.477Z",
+        "live_checked_at": "2026-12-12T15:35:58.765Z",
         "updated_live": true,
         "stopped_reason": null,
         "note": "RBI's net forward position, month-end, USD bn (signed): net assets while long, net liabilities while short. Month-end figures come from the RBI Bulletin's Current Statistics table 4A (Maturity Breakdown of Outstanding Forwards); scripts/update-fwd-monthly.js folds new months into the committed series, and this endpoint also live-checks the newest table. Mar/Sep points are cross-checked to RBI's Half-Yearly FX Reserves Reports. RBI publishes no currency split, so there is no separate euro forward figure."
@@ -481,10 +484,10 @@
       "label": "10-year G-Sec yield (RBI/FBIL) and repo path",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-12T15:28:18.477Z",
+      "fetched_at": "2026-12-12T15:35:58.765Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T15:28:26.481Z",
+        "fetched_at": "2026-12-12T15:36:06.770Z",
         "source_yield": "RBI Current Statistics - 10-Year G-Sec Par Yield (FBIL)",
         "gsec_10y_yield_pct": 7.34,
         "gsec_10y_date": "2026-12-04",
@@ -668,10 +671,10 @@
       "label": "CBIC tax receipts (PIB)",
       "status": "stopped",
       "stale": false,
-      "fetched_at": "2026-12-12T15:28:26.481Z",
+      "fetched_at": "2026-12-12T15:36:06.771Z",
       "stale_reason": "PIB no longer publishes a monthly GST release this scraper can read, and GSTN publishes the figure as a PDF. The series is stopped; the month and figures shown are the last real published ones, not a new estimate.",
       "payload": {
-        "fetched_at": "2026-12-12T15:28:26.482Z",
+        "fetched_at": "2026-12-12T15:36:06.771Z",
         "status": "stopped",
         "month": "2026-11",
         "gst_cr": 216548,
@@ -688,10 +691,10 @@
       "label": "Rupee REER (BIS broad basket)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-12T15:28:26.482Z",
+      "fetched_at": "2026-12-12T15:36:06.771Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T15:28:27.670Z",
+        "fetched_at": "2026-12-12T15:36:07.257Z",
         "source": "BIS broad REER, India (64 economies, CPI-based)",
         "basis": "BIS broad basket - not RBI's 36-country index",
         "status": "ok",
@@ -753,10 +756,10 @@
       "label": "Fear & Greed composite (Yahoo + NSDL)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-12T15:28:27.670Z",
+      "fetched_at": "2026-12-12T15:36:07.257Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T15:28:28.794Z",
+        "fetched_at": "2026-12-12T15:36:10.071Z",
         "source": "Yahoo Finance (^NSEI, ^INDIAVIX, NIFTYSMLCAP250.NS, USDINR=X) + NSDL FPI flows (server-side)",
         "score": 76,
         "label": "Extreme greed",
@@ -814,10 +817,10 @@
       "label": "World Bank QEDS borrower ranking",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-12T15:28:28.795Z",
+      "fetched_at": "2026-12-12T15:36:10.071Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T15:28:28.873Z",
+        "fetched_at": "2026-12-12T15:36:10.176Z",
         "source": "World Bank Quarterly External Debt Statistics, SDDS+GDDS (gross external debt position, all sectors, USD) + WDI reserves (FI.RES.TOTL.CD)",
         "source_url": "https://api.worldbank.org/v2/country/all/indicator/DT.DOD.DECT.CD.AR.US?format=json&source=22&mrnev=1",
         "indicator": "DT.DOD.DECT.CD.AR.US / DT.DOD.DECT.CD.TL.US + FI.RES.TOTL.CD",
@@ -1973,10 +1976,10 @@
       "label": "Crude imports and prices (PPAC + Yahoo)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-12T15:28:28.874Z",
+      "fetched_at": "2026-12-12T15:36:10.176Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T15:28:35.141Z",
+        "fetched_at": "2026-12-12T15:36:16.263Z",
         "live_prices": {
           "brent": 84.77,
           "brent_date": "2026-12-11",
@@ -3857,6 +3860,30 @@
             "barrels_est": 706031
           },
           {
+            "name": "DHT TAIGA",
+            "imo": 9590888,
+            "mmsi": 538011652,
+            "dwt": 318130,
+            "vessel_class": "VLCC",
+            "destination": "PARADIP",
+            "origin": "",
+            "speed_knots": 9.9,
+            "nav_status": "Under way using engine",
+            "barrels_est": 2098704
+          },
+          {
+            "name": "S.AFRICA PROSPERITY",
+            "imo": 9526461,
+            "mmsi": 636026143,
+            "dwt": 299992,
+            "vessel_class": "VLCC",
+            "destination": "SIKKA",
+            "origin": "",
+            "speed_knots": 13.1,
+            "nav_status": "Under way",
+            "barrels_est": 1979047
+          },
+          {
             "name": "DABA",
             "imo": 9501162,
             "mmsi": 538004575,
@@ -3879,6 +3906,18 @@
             "speed_knots": 11.2,
             "nav_status": "Under way",
             "barrels_est": 1972490
+          },
+          {
+            "name": "LIBRA TRADER",
+            "imo": 9562673,
+            "mmsi": 419002120,
+            "dwt": 310339,
+            "vessel_class": "VLCC",
+            "destination": "MUNDRA",
+            "origin": "",
+            "speed_knots": 12,
+            "nav_status": "At anchor",
+            "barrels_est": 2047306
           },
           {
             "name": "MONTESTENA",
@@ -4203,30 +4242,6 @@
             "speed_knots": 0,
             "nav_status": "Moored",
             "barrels_est": 725663
-          },
-          {
-            "name": "JAG LARA",
-            "imo": 9488023,
-            "mmsi": 419001562,
-            "dwt": 105258,
-            "vessel_class": "Aframax",
-            "destination": "SIKKA",
-            "origin": "",
-            "speed_knots": 13,
-            "nav_status": "Under way",
-            "barrels_est": 694387
-          },
-          {
-            "name": "SEAGRACE",
-            "imo": 9934826,
-            "mmsi": 256254000,
-            "dwt": 157747,
-            "vessel_class": "Suezmax",
-            "destination": "MUMBAI",
-            "origin": "Mediterranean",
-            "speed_knots": 0.5,
-            "nav_status": "Under way",
-            "barrels_est": 1040657
           }
         ],
         "ppac_monthly_barrels": {
@@ -5097,7 +5112,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-12T15:28:35.142Z",
+      "fetched_at": "2026-12-12T15:36:16.264Z",
       "stale": false,
       "stale_reason": null
     },
@@ -5797,7 +5812,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-12T15:28:35.215Z",
+      "fetched_at": "2026-12-12T15:36:16.384Z",
       "stale": false,
       "stale_reason": null
     },
@@ -7157,7 +7172,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-12T15:28:35.282Z",
+      "fetched_at": "2026-12-12T15:36:16.465Z",
       "stale": false,
       "stale_reason": null
     },
@@ -9817,7 +9832,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-12T15:28:35.436Z",
+      "fetched_at": "2026-12-12T15:36:16.546Z",
       "stale": false,
       "stale_reason": null
     }
