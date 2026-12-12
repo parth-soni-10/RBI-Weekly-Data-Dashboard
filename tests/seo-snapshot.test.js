@@ -24,12 +24,14 @@ test("static snapshot injection synchronizes latest RBI figures, temporal covera
   assert.match(html, new RegExp(`<span id="snapshot-reserves">${latest.total_usd.toLocaleString("en-IN")}</span>`));
   assert.match(html, new RegExp(`<span id="snapshot-gold">${latest.gold_usd.toLocaleString("en-IN")}</span>`));
   assert.match(html, new RegExp(`<span id="snapshot-usdinr">${latest.usd_inr.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`));
-  const match = html.match(/<script type="application\/ld\+json" id="seo-dataset-schema">([\s\S]*?)<\/script>/);
-  assert.ok(match, "JSON-LD script remains parseable in the head");
-  const schema = JSON.parse(match[1]);
-  const dataset = schema["@graph"].find(node => node["@type"] === "Dataset");
-  assert.equal(dataset.dateModified, data.date_modified || data.fetched_at.slice(0, 10));
-  assert.equal(dataset.temporalCoverage, data.temporal_coverage || `${data.records[0].date}/${latest.date}`);
+  // The Dataset block was removed (see CLAUDE.md, "Structured data"), so the
+  // dates a crawler can read are the #seo-data-snapshot JSON the same run writes.
+  const match = html.match(/<script type="application\/json" id="seo-data-snapshot">([\s\S]*?)<\/script>/);
+  assert.ok(match, "the data snapshot script remains in the head");
+  const snapshot = JSON.parse(match[1]);
+  assert.equal(snapshot.date_modified, data.date_modified || data.fetched_at.slice(0, 10));
+  assert.equal(snapshot.temporal_coverage, data.temporal_coverage || `${data.records[0].date}/${latest.date}`);
+  assert.doesNotMatch(html, /"@type": "Dataset"/, "no Dataset markup to keep in sync");
 });
 
 test("no-data or malformed data cannot silently clear the crawlable snapshot", () => {
@@ -51,4 +53,8 @@ test("the page publishes crawlable canonical, social, dataset and source context
   assert.match(template, /https:\/\/ppac\.gov\.in\/import-export/);
   assert.match(template, /not presented as Union Budget expenditure or as accounts audited by the CAG/);
   assert.match(template, /no redistribution licence is asserted/i);
+  // The site identity block stays. It is the structured data that survives
+  // item 111, and /about still carries its FAQ markup.
+  assert.match(template, /<script type="application\/ld\+json" id="seo-site-schema">/);
+  assert.match(template, /"@type": "WebApplication"/);
 });

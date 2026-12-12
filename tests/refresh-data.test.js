@@ -190,10 +190,13 @@ test("the refresh rebuilds the crawlable snapshot from the run's own records", (
 
   assert.match(out.text, /<time id="snapshot-observation">1 January 2027<\/time>/);
   assert.match(out.text, /<div class="mc-val" id="m-res-usd">9,00,000<\/div>/);
-  const schema = JSON.parse(out.text.match(/<script type="application\/ld\+json" id="seo-dataset-schema">([\s\S]*?)<\/script>/)[1]);
-  const dataset = schema["@graph"].find(n => n["@type"] === "Dataset");
-  assert.equal(dataset.dateModified, "2027-01-01");
-  assert.equal(dataset.temporalCoverage, "2025-12-26/2027-01-01");
+  // The Dataset JSON-LD is gone; the run's dates now land only in the
+  // #seo-data-snapshot JSON, which is what a crawler can still read.
+  const snapshot = JSON.parse(out.text.match(/<script type="application\/json" id="seo-data-snapshot">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(snapshot.date_modified, "2027-01-01");
+  assert.equal(snapshot.temporal_coverage, "2025-12-26/2027-01-01");
+  assert.equal(snapshot.latest.date, "2027-01-01");
+  assert.doesNotMatch(out.text, /"@type": "Dataset"/, "the removed block does not come back");
 });
 
 // ── The merges the refactor moved ───────────────────────────────────────────

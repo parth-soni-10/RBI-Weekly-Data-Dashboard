@@ -160,6 +160,16 @@ Cloudflare appends its Web Analytics beacon (`static.cloudflareinsights.com/beac
 - Stylesheets: two requests on `/` - `dashboard.css` (the ten design-system components in one file, in their original order) and `styles.css` (the dashboard's own rules, which map those components onto its tokens). The document pages load `styles.css` + `pages.css` only.
 - `lighthouse-budget.json` holds the line at 160 KB script and 100 KB font; `tests/page-weight.test.mjs` measures the same totals from the files. `node tools/lh-audits.mjs` prints the audits behind each Lighthouse score.
 
+## Structured data (JSON-LD)
+- One `<script type="application/ld+json">` block per page, in the head, and it is static: `scripts/inject-snapshot.js` no longer edits it.
+  - `/` - `#seo-site-schema`: Organization, WebSite, WebApplication.
+  - `/about` - CollectionPage + FAQPage (three Question/Answer pairs). `/contact` and `/privacy` - CollectionPage + BreadcrumbList.
+  - `/this-week` - Article. Each `/forex-reserves/<date>` - Organization, Article + DataFeedItem, BreadcrumbList.
+- **The five `Dataset` nodes and the `DataCatalog` were removed from `/` on 12 December 2026** (item 111), for three reasons, in this order: Google Search stopped using `Dataset` markup on 5 November 2025 - only Dataset Search reads it, so the block earned nothing in Search Console and only produced warnings; this site asserts no redistribution licence, so a `Dataset` entry here could not carry a true `license`, and inventing one is not allowed; and of the five, two `url` values answered 404 (`/data/sentiment-history.json`, `/data/fii-dii-history.json`) while the first carried a citation with a query string (`WSSView.aspx?Id=28234`). The errors came from the type, not from the page.
+- Do not add `Dataset` back unless all three hold: the page really is a data download page, the site can state a licence that is true, and every `distribution.contentUrl` answers with the named `encodingFormat`. A `Dataset` entry without `license` and `distribution` is incomplete, and one with an invented licence is a false claim about someone else's data.
+- The dates a crawler can still read are in `<script type="application/json" id="seo-data-snapshot">`, which `scripts/inject-snapshot.js` writes from `rbi-data.json` on every run.
+- `tests/structured-data.test.mjs` parses every block on every page, checks the fields each type claims, and fails if `Dataset`, `DataCatalog` or a `license` claim comes back.
+
 ## Explicit state machines
 
 `public/state-machine.js` names the states the dashboard already moves through
