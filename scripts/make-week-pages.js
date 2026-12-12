@@ -37,6 +37,18 @@ const SITEMAP = "public/sitemap.xml";
 // A stable address for whatever week is newest, and the iframe block.
 const THIS_WEEK = "public/this-week.html";
 const EMBED_WEEK = "public/embed/this-week.html";
+
+/* The embed's ready-to-paste iframe. The height is measured, not guessed: the
+   block needs 186px at a 320-360px width and 172px from 400px up, so 360x200
+   leaves a little slack for a long week line. */
+const EMBED_SIZE = { width: 360, height: 200 };
+
+function iframeSnippet(siteUrl = DEFAULT_SITE) {
+  const src = `${site(siteUrl)}/embed/this-week`;
+  // Broken over three lines so the block reads without a sideways scroll; the
+  // whitespace sits between attributes, so the pasted tag is the same tag.
+  return `<iframe src="${src}"\n        width="${EMBED_SIZE.width}" height="${EMBED_SIZE.height}"\n        title="India's forex reserves this week" loading="lazy"></iframe>`;
+}
 const DATA = "public/rbi-data.json";
 const WSS = "https://www.rbi.org.in/Scripts/BS_ViewWss.aspx";
 const ROOT = path.join(__dirname, "..");
@@ -592,9 +604,11 @@ ${facts}
       <a href="/forex-reserves/${record.date}">week ended ${longDate(record.date)}</a>.
     </p>
     <p>
-      To put this week's figures on another site, use the embed:
-      <a href="/embed/this-week">/embed/this-week</a>.
+      To put this week's figures on another site, paste this code. It is the
+      <a href="/embed/this-week">/embed/this-week</a> block: no script, one small
+      stylesheet, and it always shows the newest week with a link back here.
     </p>
+    <pre class="doc-snippet"><code>${esc(iframeSnippet(siteUrl))}</code></pre>
 
     <p class="doc-note">
       <strong>Independent project.</strong> This page is a transcription of public RBI data, not an RBI
@@ -787,6 +801,8 @@ module.exports = {
   buildThisWeekPage,
   buildWeekEmbed,
   buildSitemap,
+  iframeSnippet,
+  EMBED_SIZE,
   summaryFor,
   publicationOf,
   weekPath,
