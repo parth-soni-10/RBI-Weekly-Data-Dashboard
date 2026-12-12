@@ -97,16 +97,22 @@ test("the reports the assert steps read come from the collect step", () => {
 // Lighthouse's own validator rejects a bare budget object - "Budget file is not
 // defined as an array of budgets" - and that error only appears once the budget
 // step is allowed to run, which is why it survived this long.
+// The names Lighthouse accepts in a budget. The file said "css", which its
+// validator rejects ("Invalid resource type: css") before it can measure a byte.
+const RESOURCE_TYPES = new Set([
+  "total", "document", "script", "stylesheet", "image", "media", "font", "other", "third-party",
+]);
+
 test("the budget file is the array of budgets Lighthouse validates", () => {
   assert.ok(Array.isArray(budgets) && budgets.length > 0, "an array of budgets, not one bare object");
   for (const budget of budgets) {
     assert.equal(typeof budget.path, "string", "each budget says which pages it covers");
     assert.ok(Array.isArray(budget.resourceSizes) && budget.resourceSizes.length > 0);
-    for (const item of budget.resourceSizes) {
-      assert.equal(typeof item.resourceType, "string");
+    for (const item of [...budget.resourceSizes, ...budget.resourceCounts]) {
+      assert.ok(RESOURCE_TYPES.has(item.resourceType), `${item.resourceType} is a resource type Lighthouse knows`);
       assert.equal(typeof item.budget, "number");
       assert.ok(item.budget > 0, `${item.resourceType} has a positive budget`);
     }
-    assert.ok(Array.isArray(budget.resourceCounts) && budget.resourceCounts.length > 0);
+    assert.ok(budget.resourceSizes.length > 0);
   }
 });
