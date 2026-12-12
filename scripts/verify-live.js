@@ -24,7 +24,7 @@
 
 const fs = require("fs");
 const path = require("path");
-const { taxAgeWarning } = require("./snapshot-macro.js");
+const { taxAgeWarning, debtFallbackWarning } = require("./snapshot-macro.js");
 
 // Days after the newest week's PUBLICATION Friday. A healthy pipeline is 0-7
 // days past the newest publication whatever day the guard runs (the weekly job
@@ -168,6 +168,31 @@ function checkGstAge(now = new Date()) {
   };
 }
 
+/**
+ * The World Bank debt tile can stand on its saved fallback while the API is
+ * unreachable, and `sourceProblems()` already fails the run when such a
+ * payload is about to be committed. This adds the audible part: when the
+ * fallback has been standing past the 45-day window, the run carries a
+ * `::warning::` annotation instead of passing quietly.
+ */
+function checkDebtFallback(now = new Date()) {
+  let sources = null;
+  try {
+    sources = JSON.parse(fs.readFileSync(MACRO_FILE, "utf8")).sources;
+  } catch (_) {
+    return { warning: null, message: "macro-snapshot.json is not readable, debt fallback not checked" };
+  }
+  const warning = debtFallbackWarning(sources, now);
+  const entry = (sources && sources.debt) || {};
+  const payload = entry.payload || {};
+  return {
+    warning,
+    message: entry.status === "fallback"
+      ? `saved fallback of ${payload.fallback_saved_at || "an unknown date"} is inside the 45-day window`
+      : "live QEDS payload, no fallback in use",
+  };
+}
+
 async function main() {
   const fresh = checkFreshness();
   console.log(`${fresh.ok ? "✓" : "✗"} freshness: ${fresh.message}`);
@@ -175,6 +200,10 @@ async function main() {
   const gst = checkGstAge();
   if (gst.warning) console.log(`::warning::${gst.warning}`);
   else console.log(`✓ GST receipts: ${gst.message}`);
+
+  const debt = checkDebtFallback();
+  if (debt.warning) console.log(`::warning::${debt.warning}`);
+  else console.log(`✓ World Bank debt: ${debt.message}`);
 
   let live = { ok: false, url: "-", message: "skipped - no committed week to anchor on" };
   if (fresh.newest) {
@@ -201,7 +230,7 @@ async function main() {
   console.log("✓ data path healthy");
 }
 
-module.exports = { MAX_AGE_DAYS, newestWeek, ageDays, publicationOf, judgeLive, checkDeployedData, checkNoFunctionCalls, checkGstAge };
+module.exports = { MAX_AGE_DAYS, newestWeek, ageDays, publicationOf, judgeLive, checkDeployedData, checkNoFunctionCalls, checkGstAge, checkDebtFallback };
 
 if (require.main === module) {
   main().catch(e => {

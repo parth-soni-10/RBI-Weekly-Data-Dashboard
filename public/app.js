@@ -3547,7 +3547,11 @@ function renderExternalDebt(){
   const d = debtData;
   if(!d || !d.top_borrowers || !d.top_borrowers.length) return;
   const ind = d.india || {};
-  const fallback = d.status === 'static fallback';
+  // A saved fallback is not a reading taken now: both the tile and the rank
+  // tile say so, with the day the saved copy was captured.
+  const fallback = d.status === 'static fallback' || d.fallback === true;
+  const savedOn = d.fallback_saved_at || d.worldbank_lastupdated || null;
+  const fallbackTxt = fallback ? ` · saved fallback of ${savedOn ? wkLabel(String(savedOn).slice(0, 10)) : 'an earlier run'}, not a live reading` : '';
 
   const debtEl = document.getElementById('kpi-ext-debt');
   if(debtEl && ind.value_bn != null){
@@ -3561,8 +3565,8 @@ function renderExternalDebt(){
         ? `$${(L.total_usd / 1000).toFixed(1)}B RBI ${fmtDate(L.date)}`
         : (ind.reserves_bn != null ? `$${ind.reserves_bn.toFixed(1)}B WB ${ind.reserves_year}` : null);
       sub.textContent = `World Bank QEDS · ${ind.period || d.as_of_period}`
-        + (cover != null ? ` · cover ${cover.toFixed(2)}× of ${resTxt}` : '')
-        + (fallback ? ' · fallback' : '');
+        + fallbackTxt
+        + (cover != null ? ` · cover ${cover.toFixed(2)}× of ${resTxt}` : '');
     }
   }
   const rankEl = document.getElementById('kpi-ext-debt-rank');
@@ -3570,9 +3574,10 @@ function renderExternalDebt(){
     rankEl.textContent = '#' + ind.rank;
     const top = d.top_borrowers[0] || {};
     const sub = document.getElementById('kpi-ext-debt-rank-sub');
-    if(sub) sub.textContent = top.name
+    if(sub) sub.textContent = (top.name
       ? `of ${d.ranked_count} reporters · #1 ${top.name} ${fmtDebtUsd(top.value_bn)}`
-      : `of ${d.ranked_count} reporters`;
+      : `of ${d.ranked_count} reporters`)
+      + (fallback ? ` · saved fallback${savedOn ? ' of ' + wkLabel(String(savedOn).slice(0, 10)) : ''}` : '');
   }
   renderDebtChart();
 }
