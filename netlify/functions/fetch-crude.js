@@ -1,5 +1,6 @@
 const { get: httpGet, UA } = require("./_utils/http");
 const { withCache } = require("./_utils/cache");
+const { datePart } = require("../../scripts/dublin-date");
 
 // ─── CONFIG ───────────────────────────────────────────────────
 // Fine to memoize: crude data moves on a daily scale, not per-request. Both the
@@ -452,8 +453,7 @@ function buildDailyEstimates(arrivalsByDate, marketData, monthlyBarrels) {
   const startD   = new Date(sorted[0]);
   // Always extend to today so the table includes the current date
   // even when tanker/price data hasn't caught up yet
-  const today    = new Date();
-  today.setUTCHours(0, 0, 0, 0);
+  const today    = new Date(datePart(new Date()) + "T00:00:00Z");
   const lastData = new Date(sorted[sorted.length - 1]);
   const endD     = lastData > today ? lastData : today;
 

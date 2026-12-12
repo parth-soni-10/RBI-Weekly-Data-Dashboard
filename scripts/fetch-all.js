@@ -28,6 +28,7 @@
  */
 const fs = require("fs");
 const path = require("path");
+const { datePart } = require("./dublin-date");
 const { _getFridays, _processOne } = require("../netlify/functions/fetch-data");
 
 // Where the CLI writes. The weekly refresh imports the builder below and reads
@@ -51,7 +52,7 @@ function sleep(ms) {
  * a long backlog drains over a few runs instead of being killed mid-scrape with
  * nothing to show. Returns the exact text to write, plus the numbers to log.
  */
-async function buildRbiDataFile({ priorText = null, startYear = null, limit = null, log = () => {} } = {}) {
+async function buildRbiDataFile({ priorText = null, startYear = null, limit = null, now = new Date(), log = () => {} } = {}) {
   // 1. Prior records (kept on transient failures so the file never goes empty).
   let prior = [];
   let priorDoc = null;
@@ -116,11 +117,15 @@ async function buildRbiDataFile({ priorText = null, startYear = null, limit = nu
   //    crawlable snapshot built from it) for no reason - the same rule the
   //    refresh driver applies to fetched_at.
   const changed = fresh.length > 0 || merged.length !== prior.length;
-  const nowIso = new Date().toISOString();
+  const nowIso = now.toISOString();
+  // date_modified is a calendar day of the site's own clock, and the sitemap
+  // reads the same day from data_updated_at (scripts/dublin-date.js) - a UTC
+  // cut here would make the two disagree near midnight in summer.
+  const today = datePart(now);
   const doc = {
     fetched_at: nowIso,
     data_updated_at: changed ? nowIso : ((priorDoc && (priorDoc.data_updated_at || priorDoc.fetched_at)) || nowIso),
-    date_modified: changed ? nowIso.slice(0, 10) : ((priorDoc && priorDoc.date_modified) || nowIso.slice(0, 10)),
+    date_modified: changed ? today : ((priorDoc && priorDoc.date_modified) || today),
     temporal_coverage: merged.length
       ? `${merged[0].date}/${merged[merged.length - 1].date}`
       : ((priorDoc && priorDoc.temporal_coverage) || null),

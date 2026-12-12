@@ -25,6 +25,7 @@
 //   }
 
 const { get, extractHtmlTables } = require("./_utils/http");
+const { datePart } = require("../../scripts/dublin-date");
 
 const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=900" };
 
@@ -299,7 +300,7 @@ exports.handler = async () => {
   let repoSource = "curated REPO_HISTORY (RBI MPC decisions)";
   if(live && live.date && (!history[0] || live.date > history[0].date)){
     history = [{ date: live.date, pct: live.pct, decision: live.decision }, ...history];
-    repoSource = `RBI press release prid=${live.prid} (live-checked ${new Date().toISOString().slice(0, 10)})`;
+    repoSource = `RBI press release prid=${live.prid} (live-checked ${datePart(new Date())})`;
   }
   // The RBI statistics table is a second, independent check of the same rate -
   // it is usually a few days ahead of the press-release parse.
