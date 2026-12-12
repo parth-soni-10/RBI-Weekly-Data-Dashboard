@@ -1778,31 +1778,36 @@ function renderFngHistory(){
         pointBackgroundColor: scores.map(s => fngColor(s)), pointBorderWidth:0,
         fill:false, tension:.25,
       }] },
+      // Chart.js keeps the inline plugins themselves in the config's own
+      // `plugins` array, and the plugin options (legend, tooltip) under
+      // `options.plugins`. This chart named `plugins` twice inside `options`,
+      // so the array replaced the object: the legend came back on and the
+      // tooltip fell back to its grey default. One key in each place now.
+      plugins: [{
+        id:'fngZones',
+        beforeDatasetsDraw(chart){
+          const { ctx, chartArea: a, scales } = chart;
+          if(!a) return;
+          const y = scales.y;
+          const bands = [[0,25,'#ef44441f'],[25,45,'#f973161f'],[45,55,'#eab3081f'],[55,75,'#84cc161f'],[75,100,'#22c55e1f']];
+          ctx.save();
+          for(const [lo, hi, col] of bands){
+            ctx.fillStyle = col;
+            ctx.fillRect(a.left, y.getPixelForValue(hi), a.right - a.left, y.getPixelForValue(lo) - y.getPixelForValue(hi));
+          }
+          ctx.strokeStyle = 'rgba(148,163,184,0.4)';
+          ctx.setLineDash([4,4]);
+          ctx.beginPath();
+          ctx.moveTo(a.left, y.getPixelForValue(50));
+          ctx.lineTo(a.right, y.getPixelForValue(50));
+          ctx.stroke();
+          ctx.restore();
+        },
+      }],
       options:{ responsive:true, maintainAspectRatio:false,
         plugins:{ legend:{ display:false },
           tooltip:{ backgroundColor:CH.tbg, titleColor:CH.tt, bodyColor:CH.tb, borderColor:AMB, borderWidth:1,
             callbacks:{ label: ctx => ctx.parsed.y + ' - ' + (pts[ctx.dataIndex].label || labelForFng(ctx.parsed.y)) } } },
-      plugins: [{
-        id:'fngZones',
-        beforeDatasetsDraw(chart){
-              const { ctx, chartArea: a, scales } = chart;
-              if(!a) return;
-              const y = scales.y;
-              const bands = [[0,25,'#ef44441f'],[25,45,'#f973161f'],[45,55,'#eab3081f'],[55,75,'#84cc161f'],[75,100,'#22c55e1f']];
-              ctx.save();
-              for(const [lo, hi, col] of bands){
-                ctx.fillStyle = col;
-                ctx.fillRect(a.left, y.getPixelForValue(hi), a.right - a.left, y.getPixelForValue(lo) - y.getPixelForValue(hi));
-              }
-              ctx.strokeStyle = 'rgba(148,163,184,0.4)';
-              ctx.setLineDash([4,4]);
-              ctx.beginPath();
-              ctx.moveTo(a.left, y.getPixelForValue(50));
-              ctx.lineTo(a.right, y.getPixelForValue(50));
-              ctx.stroke();
-              ctx.restore();
-        },
-      }],
         scales:{
           x: axOpts(v => v).x,
           y: { min:0, max:100,
