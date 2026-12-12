@@ -48,13 +48,20 @@
   Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'self' https://dashboards-home-portal.pages.dev; base-uri 'self'; form-action 'self'
 
 # The embed is a public fragment another site frames, and its promise is "no
-# script". Cloudflare appends its analytics beacon to HTML on the way out;
-# `no-transform` is the documented way to tell a proxy not to touch the payload,
-# so this path is served exactly as committed. `script-src 'none'` is the second
-# lock: even if a tag ever came back, the browser would not run it. The embed
-# must also be frameable by anyone, which is the one path where frame-ancestors
-# is not 'self'.
+# script". Two things follow, and both need this rule to run AFTER the site-wide
+# one (Pages applies `_headers` blocks in file order, joins repeated headers, and
+# lets `!` remove what an earlier block added):
+#
+#   • `! X-Frame-Options` and `! Content-Security-Policy` detach the site-wide
+#     locks, then the embed gets its own: `frame-ancestors *` because that is the
+#     whole point of an embed, and `script-src 'none'` because Cloudflare appends
+#     its analytics beacon to HTML on the way out (measured on the live site:
+#     `no-transform` below does NOT stop that injection). The tag may appear; it
+#     cannot run. Turning the tag itself off is a dashboard action, not a repo one.
+#   • `no-transform` still says the payload should be served as committed.
 /embed/*
+  ! Content-Security-Policy
+  ! X-Frame-Options
   Cache-Control: public, max-age=600, no-transform
   Content-Security-Policy: default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors *; base-uri 'self'; form-action 'none'
 
