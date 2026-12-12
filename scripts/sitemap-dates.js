@@ -1,7 +1,7 @@
 // scripts/sitemap-dates.js - the sitemap <lastmod> of the home page and the
 // three written pages: the home page's from the data snapshot's timestamp (its
-// date part), the others from each page's own last commit instead of a typed
-// date.
+// Dublin calendar day), the others from each page's own last commit instead of
+// a typed date.
 //
 // WHY
 //
@@ -47,9 +47,27 @@ const PAGES = [
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Today as YYYY-MM-DD in UTC - the clamp, so no sitemap date is in the future. */
+// The site is run from Dublin, so a sitemap day is the Dublin calendar day.
+// Ireland is UTC+0 in winter and UTC+1 from the last Sunday in March to the
+// last Sunday in October; `Intl` applies that rule for us, including both
+// clock changes, so no date library is needed.
+const DUBLIN_TZ = "Europe/Dublin";
+const dublinDay = new Intl.DateTimeFormat("en-GB", {
+  timeZone: DUBLIN_TZ,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** The Dublin calendar day of an instant, as YYYY-MM-DD. */
+function dublinDate(date) {
+  const part = (type) => dublinDay.formatToParts(date).find((piece) => piece.type === type).value;
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+/** Today as YYYY-MM-DD in Dublin - the clamp, so no sitemap date is in the future. */
 function todayIso(now = new Date()) {
-  return now.toISOString().slice(0, 10);
+  return dublinDate(now);
 }
 
 /** True for a real calendar date in the one format a sitemap accepts here. */
@@ -113,17 +131,27 @@ function gitDate(file, { root = ROOT } = {}) {
   }
 }
 
-/** The date part of a timestamp ("2026-12-11T15:35:48Z" -> "2026-12-11"), or null. */
+/**
+ * The Dublin calendar day of a timestamp ("2026-12-11T15:35:48Z" ->
+ * "2026-12-11"), or null. A timestamp without a zone is read as UTC, so the
+ * answer never depends on the machine's own time zone. A plain YYYY-MM-DD is
+ * already a calendar day and is returned unchanged.
+ */
 function datePart(value) {
   const text = String(value == null ? "" : value).trim();
-  const match = text.match(/^(\d{4}-\d{2}-\d{2})(?:[T\s]|$)/);
-  return match && isIsoDate(match[1]) ? match[1] : null;
+  if (ISO_DATE.test(text)) return isIsoDate(text) ? text : null;
+  const match = text.match(
+    /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}:?\d{2})?$/i
+  );
+  if (!match) return null;
+  const date = new Date(`${match[1]}T${match[2]}${match[3] || "Z"}`);
+  return Number.isNaN(date.getTime()) ? null : dublinDate(date);
 }
 
 /**
- * The home page's one date: the date part of `data_updated_at`, else the last
- * commit of index.html, else the date already published. Never empty, never in
- * the future.
+ * The home page's one date: the Dublin calendar day of `data_updated_at`, else
+ * the last commit of index.html, else the date already published. Never empty,
+ * never in the future.
  */
 function resolveHomeDate({ dataUpdatedAt = null, root = ROOT, today = todayIso(), git = null, previous = null } = {}) {
   const stamped = datePart(dataUpdatedAt);
@@ -287,6 +315,7 @@ module.exports = {
   SITEMAP,
   ROOT,
   isIsoDate,
+  dublinDate,
   todayIso,
   clampDate,
   hasNoHistory,

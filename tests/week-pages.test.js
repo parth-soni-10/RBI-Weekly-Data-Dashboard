@@ -22,6 +22,7 @@ const {
   publicationOf,
   weekPath,
 } = require("../scripts/make-week-pages.js");
+const sitemapDates = require("../scripts/sitemap-dates.js");
 
 const ROOT = path.join(__dirname, "..");
 const data = JSON.parse(fs.readFileSync(path.join(ROOT, "public", "rbi-data.json"), "utf8"));
@@ -133,11 +134,11 @@ test("every record gets a page, and the pages link to their neighbours", () => {
 
 test("the sitemap dates the home page from the snapshot and lists every week", () => {
   const sitemap = buildSitemap({ records: data.records, dataUpdatedAt: data.data_updated_at });
-  const homeDay = String(data.data_updated_at).slice(0, 10);
+  const homeDay = sitemapDates.datePart(data.data_updated_at);
   assert.match(
     sitemap,
     new RegExp(`<loc>https://rbiweeklydashboard\\.pages\\.dev/</loc>\\s*<lastmod>${homeDay}</lastmod>`),
-    "the home lastmod is the date part of data_updated_at, not the timestamp"
+    "the home lastmod is the Dublin day of data_updated_at, not the timestamp"
   );
   const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
   assert.equal(locations.length, 4 + records.length);

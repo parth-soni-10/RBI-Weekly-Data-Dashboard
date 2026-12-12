@@ -89,14 +89,15 @@ scripts/refresh-static.js → `npm run refresh`: the whole weekly plan over the
   filesystem (--check writes nothing, --only=id,id and --limit=N narrow it)
 scripts/make-week-pages.js → `npm run pages`: writes public/forex-reserves/<date>.html
   for every rbi-data.json record and regenerates public/sitemap.xml (home lastmod =
-  the date part of the snapshot's data_updated_at, falling back to index.html's
-  last commit, so every lastmod is a plain YYYY-MM-DD; /about, /contact and
+  the Dublin calendar day of the snapshot's data_updated_at, falling back to
+  index.html's last commit, so every lastmod is a plain YYYY-MM-DD; /about, /contact and
   /privacy carry their own last commit date from scripts/sitemap-dates.js). The weekly workflow runs it
   after the refresh, before the commit, and stages public/forex-reserves (new
   files, not `-u`); its checkout is fetch-depth 0 for those commit dates
 scripts/sitemap-dates.js → the sitemap dates of the home page and the three
-  written pages. The home page is the date part of data_updated_at (a plain
-  YYYY-MM-DD), falling back to index.html's own commit and then to the date
+  written pages. The home page is the Dublin calendar day of data_updated_at
+  (a plain YYYY-MM-DD, so a 23:30 UTC update in summer is dated the next day),
+  falling back to index.html's own commit and then to the date
   already published; the written pages are each page's own `git log -1
   --format=%cs -- <file>`, clamped to today, with the newest page date shared by
   any page that has no commit of its own; a shallow build clone has no history

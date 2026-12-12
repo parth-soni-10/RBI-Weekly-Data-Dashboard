@@ -61,7 +61,7 @@ if (existsSync(sitemapPath)) {
     const { resolved, changes } = sitemapDates.applyDocPageDatesToFile({ sitemapPath });
     const moved = changes.filter((change) => change.written);
     const kept = resolved.every((page) => page.source === "previous");
-    // The home page's date is the date part of the shipped snapshot's
+    // The home page's date is the Dublin calendar day of the shipped snapshot's
     // data_updated_at (its last commit when that stamp is unusable), so one
     // site never gets two date shapes and no <lastmod> is ever empty.
     let dataUpdatedAt = null;
