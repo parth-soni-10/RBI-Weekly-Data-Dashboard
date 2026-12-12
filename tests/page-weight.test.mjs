@@ -107,8 +107,10 @@ test("every icon the shipped files ask for is in the subset", () => {
     }
   }
   assert.ok(wanted.size > 15, "the scan found the icons the page draws");
+  // The subset is keyed the way Lucide keys it: `image-down` -> `ImageDown`.
+  const pascal = (name) => name.replace(/(\w)(\w*)(_|-|\s*)/g, (_, a, b) => a.toUpperCase() + b.toLowerCase());
   for (const name of wanted) {
-    assert.ok(subset[name], `data-lucide="${name}" has no icon in public/icons.js`);
+    assert.ok(subset[pascal(name)], `data-lucide="${name}" has no icon in public/icons.js`);
   }
 });
 
@@ -123,19 +125,29 @@ test("the page loads the subset, not the bundle", () => {
 /* ── Script ────────────────────────────────────────────────────────────── */
 
 test("the scripts the page loads stay under the Lighthouse script budget", () => {
-  const srcs = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
-  assert.ok(srcs.length > 10, "the scan found the script tags");
+  const tags = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
+  const boot = read("public/boot.js");
+  const deferred = [...boot.matchAll(/^\s+"([a-z0-9-]+\.js)",$/gm)].map((m) => m[1]);
+  assert.ok(deferred.length > 10, "boot.js lists the dashboard's scripts");
+  const srcs = [...new Set([...tags, ...deferred])];
   const total = srcs.reduce((sum, src) => sum + gz(`public/${src}`), 0);
   const budget = budgets.resourceSizes.find((item) => item.resourceType === "script").budget * 1024;
   assert.ok(total < budget, `${total} B of script is over the ${budget} B budget`);
   assert.ok(total < 160_000, `${total} B of script is more than the page needs`);
 });
 
-test("the chart gate still runs before app.js and nothing loads Chart.js eagerly", () => {
-  const gateAt = html.indexOf('<script src="chart-gate.js"');
-  const appAt = html.indexOf('<script src="app.js"');
-  assert.ok(gateAt > 0 && appAt > gateAt, "chart-gate.js comes first");
+test("only the icon subset and the loader are on the first paint", () => {
+  const tags = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(tags, ["theme-init.js", "icons.js", "boot.js"], "three script tags, no more");
   assert.doesNotMatch(html, /<script[^>]*vendor\/chart\.umd\.js/);
+});
+
+test("the stylesheet is one component file plus the dashboard's own", () => {
+  const links = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(links, ["dashboard.css", "styles.css"], "two requests, in that order");
+  for (const name of ["glide-select", "jelly-radio", "rubber-segment", "squish-switch", "gooey-nav", "time-undo", "stepper", "fund-widget", "dynamic-button", "analytics-chart"]) {
+    assert.ok(!fs.existsSync(path.join(ROOT, "public", `${name}.css`)), `${name}.css is folded into dashboard.css`);
+  }
 });
 
 /* ── The button label ──────────────────────────────────────────────────── */

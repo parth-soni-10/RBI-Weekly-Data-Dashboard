@@ -60,7 +60,8 @@ function build() {
     const key = pascal(name);
     const icon = bundle.icons[key];
     if (!icon) throw new Error(`lucide has no icon named ${name} (looked for ${key})`);
-    icons[name] = icon;
+    // Keyed the way the bundle keys them, so `lucide.icons.Ship` still works.
+    icons[key] = icon;
   }
   const version = (fs.readFileSync(BUNDLE, "utf8").match(/@license lucide v([\d.]+)/) || [])[1] || "unknown";
   return `/* icons.js - the ${ICONS.length} Lucide icons this site draws.
@@ -115,6 +116,11 @@ function build() {
   }
 
   window.lucide = { createIcons: createIcons, icons: ICONS };
+
+  // Draw the markup's icons now: this file is deferred, so the DOM is parsed
+  // and the first screen paints with its icons instead of empty <i> elements.
+  // app.js calls createIcons() again for the icons it injects later.
+  createIcons();
 })();
 `;
 }

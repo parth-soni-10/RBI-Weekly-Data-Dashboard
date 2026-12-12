@@ -2646,8 +2646,15 @@ function hashLoad(){
   }
 }
 
-// Initial wiring on page load
-window.addEventListener('DOMContentLoaded', () => {
+// Initial wiring on page load. boot.js starts this file after the first paint,
+// so DOMContentLoaded may already have fired by the time it runs: in that case
+// run at once, or the dashboard would never wire itself up.
+function onReady(fn) {
+  if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', fn);
+  else fn();
+}
+
+onReady(() => {
   try { hashLoad(); } catch(_) {}
 });
 
@@ -4304,7 +4311,7 @@ function syncPeerButtons(){
 
 // Page load: load the static data file (rbi-data.json, regenerated on every
 // deploy by scripts/fetch-all.js) plus macro + EM data in parallel.
-window.addEventListener('DOMContentLoaded', () => {
+onReady(() => {
   // Keep the header tagline current across calendar years.
   const ly = document.getElementById('logo-year');
   if (ly) ly.textContent = `Forex, Rupee, Gold, Markets, ${new Date().getFullYear()}`;

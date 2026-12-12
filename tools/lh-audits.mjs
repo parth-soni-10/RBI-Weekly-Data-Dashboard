@@ -2,41 +2,60 @@
 /**
  * lh-audits.mjs - print what Lighthouse actually failed, per page.
  *
- * `lhci assert` says "performance 0.71, expected >= 0.9" and stops there, which
+ * `lhci assert` says "performance 0.79, expected >= 0.9" and stops there, which
  * leaves the reader to guess which audit cost the points. This reads the
- * reports the collect step already wrote to `.lighthouseci/` and prints every
- * audit below 1 in the categories that are asserted, with its weight and its
- * measured value, so a score warning names its own cause.
+ * reports the collect step already wrote to `.lighthouseci/` and prints, for
+ * each page: the category scores, the bytes by resource type, the LCP element,
+ * and every audit below 1 in the asserted categories with its weight and its
+ * measured value.
  *
- *   node tools/lh-audits.mjs            # every page, performance + seo
+ *   node tools/lh-audits.mjs            # performance + seo
  *   node tools/lh-audits.mjs --all      # every asserted category
  *
  * It never fails the job: it is a report, not a gate.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const DIR = ".lighthouseci";
-const manifestPath = join(DIR, "manifest.json");
-if (!existsSync(manifestPath)) {
-  console.log(`lh-audits: no ${manifestPath} - run the collect step first`);
+if (!existsSync(DIR)) {
+  console.log(`lh-audits: no ${DIR}/ - run the collect step first`);
   process.exit(0);
 }
 
-const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+/* lhci writes lhr-*.json; manifest.json is not always there. */
+const files = readdirSync(DIR)
+  .filter((name) => /^lhr-.*\.json$/.test(name))
+  .map((name) => join(DIR, name));
+
 const all = process.argv.includes("--all");
 const CATEGORIES = all
   ? ["performance", "accessibility", "best-practices", "seo", "pwa"]
   : ["performance", "seo"];
 
-for (const entry of manifest) {
-  if (!entry.isRepresentativeRun) continue;
-  const report = JSON.parse(readFileSync(entry.jsonPath, "utf8"));
+/* One report per URL: the last run of each, which is what assert reads. */
+const byUrl = new Map();
+for (const file of files) {
+  const report = JSON.parse(readFileSync(file, "utf8"));
+  const url = report.finalDisplayedUrl || report.finalUrl || report.requestedUrl;
+  byUrl.set(url, report);
+}
+
+for (const [url, report] of byUrl) {
   const scores = Object.entries(report.categories || {})
     .filter(([id]) => CATEGORIES.includes(id))
     .map(([id, cat]) => `${id} ${cat.score === null ? "n/a" : cat.score.toFixed(2)}`);
-  console.log(`\n${entry.url}`);
+  console.log(`\n${url}`);
   console.log(`  ${scores.join("  ")}`);
+
+  const summary = report.audits?.["resource-summary"]?.details?.items || [];
+  const bytes = summary
+    .filter((item) => item.resourceType !== "total" && item.transferSize > 0)
+    .map((item) => `${item.resourceType} ${item.requestCount}x ${Math.round(item.transferSize / 1024)} KB`);
+  if (bytes.length) console.log(`  ${bytes.join(", ")}`);
+
+  const lcp = report.audits?.["largest-contentful-paint-element"]?.details?.items?.[0]?.items?.[0];
+  if (lcp?.node?.snippet) console.log(`  LCP element: ${lcp.node.snippet.slice(0, 120)}`);
 
   for (const id of CATEGORIES) {
     const category = report.categories?.[id];

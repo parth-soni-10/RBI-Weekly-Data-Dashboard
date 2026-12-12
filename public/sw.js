@@ -24,10 +24,9 @@ const SHELL = [
   './icons/maskable-192.png',
   './icons/maskable-512.png',
   './icons.js',
-  './time-undo.css',
-  './time-undo.js',
-  './stepper.css',
-  './stepper.js',
+  './dashboard.css',
+  './boot.js',
+  './app.js',
 ];
 const DATA_URLS = ['rbi-data.json', 'macro-snapshot.json', 'external-debt.json', 'fii-dii-history.json'];
 
