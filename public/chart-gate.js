@@ -24,8 +24,10 @@
  *   • whenOnScreen() is the same wait for a chart that needs no library (the
  *     hand-written SVG chart #resLevel): it runs the renderer when the
  *     element comes into view.
- *   • drawNow() draws a queued chart at once - a Download PNG click on a
- *     chart the reader has not scrolled to yet must still get an image.
+ *   • drawNow() draws a chart at once - a Download PNG click on a chart the
+ *     reader has not scrolled to yet must still get an image. It takes the
+ *     chart's own renderer as a second argument, so a click that lands before
+ *     anything was queued still draws instead of doing nothing.
  */
 (function (root, factory) {
   const api = factory(root);
@@ -105,14 +107,18 @@
     }).catch(function () { /* already reported */ });
   }
 
-  /* Draw a queued chart now, without waiting for the screen - a Download PNG
-     click on a chart the reader never scrolled to. Resolves true when a
-     renderer ran, false when nothing was waiting for this element. */
-  function drawNow(el) {
+  /* Draw a chart now, without waiting for the screen - a Download PNG click on
+     a chart the reader never scrolled to. The queued renderer runs when there
+     is one; `run` is the chart's own renderer and covers the click that arrives
+     before the page queued anything at all (the chart had not rendered yet, so
+     there was nothing to take). Resolves true when a renderer ran, false when
+     neither the queue nor the caller had one. */
+  function drawNow(el, run) {
     const entry = take(el);
-    if (!entry) return Promise.resolve(false);
+    const job = entry ? entry.run : (typeof run === "function" ? run : null);
+    if (!job) return Promise.resolve(false);
     return load().then(function () {
-      try { entry.run(); } catch (error) { warn("render: " + error.message); }
+      try { job(); } catch (error) { warn("render: " + error.message); return false; }
       return true;
     }).catch(function () { return false; /* already reported */ });
   }

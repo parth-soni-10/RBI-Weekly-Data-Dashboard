@@ -250,6 +250,29 @@ test("a download click on a chart nothing queued reports that it drew nothing", 
   assert.equal(gate.pending(), 0);
 });
 
+/* Item 123(b), the rest of it: a click can land before the page queued the
+   chart at all (the data has not landed, the feed failed, or the card never came
+   into view). drawNow() then has nothing to take, so the click must hand it the
+   chart's own renderer. */
+test("a download click draws a chart the page never queued", async () => {
+  const tags = [];
+  const observers = [];
+  const gate = freshGate({
+    Chart: undefined,
+    document: fakeDocument(tags),
+    IntersectionObserver: fakeObserver(observers),
+    console: { warn() {} },
+  });
+  const drawn = [];
+  const render = () => drawn.push("res");
+  assert.equal(gate.pending(), 0, "nothing was queued");
+
+  assert.equal(await gate.drawNow({ id: "cRes" }, render), true, "the click drew it anyway");
+  assert.equal(tags.length, 1, "the library was fetched for the click");
+  assert.deepEqual(drawn, ["res"], "the chart's own renderer ran");
+  assert.equal(await gate.drawNow({ id: "cRes" }), false, "with no renderer and no queue there is nothing to draw");
+});
+
 test("the page defers #resLevel and draws a missing chart before saving it", () => {
   assert.match(
     app,
@@ -257,10 +280,25 @@ test("the page defers #resLevel and draws a missing chart before saving it", () 
     "renderReserveLevel waits for the screen"
   );
   const start = app.indexOf("function dlChartPNG");
-  const body = app.slice(start, start + 1600).split("function updatePrintVintage")[0];
-  assert.match(body, /ChartGate\.drawNow\(canvas\)/, "a click draws the chart that is not there yet");
+  const body = app.slice(start, start + 2600);
+  assert.match(body, /ChartGate\.drawNow\(canvas, PNG_RENDERERS\[id\]\)/, "a click draws the chart that is not there yet, through its own renderer");
   assert.match(body, /showSection\(tab, navLinkFor\(tab\)\)/, "and opens the tab that holds it");
   assert.match(body, /saveChartPNG\(charts\[id\], name\)/, "then saves it");
+  assert.match(body, /did not finish drawing/, "a chart that never appears says so instead of failing silently");
+});
+
+/* Every Download PNG button in the markup has to be in PNG_RENDERERS: an id
+   missing from the map is a button that draws nothing when its chart was never
+   queued - the fault this item is about. */
+test("every Download PNG button names a renderer", () => {
+  const buttons = [...html.matchAll(/dlChartPNG\(([A-Za-z0-9_]+),/g)].map((m) => m[1]);
+  assert.ok(buttons.length >= 8, `found ${buttons.length} Download PNG buttons`);
+  const from = app.indexOf("const PNG_RENDERERS = {");
+  assert.ok(from > 0, "app.js has the renderer map");
+  const map = app.slice(from, app.indexOf("}", app.indexOf("cFngHist", from)) + 1);
+  for (const id of new Set(buttons)) {
+    assert.match(map, new RegExp(`\\b${id}\\s*:`), `${id} has a renderer in PNG_RENDERERS`);
+  }
 });
 
 test("the events plugin registers when the library arrives", async () => {
