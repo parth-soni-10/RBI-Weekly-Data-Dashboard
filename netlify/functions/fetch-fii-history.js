@@ -24,6 +24,7 @@
 // CORS: open.
 
 const { get, extractHtmlTables } = require("./_utils/http");
+const { datePart } = require("../../scripts/dublin-date");
 
 const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=1800" };
 
@@ -158,7 +159,7 @@ function buildFallbackSeries() {
   return seq.map(([ago, eq, debt, dii]) => {
     const d = new Date(today);
     d.setDate(d.getDate() - ago);
-    return { date: d.toISOString().slice(0, 10), fii_equity_cr: eq, fii_debt_cr: debt, dii_equity_cr: dii };
+    return { date: datePart(d), fii_equity_cr: eq, fii_debt_cr: debt, dii_equity_cr: dii };
   });
 }
 

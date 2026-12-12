@@ -29,6 +29,7 @@
 const { execFileSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
+const { dublinDate, isIsoDate, datePart } = require("./dublin-date");
 
 const ROOT = path.join(__dirname, "..");
 const SITEMAP = "public/sitemap.xml";
@@ -45,42 +46,12 @@ const PAGES = [
   { path: "/privacy", file: "public/privacy.html", priority: "0.5" },
 ];
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-// The site is run from Dublin, so a sitemap day is the Dublin calendar day.
-// Ireland is UTC+0 in winter and UTC+1 from the last Sunday in March to the
-// last Sunday in October; `Intl` applies that rule for us, including both
-// clock changes, so no date library is needed.
-const DUBLIN_TZ = "Europe/Dublin";
-const dublinDay = new Intl.DateTimeFormat("en-GB", {
-  timeZone: DUBLIN_TZ,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-
-/** The Dublin calendar day of an instant, as YYYY-MM-DD. */
-function dublinDate(date) {
-  const part = (type) => dublinDay.formatToParts(date).find((piece) => piece.type === type).value;
-  return `${part("year")}-${part("month")}-${part("day")}`;
-}
+// The Dublin day itself lives in scripts/dublin-date.js: the same rule dates
+// data_modified, the sitemap and every other "today" the site writes.
 
 /** Today as YYYY-MM-DD in Dublin - the clamp, so no sitemap date is in the future. */
 function todayIso(now = new Date()) {
   return dublinDate(now);
-}
-
-/** True for a real calendar date in the one format a sitemap accepts here. */
-function isIsoDate(value) {
-  const text = String(value == null ? "" : value);
-  if (!ISO_DATE.test(text)) return false;
-  const [year, month, day] = text.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
-  );
 }
 
 /** A commit dated ahead of today becomes today. */
@@ -129,23 +100,6 @@ function gitDate(file, { root = ROOT } = {}) {
   } catch {
     return null;
   }
-}
-
-/**
- * The Dublin calendar day of a timestamp ("2026-12-11T15:35:48Z" ->
- * "2026-12-11"), or null. A timestamp without a zone is read as UTC, so the
- * answer never depends on the machine's own time zone. A plain YYYY-MM-DD is
- * already a calendar day and is returned unchanged.
- */
-function datePart(value) {
-  const text = String(value == null ? "" : value).trim();
-  if (ISO_DATE.test(text)) return isIsoDate(text) ? text : null;
-  const match = text.match(
-    /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}:?\d{2})?$/i
-  );
-  if (!match) return null;
-  const date = new Date(`${match[1]}T${match[2]}${match[3] || "Z"}`);
-  return Number.isNaN(date.getTime()) ? null : dublinDate(date);
 }
 
 /**

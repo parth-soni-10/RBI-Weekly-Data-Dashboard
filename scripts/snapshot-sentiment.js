@@ -6,7 +6,7 @@
 // How it works:
 //   - Reuses fetch-sentiment's _buildPayload (the exact six-signal composite
 //     the live gauge serves) so the history and the meter can never diverge.
-//   - One row per calendar date; today's row is UPDATED in place on every
+//   - One row per Dublin calendar date; today's row is UPDATED in place on every
 //     run, so the last run of a day wins (intraday readings move with the
 //     market; after close they settle).
 //   - Only rows with a numeric score are stored; degraded payloads
@@ -28,6 +28,7 @@
 const fs = require("fs");
 const path = require("path");
 const { _buildPayload } = require("../netlify/functions/fetch-sentiment");
+const { datePart } = require("./dublin-date");
 
 // CLI path only - the weekly refresh commits the text the builder returns.
 // `__dirname` does not exist in a Worker, hence the guard (see
@@ -36,7 +37,7 @@ const OUT = typeof __dirname === "string" ? path.join(__dirname, "..", "public",
 const MAX_POINTS = 400;
 
 /** prevText + a live payload → { text, changed, points, row }. */
-function mergeSentimentHistory(prevText, payload) {
+function mergeSentimentHistory(prevText, payload, now = new Date()) {
   let history = { updated_at: null, source: payload.source, points: [] };
   let hadPrior = false;
   try {
@@ -48,7 +49,7 @@ function mergeSentimentHistory(prevText, payload) {
     }
   } catch (_) { /* first run - start fresh */ }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = datePart(now);
   const row = { date: today, score: payload.score, label: payload.label || null };
   const idx = history.points.findIndex(p => p.date === today);
   if (idx >= 0) history.points[idx] = row;
@@ -67,7 +68,7 @@ function mergeSentimentHistory(prevText, payload) {
 }
 
 /** → { text|null, detail }. text is null when there is nothing usable to write. */
-async function buildSentimentFile({ priorText = null } = {}) {
+async function buildSentimentFile({ priorText = null, now = new Date() } = {}) {
   let payload;
   try {
     payload = await _buildPayload();
@@ -78,7 +79,7 @@ async function buildSentimentFile({ priorText = null } = {}) {
     return { text: null, detail: `skipped - no usable composite (status: ${payload && payload.status})` };
   }
 
-  const merged = mergeSentimentHistory(priorText, payload);
+  const merged = mergeSentimentHistory(priorText, payload, now);
   return {
     text: merged.text,
     detail: `${merged.points} day${merged.points === 1 ? "" : "s"} · today ${merged.row.score} (${merged.row.label})`,
