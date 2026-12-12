@@ -1,6 +1,6 @@
 {
   "checked_at": "2026-12-12",
-  "note": "Saved status of every PM CARES link on the site, checked with a GET on 2026-12-12. The test suite reads this snapshot instead of the network, so the check is deterministic. Re-check and update this file when the Fund changes its download folder.",
+  "note": "Saved status of every PM CARES link on the site, checked with a GET on 2026-12-12 by scripts/check-citations.js. The test suite reads this snapshot instead of the network, so the check is deterministic. Re-run `npm run citations -- --update` when the Fund changes its download folder.",
   "links": {
     "https://pmcares.gov.in/assets/pdf/Audited%20Statement.pdf": {
       "status": 200,

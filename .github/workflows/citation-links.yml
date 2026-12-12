@@ -1,0 +1,30 @@
+name: Citation links
+
+# The page cites the PM CARES Fund's own audited accounts, and the test suite
+# checks them against a saved snapshot (tests/fixtures/pmcares-links.json). A
+# snapshot cannot notice a link that dies after it was taken - the six accounts
+# once broke that way, silently, when the Fund removed a folder. This run makes
+# a dead citation visible within a week instead of whenever someone clicks it.
+#
+# Weekly and manual only, never on a pull request: the host can be slow or
+# blocked, and the repo's tests stay offline so a PR is never red for a reason
+# that is not the page's fault.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  citations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # No `npm ci`: this checks external addresses, not the project's code.
+      - name: Check the PM CARES citation links
+        run: node scripts/check-citations.js

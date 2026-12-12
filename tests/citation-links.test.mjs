@@ -83,6 +83,38 @@ test("a new or dead link fails the check", () => {
   assert.ok(linkProblems([first], withDead).some((p) => /saved status is 404/.test(p)));
 });
 
+// The snapshot above cannot notice a link that dies after it was taken, which
+// is how the six accounts broke the first time. scripts/check-citations.js is
+// the live half: a scheduled run that fetches every address and fails the run
+// on a dead one. These checks pin that it exists, that it judges a result
+// correctly, and that a schedule runs it.
+test("the live citation check answers a dead link with a failure", async () => {
+  const { problemsFor } = await import("../scripts/check-citations.js");
+  const live = { status: 200, type: "application/pdf" };
+  assert.deepEqual(problemsFor(["https://pmcares.gov.in/assets/pdf/A.pdf"], { "https://pmcares.gov.in/assets/pdf/A.pdf": live }), []);
+  const dead = problemsFor(["https://pmcares.gov.in/assets/pdf/A.pdf"], {
+    "https://pmcares.gov.in/assets/pdf/A.pdf": { status: 404, type: "text/html" },
+  });
+  assert.ok(dead.some((p) => /answered 404/.test(p)), dead.join("; "));
+  const html = problemsFor(["https://pmcares.gov.in/assets/pdf/A.pdf"], {
+    "https://pmcares.gov.in/assets/pdf/A.pdf": { status: 200, type: "text/html" },
+  });
+  assert.ok(html.some((p) => /not a PDF/.test(p)), "a 200 HTML login page is not the document");
+  const silent = problemsFor(["https://pmcares.gov.in/assets/pdf/A.pdf"], {
+    "https://pmcares.gov.in/assets/pdf/A.pdf": { error: "timed out" },
+  });
+  assert.ok(silent.some((p) => /timed out/.test(p)), silent.join("; "));
+});
+
+test("a schedule runs the live citation check", () => {
+  const workflow = readFileSync(path.join(ROOT, ".github", "workflows", "citation-links.yml"), "utf8");
+  assert.match(workflow, /cron:\s*"0 6 \* \* 1"/, "it runs every Monday morning");
+  assert.match(workflow, /run: node scripts\/check-citations\.js/, "it runs the checker");
+  assert.doesNotMatch(workflow, /pull_request/, "a slow host must not turn a pull request red");
+  const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
+  assert.equal(pkg.scripts.citations, "node scripts/check-citations.js", "npm run citations checks it by hand");
+});
+
 test("the removed /assets/donation/pdf/ path is gone from every page", () => {
   for (const name of readdirSync(PUBLIC).filter((file) => file.endsWith(".html"))) {
     const html = readFileSync(path.join(PUBLIC, name), "utf8");
