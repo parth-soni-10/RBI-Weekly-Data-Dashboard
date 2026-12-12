@@ -194,10 +194,7 @@
   function pending() { return queued.size; }
 
   return {
-    SRC: SRC,
-    MARGIN: MARGIN,
     load: load,
-    libReady: libReady,
     whenVisible: whenVisible,
     whenOnScreen: whenOnScreen,
     drawNow: drawNow,
