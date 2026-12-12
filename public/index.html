@@ -349,7 +349,7 @@
         <div class="mctx-sub" id="dii-ytd-sub">since 1 Jan · ₹ cr</div>
       </div>
       <div class="mctx">
-        <div class="mctx-label" data-glossary="India 10-Year Government Securities yield, percent per annum. Higher yield = lower bond price. Source: RBI Current Statistics (FBIL 10-year par yield).">10Y G-Sec Yield</div>
+        <div class="mctx-label" data-glossary="India 10-Year Government Securities yield, percent per annum. Higher yield = lower bond price. Source: RBI Current Statistics (FBIL 10-year par yield), one reading per week-end Friday - not a daily series.">10Y G-Sec Yield</div>
         <div id="gsec-yield" class="mctx-val">-</div>
         <div class="mctx-sub" id="gsec-yield-sub">Yahoo · %</div>
       </div>
@@ -379,9 +379,9 @@
   <!-- Macro trends: G-Sec yield + REER series (from the same fetchers that feed the tiles) -->
   <div class="chart-pair" id="macro-trends">
     <div class="chart-card">
-      <div class="chart-hdr"><div><h3 class="chart-title">India 10Y G-Sec yield</h3><div class="chart-note">RBI (FBIL 10-year par yield) · week-end values · % per annum</div></div></div>
-      <div class="chart-wrap compact"><canvas id="cGsec" role="img" aria-label="Line chart of the India 10-year government bond yield"></canvas></div>
-      <div class="chart-empty" id="gsec-empty" hidden>Waiting for the yield feed - a live Yahoo series (or the last-known fallback) draws here.</div>
+      <div class="chart-hdr"><div><h3 class="chart-title">India 10Y G-Sec yield</h3><div class="chart-note" id="gsec-note">RBI (FBIL 10-year par yield) · week-end values · % per annum</div></div></div>
+      <div class="chart-wrap compact"><canvas id="cGsec" role="img" aria-label="Line chart of the India 10-year government bond yield, one point per week-end Friday"></canvas></div>
+      <div class="chart-empty" id="gsec-empty" hidden>Waiting for the week-end yield series from RBI's Current Statistics page - the last six week-ends draw here.</div>
     </div>
     <div class="chart-card">
       <div class="chart-hdr"><div><h3 class="chart-title">Rupee REER (broad basket)</h3><div class="chart-note">BIS, 64 economies · &gt; 100 = real appreciation vs trading partners</div></div></div>
@@ -396,7 +396,7 @@
     <div class="chart-card">
       <div class="chart-hdr"><div><h3 class="chart-title">10Y − repo spread</h3><div class="chart-note">Market's policy expectations · wide = bond carry, near/below zero = easing priced in</div></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(cSpread,yield-repo-spread)" title="Download this chart as a PNG image" aria-label="Download the 10Y minus repo spread chart as a PNG image"><i data-lucide="image-down"></i></button></span></div>
       <div class="chart-wrap compact"><canvas id="cSpread" role="img" aria-label="Line chart of the India 10-year bond yield minus the repo rate, the market's implied policy expectations"></canvas></div>
-      <div class="chart-empty" id="spread-empty" hidden>Needs both the 1-year yield series and the MPC path - draws once fetch-gsec serves both.</div>
+      <div class="chart-empty" id="spread-empty" hidden>Needs both the week-end yield series and the MPC path - draws once fetch-gsec serves both.</div>
     </div>
   </div>
 
