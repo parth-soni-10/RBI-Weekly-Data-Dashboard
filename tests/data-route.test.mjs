@@ -135,6 +135,7 @@ test("an unknown /data/ address answers JSON naming the ones that exist", async 
   assert.equal(body.error, "not_found");
   assert.deepEqual(body.served.sort(), servedAddresses(), "the answer lists what does exist");
   assert.match(body.message, /site root/, "and says where those files really are");
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), "*", "the same CORS answer the handlers give");
 });
 
 test("a HEAD on an unknown /data/ address sends the headers and no body", async () => {

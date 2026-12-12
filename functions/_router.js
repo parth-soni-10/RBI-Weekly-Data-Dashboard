@@ -304,6 +304,10 @@ export default {
             "Content-Type": "application/json; charset=utf-8",
             "Cache-Control": "public, max-age=300",
             Vary: "Accept",
+            // The same CORS answer the handlers give, so a caller on another
+            // origin can read this one instead of seeing a blocked request.
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "GET, OPTIONS",
           },
         });
       }
