@@ -1,47 +1,104 @@
-// Netlify callable: CBIC indirect tax receipts (GST + Customs + Excise), monthly.
+// Netlify callable: gross GST receipts (all-India, monthly), from GSTN.
 //
-// The series is STOPPED, on purpose, and the page says so.
+// The series reads GSTN's own statistics workbook, the file the GST portal's
+// "GST Statistics" page links:
 //
-// The old source was a PIB press release about GST collection. PIB's listing
-// page is now rendered by script (a scraper sees no release titles), and the
-// monthly GST statement has moved to GSTN, where it is published as a PDF:
+//   https://tutorial.gst.gov.in/offlineutilities/gst_statistics/Gross_Net_Tax_collection.xlsx
 //
-//   https://tutorial.gst.gov.in/downloads/news/final_monthly_gst_data_for_nov_2026_for_publishing.pdf
+// One address, one sheet per month (`Apr-24`, `May-24`, ... `Mar_26`), and one
+// row per sheet - "Total Gross GST Revenue", column C. Plain fetch, no key, no
+// PDF, no script-rendered listing. This replaces the stopped scraper that
+// re-showed a hand-typed value: the series now moves on its own every month.
 //
-// This endpoint cannot read a PDF, and gst.gov.in / tutorial.gst.gov.in are not
-// reachable from this network. So rather than inventing a GST, customs and
-// excise figure for a rolling month - what the old fallback did - the handler
-// returns the LAST REAL PUBLISHED FIGURE with its own month and marks the
-// series stopped. `stopped_reason` is shown on the page.
+// GSTN also publishes the newest month as a PDF release a few weeks BEFORE it
+// adds that month's sheet to the workbook. That single newest month cannot be
+// read by a machine, so it is a MANUAL entry - typed from the PDF, marked
+// `manual: true`, and labelled on the page as "manual entry, not in the
+// automated series". As soon as the workbook carries the month, the automated
+// row wins and the manual flag goes away by itself (see MANUAL below).
 //
-// The value below is gross GST for November 2026 (₹2,16,548 crore), from the
-// GSTN release of 1 December 2026. Customs and excise are null because that
-// release does not publish them; the page shows "-", never a guess.
+// Customs and excise are not in this workbook: they stay null, and the page
+// shows "-", never a guess.
 //
-// To restart the series, point it at a machine-readable GST source (JSON/CSV)
-// and remove `stopped`.
+// A failed fetch answers `status: "unavailable"` with no figure, so the weekly
+// snapshot keeps its last good copy (`scripts/snapshot-macro.js`) instead of
+// publishing a stale number as a new one.
 //
 // Override: set REPO_TAX_OVERRIDE env var as JSON
 //   {"month":"2026-11","gst_cr":216548,"customs_cr":null,"excise_cr":null}
 //
 // CORS: open.
 
+const { get } = require("./_utils/http");
+const XLSX = require("node-xlsx");
+
 const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=86400" };
 
-// Last published figure, not a forecast and not re-dated. Update only from a
-// real GSTN release, and keep the month it belongs to.
-const LAST_PUBLISHED = {
-  month:      "2026-11",
-  gst_cr:     216548,
-  customs_cr: null,
-  excise_cr:  null,
-  published_at: "2026-12-01",
-  source:     "GSTN monthly GST release, November 2026 (gross GST)",
-  source_url: "https://tutorial.gst.gov.in/downloads/news/final_monthly_gst_data_for_nov_2026_for_publishing.pdf",
-  stopped_reason:
-    "PIB no longer publishes a monthly GST release this scraper can read, and GSTN publishes the figure as a PDF. " +
-    "The series is stopped; the month and figures shown are the last real published ones, not a new estimate.",
+const SOURCE_URL = "https://tutorial.gst.gov.in/offlineutilities/gst_statistics/Gross_Net_Tax_collection.xlsx";
+const SOURCE_NAME = "GSTN monthly GST statistics (Gross_Net_Tax_collection.xlsx)";
+
+// The newest month GSTN has published only as a PDF: gross GST, typed from the
+// release, with the month it belongs to. It always carries `manual: true` while
+// it is the newest point, so nobody reads it as a live scrape. It is retired
+// automatically when the workbook carries the same month - then drop the entry.
+const MANUAL = {
+  month:       "2026-11",
+  gst_cr:      216548,
+  published_at:"2026-12-01",
+  source:      "GSTN monthly GST release, November 2026 (gross GST, PDF)",
+  source_url:  "https://tutorial.gst.gov.in/downloads/news/final_monthly_gst_data_for_nov_2026_for_publishing.pdf",
 };
+
+const MONTH_NUM = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+
+/** The month a sheet covers: `Oct-26`, `Mar_26`, `Oct 2026` -> `2026-10`. */
+function monthOfSheet(name) {
+  const hit = /^([A-Za-z]{3})[^A-Za-z0-9]*(\d{2}|\d{4})$/.exec(String(name || "").trim());
+  if (!hit) return null;
+  const n = MONTH_NUM[hit[1].toLowerCase()];
+  if (!n) return null;
+  const year = hit[2].length === 2 ? 2000 + Number(hit[2]) : Number(hit[2]);
+  return `${year}-${String(n).padStart(2, "0")}`;
+}
+
+/** The "Total Gross GST Revenue" row of one sheet: column C is the month. */
+function grossOf(sheet) {
+  const rows = Array.isArray(sheet && sheet.data) ? sheet.data : [];
+  for (const row of rows) {
+    if (/^total gross gst revenue/i.test(String((row && row[0]) || "").trim())) {
+      const v = Number(row[2]);
+      return Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : null;
+    }
+  }
+  return null;
+}
+
+/** Every month the workbook carries, oldest first: [{ month, gst_cr }]. */
+function parseWorkbook(buf) {
+  const sheets = XLSX.parse(buf);
+  const out = [];
+  for (const sheet of sheets) {
+    const month = monthOfSheet(sheet && sheet.name);
+    if (!month) continue;
+    const gst = grossOf(sheet);
+    if (!gst) continue;
+    out.push({ month, gst_cr: gst });
+  }
+  out.sort((a, b) => a.month.localeCompare(b.month));
+  return out.filter((row, i) => i === 0 || row.month !== out[i - 1].month);
+}
+
+/** The day a month's figure is published: the first of the next month. */
+function publishedAt(month) {
+  const [y, m] = String(month).split("-").map(Number);
+  if (!y || !m) return null;
+  const d = new Date(Date.UTC(m === 12 ? y + 1 : y, m === 12 ? 0 : m, 1));
+  return d.toISOString().slice(0, 10);
+}
+
+function json(body) {
+  return { statusCode: 200, headers: CORS, body: JSON.stringify(body) };
+}
 
 exports.handler = async () => {
   const override = process.env.REPO_TAX_OVERRIDE ? (() => {
@@ -50,28 +107,70 @@ exports.handler = async () => {
   })() : null;
 
   if (override) {
-    return {
-      statusCode: 200,
-      headers: CORS,
-      body: JSON.stringify({
-        fetched_at: new Date().toISOString(),
-        source:     "manual override (REPO_TAX_OVERRIDE env var)",
-        status:     "ok",
-        ...override,
-      }),
-    };
+    return json({
+      fetched_at: new Date().toISOString(),
+      source:     "manual override (REPO_TAX_OVERRIDE env var)",
+      status:     "ok",
+      manual:     true,
+      ...override,
+    });
   }
 
-  return {
-    statusCode: 200,
-    headers: CORS,
-    body: JSON.stringify({
-      fetched_at: new Date().toISOString(),
-      status:     "stopped",
-      ...LAST_PUBLISHED,
-      note:
-        "Indirect tax receipts, monthly. The series is stopped: see stopped_reason. " +
-        "The values shown are the last published month, not a new reading.",
-    }),
-  };
+  const fetched_at = new Date().toISOString();
+  let series;
+  try {
+    const res = await get(SOURCE_URL, { accept: false, timeoutMs: 25000 });
+    const buf = Buffer.from(await res.arrayBuffer());
+    series = parseWorkbook(buf);
+    if (!series.length) throw new Error("no monthly sheets with a gross total in the GSTN workbook");
+  } catch (error) {
+    // No figure at all: the snapshot keeps its last good copy rather than
+    // letting an old number pass as this month's reading.
+    return json({
+      fetched_at,
+      status:     "unavailable",
+      month:      null,
+      gst_cr:     null,
+      customs_cr: null,
+      excise_cr:  null,
+      source:     SOURCE_NAME,
+      source_url: SOURCE_URL,
+      error:      `the GSTN workbook could not be read: ${(error && error.message) || error}`,
+      note:       "GST receipts are monthly. No figure this run; the last good copy stands and says when it was taken.",
+    });
+  }
+
+  const newest = series[series.length - 1];
+  // The PDF-only month wins while it is newer than the workbook.
+  const useManual = !!MANUAL.month && MANUAL.month > newest.month;
+  const point = useManual
+    ? { month: MANUAL.month, gst_cr: MANUAL.gst_cr, published_at: MANUAL.published_at }
+    : { month: newest.month, gst_cr: newest.gst_cr, published_at: publishedAt(newest.month) };
+
+  return json({
+    fetched_at,
+    status:        "ok",
+    month:         point.month,
+    gst_cr:        point.gst_cr,
+    customs_cr:    null,
+    excise_cr:     null,
+    published_at:  point.published_at,
+    manual:        useManual,
+    ...(useManual
+      ? { manual_source: MANUAL.source, manual_source_url: MANUAL.source_url }
+      : {}),
+    automated_through: newest.month,
+    source:        SOURCE_NAME,
+    source_url:    SOURCE_URL,
+    series:        series.slice(-13),
+    note:          useManual
+      ? `Gross GST for ${point.month} is a manual entry from GSTN's PDF release: the workbook still ends at ${newest.month}. It is not part of the automated series.`
+      : `Gross GST in INR crores, monthly, from GSTN's workbook (${series.length} month${series.length === 1 ? "" : "s"} available).`,
+  });
 };
+
+exports.parseWorkbook = parseWorkbook;
+exports.monthOfSheet = monthOfSheet;
+exports.grossOf = grossOf;
+exports.MANUAL = MANUAL;
+exports.SOURCE_URL = SOURCE_URL;
