@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-12T10:24:59.488Z",
+  "fetched_at": "2026-12-12T10:29:01.258Z",
   "generated_by": "scripts/snapshot-macro.js",
   "note": "Committed by the weekly GitHub Action (refresh-data.yml). A source marked stale kept its last good copy; fetched_at says when that copy was taken.",
   "sources": {
@@ -7,10 +7,10 @@
       "label": "FPI equity and debt flows (NSDL)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-12T10:24:54.223Z",
+      "fetched_at": "2026-12-12T10:28:42.880Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T10:24:55.074Z",
+        "fetched_at": "2026-12-12T10:28:43.125Z",
         "source": "NSDL FPI daily flows",
         "status": "ok",
         "as_of_date": "2026-12-11",
@@ -22,10 +22,10 @@
       "label": "FII/DII daily flow history (NSDL + NSE)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-12T09:56:55.441Z",
+      "fetched_at": "2026-12-12T10:28:43.125Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T09:56:55.921Z",
+        "fetched_at": "2026-12-12T10:28:43.618Z",
         "source": "NSDL Monthly (FII split) + NSE fii-dii (DII)",
         "status": "ok",
         "as_of_date": "2026-12-11",
@@ -128,10 +128,10 @@
       "label": "RBI forward book (RBI Bulletin)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-12T10:24:55.074Z",
+      "fetched_at": "2026-12-12T10:28:43.618Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T10:24:57.507Z",
+        "fetched_at": "2026-12-12T10:28:46.919Z",
         "source": "RBI Bulletin Table 4A (monthly) - cross-checked to Half-Yearly FX Reserves Reports",
         "status": "ok",
         "month": "2026-09",
@@ -474,7 +474,7 @@
             "source": "RBI Bulletin Table 4A (Maturity Breakdown of Outstanding Forwards), as on September 30, 2026"
           }
         ],
-        "live_checked_at": "2026-12-12T10:24:57.507Z",
+        "live_checked_at": "2026-12-12T10:28:46.919Z",
         "updated_live": true,
         "stopped_reason": null,
         "note": "RBI's net forward position, month-end, USD bn (signed): net assets while long, net liabilities while short. Month-end figures come from the RBI Bulletin's Current Statistics table 4A (Maturity Breakdown of Outstanding Forwards); scripts/update-fwd-monthly.js folds new months into the committed series, and this endpoint also live-checks the newest table. Mar/Sep points are cross-checked to RBI's Half-Yearly FX Reserves Reports. RBI publishes no currency split, so there is no separate euro forward figure."
@@ -484,10 +484,10 @@
       "label": "10-year G-Sec yield (RBI/FBIL) and repo path",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-12T10:24:57.508Z",
+      "fetched_at": "2026-12-12T10:28:46.919Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T10:24:59.318Z",
+        "fetched_at": "2026-12-12T10:28:54.923Z",
         "source_yield": "RBI Current Statistics - 10-Year G-Sec Par Yield (FBIL)",
         "gsec_10y_yield_pct": 7.34,
         "gsec_10y_date": "2026-12-04",
@@ -615,48 +615,7 @@
         "policy_peers": {
           "fed": {
             "name": "Fed funds (US, upper target)",
-            "steps": [
-              {
-                "date": "2023-06-01",
-                "pct": 5.25
-              },
-              {
-                "date": "2023-07-27",
-                "pct": 5.5
-              },
-              {
-                "date": "2024-09-19",
-                "pct": 5
-              },
-              {
-                "date": "2024-11-08",
-                "pct": 4.75
-              },
-              {
-                "date": "2024-12-19",
-                "pct": 4.5
-              },
-              {
-                "date": "2025-09-18",
-                "pct": 4.25
-              },
-              {
-                "date": "2025-10-30",
-                "pct": 4
-              },
-              {
-                "date": "2025-12-11",
-                "pct": 3.75
-              },
-              {
-                "date": "2026-09-17",
-                "pct": 4
-              },
-              {
-                "date": "2026-12-10",
-                "pct": 4.25
-              }
-            ]
+            "steps": []
           },
           "ecb": {
             "name": "ECB main refinancing rate",
@@ -712,10 +671,10 @@
       "label": "CBIC tax receipts (PIB)",
       "status": "stopped",
       "stale": false,
-      "fetched_at": "2026-12-12T10:24:59.318Z",
+      "fetched_at": "2026-12-12T10:28:54.923Z",
       "stale_reason": "PIB no longer publishes a monthly GST release this scraper can read, and GSTN publishes the figure as a PDF. The series is stopped; the month and figures shown are the last real published ones, not a new estimate.",
       "payload": {
-        "fetched_at": "2026-12-12T10:24:59.319Z",
+        "fetched_at": "2026-12-12T10:28:54.924Z",
         "status": "stopped",
         "month": "2026-11",
         "gst_cr": 216548,
@@ -732,10 +691,10 @@
       "label": "Rupee REER (BIS broad basket)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-12T10:24:59.319Z",
+      "fetched_at": "2026-12-12T10:28:54.924Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T10:24:59.488Z",
+        "fetched_at": "2026-12-12T10:28:55.439Z",
         "source": "BIS broad REER, India (64 economies, CPI-based)",
         "basis": "BIS broad basket - not RBI's 36-country index",
         "status": "ok",
@@ -797,10 +756,10 @@
       "label": "Fear & Greed composite (Yahoo + NSDL)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-12T09:57:08.807Z",
+      "fetched_at": "2026-12-12T10:28:55.439Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T09:57:12.024Z",
+        "fetched_at": "2026-12-12T10:28:56.555Z",
         "source": "Yahoo Finance (^NSEI, ^INDIAVIX, NIFTYSMLCAP250.NS, USDINR=X) + NSDL FPI flows (server-side)",
         "score": 76,
         "label": "Extreme greed",
@@ -858,10 +817,10 @@
       "label": "World Bank QEDS borrower ranking",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-12T09:57:12.024Z",
+      "fetched_at": "2026-12-12T10:28:56.556Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T09:57:12.123Z",
+        "fetched_at": "2026-12-12T10:28:56.634Z",
         "source": "World Bank Quarterly External Debt Statistics, SDDS+GDDS (gross external debt position, all sectors, USD) + WDI reserves (FI.RES.TOTL.CD)",
         "source_url": "https://api.worldbank.org/v2/country/all/indicator/DT.DOD.DECT.CD.AR.US?format=json&source=22&mrnev=1",
         "indicator": "DT.DOD.DECT.CD.AR.US / DT.DOD.DECT.CD.TL.US + FI.RES.TOTL.CD",
@@ -2017,10 +1976,10 @@
       "label": "Crude imports and prices (PPAC + Yahoo)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-12T09:57:12.124Z",
+      "fetched_at": "2026-12-12T10:28:56.634Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T09:57:16.849Z",
+        "fetched_at": "2026-12-12T10:29:01.054Z",
         "live_prices": {
           "brent": 84.77,
           "brent_date": "2026-12-11",
@@ -3781,6 +3740,18 @@
         },
         "india_bound_tankers": [
           {
+            "name": "AMAZON",
+            "imo": 9292204,
+            "mmsi": 461000219,
+            "dwt": 105926,
+            "vessel_class": "Aframax",
+            "destination": "MUMBAI",
+            "origin": "",
+            "speed_knots": 10.6,
+            "nav_status": "Under way using engine",
+            "barrels_est": 698794
+          },
+          {
             "name": "AGAPY",
             "imo": 9292979,
             "mmsi": 538012984,
@@ -3851,18 +3822,6 @@
             "speed_knots": 0,
             "nav_status": "At anchor",
             "barrels_est": 492176
-          },
-          {
-            "name": "AMAZON",
-            "imo": 9292204,
-            "mmsi": 461000219,
-            "dwt": 105926,
-            "vessel_class": "Aframax",
-            "destination": "MUMBAI",
-            "origin": "",
-            "speed_knots": 12,
-            "nav_status": "Under way using engine",
-            "barrels_est": 698794
           },
           {
             "name": "LAZURIT",
@@ -5477,7 +5436,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-12T09:57:16.849Z",
+      "fetched_at": "2026-12-12T10:29:01.055Z",
       "stale": false,
       "stale_reason": null
     },
@@ -6177,7 +6136,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-12T09:57:17.035Z",
+      "fetched_at": "2026-12-12T10:29:01.125Z",
       "stale": false,
       "stale_reason": null
     },
@@ -7537,7 +7496,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-12T09:57:17.139Z",
+      "fetched_at": "2026-12-12T10:29:01.168Z",
       "stale": false,
       "stale_reason": null
     },
@@ -10197,7 +10156,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-12T09:57:17.246Z",
+      "fetched_at": "2026-12-12T10:29:01.212Z",
       "stale": false,
       "stale_reason": null
     }
