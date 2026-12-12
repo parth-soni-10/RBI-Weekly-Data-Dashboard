@@ -131,6 +131,9 @@ const PUBLIC_API = {
   "/data/external-debt.json": fetchExternalDebt,
 };
 
+/** A /data/ address, whatever the name: the shape the API answers on. */
+const DATA_PATH = /^\/data\/[^/]+\.json$/;
+
 /**
  * EDGE CACHE - the layer Netlify's CDN used to be.
  *
@@ -279,6 +282,32 @@ export default {
     const url = new URL(request.url);
     const mod = ROUTES[url.pathname] || PUBLIC_API[url.pathname];
     if (!mod) {
+      // A /data/ address no handler answers gets a JSON 404 that names the ones
+      // that exist. Falling through to the HTML 404 page is how a committed
+      // history file, one directory up at the site root, looked like a broken
+      // route instead of a wrong address for as long as nobody typed it
+      // (item 148).
+      if (DATA_PATH.test(url.pathname) && (request.method === "GET" || request.method === "HEAD")) {
+        const body = `${JSON.stringify(
+          {
+            error: "not_found",
+            path: url.pathname,
+            message: "No data endpoint at this address. The committed history files (sentiment-history.json, fii-dii-history.json, macro-snapshot.json, rbi-data.json) are served from the site root, not under /data/.",
+            served: Object.keys(PUBLIC_API),
+          },
+          null,
+          2
+        )}\n`;
+        return new Response(request.method === "HEAD" ? null : body, {
+          status: 404,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "public, max-age=300",
+            Vary: "Accept",
+          },
+        });
+      }
+
       if (request.method === "GET" || request.method === "HEAD") {
         // One canonical address per page: `/about.html` redirects to `/about`,
         // so a search result or a pasted link never splits into two documents.
