@@ -47,7 +47,7 @@ function iframeSnippet(siteUrl = DEFAULT_SITE) {
   const src = `${site(siteUrl)}/embed/this-week`;
   // Broken over three lines so the block reads without a sideways scroll; the
   // whitespace sits between attributes, so the pasted tag is the same tag.
-  return `<iframe src="${src}"\n        width="${EMBED_SIZE.width}" height="${EMBED_SIZE.height}"\n        title="India's forex reserves this week" loading="lazy"></iframe>`;
+  return `<iframe src="${src}"\n        width="${EMBED_SIZE.width}" height="${EMBED_SIZE.height}"\n        title="India's forex reserves this week" loading="lazy" style="border:0"></iframe>`;
 }
 const DATA = "public/rbi-data.json";
 const WSS = "https://www.rbi.org.in/Scripts/BS_ViewWss.aspx";
