@@ -7,11 +7,14 @@
  * and their line breaks and this file is the only thing that has to stay honest
  * about the shipped output.
  *
- *   minify  app.js and the stylesheets, with esbuild - the build's own
- *           dependency, and it does both languages, so there is no second
- *           minifier to keep in step. No source map is written: a map the
- *           browser fetches on the first paint is a request and a parse for a
- *           reader who is not debugging.
+ *   minify  every top-level script in the upload and the stylesheets, with
+ *           esbuild - the build's own dependency, and it does both languages,
+ *           so there is no second minifier to keep in step. The scripts are
+ *           found rather than listed, so a file added to boot.js is packed
+ *           without anyone remembering to add it here. `vendor/` is left alone:
+ *           those two libraries are already minified upstream. No source map is
+ *           written: a map the browser fetches on the first paint is a request
+ *           and a parse for a reader who is not debugging.
  *
  *   bundle  the home page's two stylesheets into one `site.css`. Both were
  *           render-blocking, and the home page's first paint waited for two
@@ -22,17 +25,20 @@
  *   node tools/pack-assets.mjs --dir <dir>
  */
 import { buildSync } from "esbuild";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { join, resolve } from "node:path";
 
-/** The files that hold up a first paint: the dashboard's JS and every stylesheet. */
-const TARGETS = [
-  ["app.js", "js"],
-  ["styles.css", "css"],
-  ["dashboard.css", "css"],
-  ["pages.css", "css"],
-];
+/** Every stylesheet the pages load, plus whatever scripts the upload holds. */
+const CSS_TARGETS = ["styles.css", "dashboard.css", "pages.css"];
+
+export function targets(dir) {
+  const scripts = readdirSync(dir)
+    .filter((name) => name.endsWith(".js"))
+    .sort((a, b) => a.localeCompare(b))
+    .map((name) => [name, "js"]);
+  return [...scripts, ...CSS_TARGETS.filter((name) => existsSync(join(dir, name))).map((name) => [name, "css"])];
+}
 
 /** The home page's blocking stylesheets, in cascade order. */
 const HOME_CSS = ["dashboard.css", "styles.css"];
@@ -80,12 +86,8 @@ function main() {
   console.log(`pack-assets: ${dir}`);
   let rawSaved = 0;
   let gzSaved = 0;
-  for (const [name, loader] of TARGETS) {
+  for (const [name, loader] of targets(dir)) {
     const file = join(dir, name);
-    if (!existsSync(file)) {
-      console.log(`  skip  ${name} (not staged)`);
-      continue;
-    }
     const before = readFileSync(file);
     const after = minifyText(before.toString("utf8"), loader);
     writeFileSync(file, after);

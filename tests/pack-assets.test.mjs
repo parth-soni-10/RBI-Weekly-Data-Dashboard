@@ -15,10 +15,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
-import { bundleHomeStylesheets, minifyText } from "../tools/pack-assets.mjs";
+import { bundleHomeStylesheets, minifyText, targets } from "../tools/pack-assets.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
@@ -65,6 +66,15 @@ test("the home page gets one stylesheet, and the cascade order is kept", () => {
 
 test("a home page without the two links is refused, not silently shipped", () => {
   assert.equal(bundleHomeStylesheets(`<link rel="stylesheet" href="styles.css">`), null);
+});
+
+test("every script in the upload is found, and vendor/ is left alone", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pack-assets-"));
+  for (const name of ["app.js", "zz-new-kit.js", "styles.css"]) fs.writeFileSync(path.join(dir, name), "x");
+  fs.mkdirSync(path.join(dir, "vendor"));
+  fs.writeFileSync(path.join(dir, "vendor", "chart.umd.js"), "x");
+  const found = targets(dir).map(([name]) => name);
+  assert.deepEqual(found, ["app.js", "zz-new-kit.js", "styles.css"], "scripts found, stylesheets appended, vendor/ skipped");
 });
 
 test("the sources in public/ keep their comments", () => {
