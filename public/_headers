@@ -51,7 +51,7 @@
 # deploy).
 #
 # Deliberately NOT `immutable`: these filenames carry no hash or version segment
-# (chart.umd.js, gsap.min.js, three.min.js), and `immutable` promises the bytes
+# (chart.umd.js, three.min.js), and `immutable` promises the bytes
 # at a URL can never change. The day one of them is bumped, every returning
 # visitor would keep the old copy for a year with no way to revoke it — the
 # promise the header makes is the thing that makes it unrecoverable. A week plus

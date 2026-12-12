@@ -281,8 +281,10 @@
      paint, so it cannot be deferred. An external file rather than an inline
      script so the CSP can stay script-src 'self'. -->
 <script src="theme-init.js"></script>
-<script src="vendor/chart.umd.js" defer></script>
-<script src="vendor/gsap.min.js" defer></script>
+<!-- No chart library here: chart-gate.js fetches vendor/chart.umd.js the first
+     time a chart canvas comes into view, so the first screen carries none of
+     its 205 KB. The number tween that used GSAP is now twelve lines of
+     requestAnimationFrame in app.js. -->
 <!-- No Google Fonts request. Inter and DM Mono are served from /fonts and
      declared in the @font-face block at the top of styles.css; the two
      preconnects went with the stylesheet link, since their only purpose was
@@ -589,6 +591,9 @@
     <span class="mini-fresh" id="mini-fresh">-</span>
   </div>
 
+  <noscript>
+    <p class="chart-empty">The charts draw with JavaScript. Every figure they plot is in the Weekly table tab, which needs no script.</p>
+  </noscript>
   <div id="charts">
     <div class="chart-card">
       <div class="chart-hdr"><div><h3 class="chart-title">Foreign exchange reserves: the level</h3><div class="chart-note">Total reserves in USD million, weekly &middot; last 52 weeks &middot; point for the week it was published</div></div></div>
@@ -1079,8 +1084,8 @@
      script that calls lucide.createIcons(). -->
 <script src="lucide.min.js" defer></script>
 <!-- Deferred: runs after the parse, so #theme-toggle exists and lucide is
-     already loaded. Document order puts it after the vendored chart/gsap
-     tags, so window.Chart and window.gsap are defined too. -->
+     already loaded. Nothing here needs window.Chart: the chart library is
+     fetched later, by chart-gate.js, when a chart is about to be seen. -->
 <script src="glide-select.js" defer></script>
 <script src="jelly-radio.js" defer></script>
 <script src="rubber-segment.js" defer></script>
@@ -1095,6 +1100,8 @@
      text when this never loads). -->
 <script src="dynamic-button.js" defer></script>
 <script src="week-changes.js" defer></script>
+<!-- The on-demand Chart.js loader. Before app.js, which asks it for charts. -->
+<script src="chart-gate.js" defer></script>
 <script src="app.js" defer></script>
 <!-- After app.js, so initMacroToggle() has already written aria-checked from
      the stored rbi-macro value when the component reads it: a strip restored
