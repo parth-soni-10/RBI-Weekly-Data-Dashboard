@@ -21,6 +21,11 @@
  *     is exactly what the page did before this file existed.
  *   • A blocked or broken library is reported once and never breaks the page:
  *     the tables carry the same figures.
+ *   • whenOnScreen() is the same wait for a chart that needs no library (the
+ *     hand-written SVG chart #resLevel): it runs the renderer when the
+ *     element comes into view.
+ *   • drawNow() draws a queued chart at once - a Download PNG click on a
+ *     chart the reader has not scrolled to yet must still get an image.
  */
 (function (root, factory) {
   const api = factory(root);
@@ -37,6 +42,10 @@
   const waiting = new Map();     // canvas element -> key
   const queued = new Map();      // key -> { el, run }
   const onLoadHooks = [];
+
+  let viewObserver = null;       // one observer for the library-free charts
+  const onScreen = new Map();    // element -> { key, run }
+  const seen = typeof WeakSet === "function" ? new WeakSet() : null;  // elements that already ran
 
   function libReady() {
     return typeof root.Chart !== "undefined";
@@ -73,18 +82,39 @@
     try { if (root.console && root.console.warn) root.console.warn("Charts: " + message); } catch (_) { /* no console */ }
   }
 
-  /* One canvas came into view: load the library, then run what waited for it. */
-  function flush(el) {
+  /* Take one canvas out of the queue and stop watching it; null when nothing
+     (or something newer) is waiting for it. */
+  function take(el) {
     const key = waiting.get(el);
-    if (key == null) return;
+    if (key == null) return null;
     const entry = queued.get(key);
     waiting.delete(el);
-    if (!entry || entry.el !== el) return;   // a newer renderer took this key
+    if (!entry || entry.el !== el) return null;   // a newer renderer took this key
     queued.delete(key);
     if (observer && observer.unobserve) observer.unobserve(el);
+    if (observer && !waiting.size) { observer.disconnect(); observer = null; }
+    return entry;
+  }
+
+  /* One canvas came into view: load the library, then run what waited for it. */
+  function flush(el) {
+    const entry = take(el);
+    if (!entry) return;
     load().then(function () {
       try { entry.run(); } catch (error) { warn("render: " + error.message); }
     }).catch(function () { /* already reported */ });
+  }
+
+  /* Draw a queued chart now, without waiting for the screen - a Download PNG
+     click on a chart the reader never scrolled to. Resolves true when a
+     renderer ran, false when nothing was waiting for this element. */
+  function drawNow(el) {
+    const entry = take(el);
+    if (!entry) return Promise.resolve(false);
+    return load().then(function () {
+      try { entry.run(); } catch (error) { warn("render: " + error.message); }
+      return true;
+    }).catch(function () { return false; /* already reported */ });
   }
 
   function watch(el) {
@@ -117,6 +147,36 @@
     return false;
   }
 
+  /* The same wait for a chart that draws itself and needs no library (#resLevel
+     is hand-written SVG). True means the element has been drawn once already, so
+     the caller draws now; false means this call is queued for the first
+     intersection with the screen. */
+  function whenOnScreen(key, el, run) {
+    if (!el || typeof run !== "function") return false;
+    if (seen && seen.has(el)) return true;
+    if (typeof root.IntersectionObserver !== "function") {
+      try { run(); } catch (error) { warn("render: " + error.message); }
+      return false;
+    }
+    onScreen.set(el, { key: key, run: run });
+    if (!viewObserver) {
+      viewObserver = new root.IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          const job = onScreen.get(entry.target);
+          if (!job) return;
+          onScreen.delete(entry.target);
+          if (seen) seen.add(entry.target);
+          if (viewObserver && viewObserver.unobserve) viewObserver.unobserve(entry.target);
+          try { job.run(); } catch (error) { warn("render: " + error.message); }
+        });
+        if (!onScreen.size && viewObserver) { viewObserver.disconnect(); viewObserver = null; }
+      }, { rootMargin: MARGIN, threshold: 0 });
+    }
+    viewObserver.observe(el);
+    return false;
+  }
+
   /* Run a hook once the library is there (the events plugin registers here). */
   function onLoad(hook) {
     if (typeof hook !== "function") return;
@@ -133,6 +193,8 @@
     load: load,
     libReady: libReady,
     whenVisible: whenVisible,
+    whenOnScreen: whenOnScreen,
+    drawNow: drawNow,
     onLoad: onLoad,
     pending: pending,
   };
