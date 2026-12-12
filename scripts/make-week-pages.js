@@ -28,11 +28,15 @@ const {
   sitemapHomeDate,
   resolveDocPageDates,
   resolveHomeDate,
+  datePart,
 } = require("./sitemap-dates.js");
 
 const DEFAULT_SITE = "https://rbiweeklydashboard.pages.dev";
 const WEEK_DIR = "public/forex-reserves";
 const SITEMAP = "public/sitemap.xml";
+// A stable address for whatever week is newest, and the iframe block.
+const THIS_WEEK = "public/this-week.html";
+const EMBED_WEEK = "public/embed/this-week.html";
 const DATA = "public/rbi-data.json";
 const WSS = "https://www.rbi.org.in/Scripts/BS_ViewWss.aspx";
 const ROOT = path.join(__dirname, "..");
@@ -449,6 +453,224 @@ ${rows}
 `;
 }
 
+/* ─── /this-week: the newest week, at one address that never changes ─────
+   A dated page is permanent but nobody can guess 2026-12-04, so a link to
+   "this week" had to be found on the dashboard. This page is rebuilt by every
+   weekly refresh, always shows the record at the end of the file, says in
+   words which week that is, and points at the dated page that will still show
+   that week a year from now. Its own date (JSON-LD dateModified, sitemap
+   lastmod) is the Dublin calendar day of the data snapshot - the same rule as
+   the home page, so the two can never disagree near midnight. */
+function buildThisWeekPage(record, previous = null, { siteUrl = DEFAULT_SITE, records = [], dataUpdatedAt = null } = {}) {
+  const base = site(siteUrl);
+  const url = `${base}/this-week`;
+  const permanent = `${base}/forex-reserves/${record.date}`;
+  const asOn = longDate(record.date);
+  const published = publicationOf(record.date);
+  const totalBn = record.total_usd == null ? null : record.total_usd / 1000;
+  const title = `Forex reserves this week: US$${num(totalBn, 1)}B, week ended ${shortDate(record.date)}`;
+  const description = metaDescriptionFor(record, previous);
+  const sorted = (records.length ? records : [record])
+    .filter((row) => row && row.date)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const summary = summaryFor(record, previous, yearAgo(sorted, record.date), sorted[0]);
+  const modified = datePart(dataUpdatedAt) || published;
+
+  const delta = record.total_usd != null && previous && previous.total_usd != null
+    ? Number(record.total_usd) - Number(previous.total_usd)
+    : null;
+  const moveLine = delta == null
+    ? "This is the first week in the series, so there is no previous week to compare with."
+    : delta === 0
+      ? "Reserves were unchanged from the week before."
+      : `Reserves ${delta < 0 ? "fell" : "rose"} US$${num(Math.abs(delta))} million from the week before.`;
+
+  const facts = COMPONENTS.map(
+    (component) =>
+      `        <li><span class="fact-label">${esc(component.label)}</span><span class="fact-value">US$ ${num(
+        record[component.usd]
+      )} mn</span></li>`
+  ).join("\n");
+
+  const schema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        "@id": `${url}#article`,
+        headline: title,
+        description: summary,
+        datePublished: published,
+        dateModified: modified,
+        inLanguage: "en-IN",
+        author: { "@type": "Organization", name: "RBI Weekly Dashboard", url: `${base}/` },
+        publisher: { "@type": "Organization", name: "RBI Weekly Dashboard", url: `${base}/` },
+        mainEntityOfPage: { "@type": "WebPage", "@id": url },
+        about: { "@type": "Thing", name: "India's foreign-exchange reserves" },
+        isBasedOn: WSS,
+        sameAs: permanent,
+      },
+    ],
+  };
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${url}">
+<link rel="alternate" href="${permanent}" title="Permanent page for the week ended ${esc(longDate(record.date))}">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="RBI Weekly Dashboard">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${base}/og-image.png">
+<meta property="og:image:alt" content="India's forex reserves, week ended ${esc(longDate(record.date))}">
+<meta property="og:locale" content="en_IN">
+<meta property="article:published_time" content="${published}T00:00:00Z">
+<meta property="article:modified_time" content="${published}T00:00:00Z">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${base}/og-image.png">
+<meta name="color-scheme" content="dark light">
+<script type="application/ld+json">
+${JSON.stringify(schema, null, 2)}
+</script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/pages.css">
+<script src="/theme-init.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to content</a>
+
+<header class="doc-header">
+  <div class="doc-header-inner">
+    <a class="doc-brand" href="/">
+      <span class="logo-badge" aria-hidden="true">₹</span>
+      <span class="doc-brand-text">
+        <span class="doc-brand-name">RBI Weekly Dashboard</span>
+        <span class="doc-brand-sub">Forex, Rupee, Gold, Markets</span>
+      </span>
+    </a>
+    <nav class="doc-nav" aria-label="Site">
+      <a href="/">Dashboard</a>
+      <a href="/about">About</a>
+      <a href="/contact">Contact</a>
+      <a href="/privacy">Privacy</a>
+    </nav>
+  </div>
+</header>
+
+<main class="doc-wrap" id="main-content">
+  <article class="doc-card">
+    <p class="doc-eyebrow">This week · RBI WSS</p>
+    <h1>India's foreign-exchange reserves this week</h1>
+    <p class="doc-lede">
+      This page always shows the newest week in the dashboard's data: the week ended
+      <strong>${longDate(record.date)}</strong>, which RBI released on
+      <strong>${longDate(published)}</strong>. ${moveLine}
+    </p>
+
+    <ul class="doc-facts">
+${facts}
+    </ul>
+
+    <p class="doc-lede">${esc(summary)}</p>
+
+    <h2>Share or link this week</h2>
+    <p>
+      This address always follows the newest week. For a link that must keep showing
+      this week, use the permanent page:
+      <a href="/forex-reserves/${record.date}">week ended ${longDate(record.date)}</a>.
+    </p>
+    <p>
+      To put this week's figures on another site, use the embed:
+      <a href="/embed/this-week">/embed/this-week</a>.
+    </p>
+
+    <p class="doc-note">
+      <strong>Independent project.</strong> This page is a transcription of public RBI data, not an RBI
+      publication or an endorsement by it. No redistribution licence is asserted.
+    </p>
+
+    <a class="doc-back" href="/">Open the dashboard</a>
+  </article>
+</main>
+
+<footer class="doc-footer">
+  <div class="doc-footer-inner">
+    <span>Independent project. Not an RBI publication.</span>
+    <a href="/about">About</a>
+    <a href="/contact">Contact</a>
+    <a href="/privacy">Privacy</a>
+    <a href="/sitemap.xml">Sitemap</a>
+  </div>
+</footer>
+</body>
+</html>
+`;
+}
+
+/* ─── /embed/this-week: the key figures, in an iframe, with no script ────
+   No navigation and no controls: it is a block of numbers someone can drop
+   into a page. It carries no <script> at all, so it renders with script off
+   and inside any sandbox; the stylesheet is 2 KB and same-origin, which the
+   deployed CSP allows. It is `noindex` - it is a fragment, not a destination -
+   and it always links back to /this-week. */
+function buildWeekEmbed(record, previous = null, { siteUrl = DEFAULT_SITE } = {}) {
+  const base = site(siteUrl);
+  const published = publicationOf(record.date);
+  const delta = record.total_usd != null && previous && previous.total_usd != null
+    ? Number(record.total_usd) - Number(previous.total_usd)
+    : null;
+  const totalBn = record.total_usd == null ? null : record.total_usd / 1000;
+  const deltaBn = delta == null ? null : Math.abs(delta) / 1000;
+  const move = delta == null
+    ? ""
+    : delta === 0
+      ? `<span class="wed-change flat">no change</span>`
+      : `<span class="wed-change ${delta < 0 ? "down" : "up"}">${delta < 0 ? "−" : "+"}US$${num(deltaBn, 1)}B</span>`;
+  const cell = (label, value) =>
+    value == null
+      ? ""
+      : `<div class="wed-cell"><span class="wed-label">${esc(label)}</span><span class="wed-value">${esc(value)}</span></div>`;
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>India forex reserves, week ended ${shortDate(record.date)}</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="dark light">
+<meta name="description" content="${esc(metaDescriptionFor(record, previous))}">
+<link rel="stylesheet" href="/embed/this-week.css">
+</head>
+<body>
+<div class="wed" role="group" aria-label="India's foreign-exchange reserves, week ended ${longDate(record.date)}">
+  <p class="wed-week">Week ended <strong>${longDate(record.date)}</strong> · RBI released ${longDate(published)}</p>
+  <p class="wed-total">US$<strong>${num(totalBn, 1)}</strong>B ${move}</p>
+  <p class="wed-caption">India's foreign-exchange reserves</p>
+  <div class="wed-grid">
+    ${cell("Gold", record.gold_usd == null ? null : `US$${num(record.gold_usd / 1000, 1)}B`)}
+    ${cell("USD/INR", record.usd_inr == null ? null : num(record.usd_inr, 2))}
+    ${cell("Nifty 50", record.nifty == null ? null : num(record.nifty, 1))}
+  </div>
+  <p class="wed-foot"><a href="${base}/this-week" target="_blank" rel="noopener">RBI Weekly Dashboard · this week →</a></p>
+</div>
+</body>
+</html>
+`;
+}
+
 /** Every record → { "public/forex-reserves/<date>.html": html }. */
 function buildWeekPages(records, { siteUrl = DEFAULT_SITE } = {}) {
   const sorted = (records || []).filter((record) => record && /^\d{4}-\d{2}-\d{2}$/.test(String(record.date))).sort((a, b) => a.date.localeCompare(b.date));
@@ -506,6 +728,7 @@ function buildSitemap({ records = [], dataUpdatedAt = null, siteUrl = DEFAULT_SI
       const updated = pageDates[page.path];
       return `  <url>\n    <loc>${base}${page.path}</loc>\n${updated ? `    <lastmod>${esc(updated)}</lastmod>\n` : ""}    <changefreq>monthly</changefreq>\n    <priority>${page.priority}</priority>\n  </url>`;
     }),
+    `  <url>\n    <loc>${base}/this-week</loc>\n    <lastmod>${esc(updatedAt)}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.9</priority>\n  </url>`,
     ...weeks.map(
       (record) =>
         `  <url>\n    <loc>${base}/forex-reserves/${record.date}</loc>\n    <lastmod>${publicationOf(record.date)}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>`
@@ -545,17 +768,30 @@ if (require.main === module) {
   const sitemap = buildSitemap({ records: data.records, dataUpdatedAt: data.data_updated_at || data.fetched_at, siteUrl, homeDate });
   fs.writeFileSync(path.join(root, SITEMAP), sitemap);
 
-  const newest = data.records.filter((record) => record && record.date).sort((a, b) => a.date.localeCompare(b.date)).pop();
-  console.log(`✓ wrote ${pages.size} week page(s) to ${WEEK_DIR} · sitemap (home lastmod ${homeDate}, newest ${newest.date})`);
+  // /this-week and its embed follow the newest record, so the weekly refresh
+  // moves them with the data - no hand edit, and nothing can go stale.
+  const dated = data.records.filter((record) => record && /^\d{4}-\d{2}-\d{2}$/.test(String(record.date))).sort((a, b) => a.date.localeCompare(b.date));
+  const newest = dated[dated.length - 1];
+  const newestBefore = dated.length > 1 ? dated[dated.length - 2] : null;
+  const shared = { siteUrl, records: dated, dataUpdatedAt: data.data_updated_at || data.fetched_at };
+  fs.mkdirSync(path.join(root, path.dirname(EMBED_WEEK)), { recursive: true });
+  fs.writeFileSync(path.join(root, THIS_WEEK), buildThisWeekPage(newest, newestBefore, shared));
+  fs.writeFileSync(path.join(root, EMBED_WEEK), buildWeekEmbed(newest, newestBefore, { siteUrl }));
+
+  console.log(`✓ wrote ${pages.size} week page(s) to ${WEEK_DIR} · /this-week + /embed/this-week · sitemap (home lastmod ${homeDate}, newest ${newest.date})`);
 }
 
 module.exports = {
   buildWeekPage,
   buildWeekPages,
+  buildThisWeekPage,
+  buildWeekEmbed,
   buildSitemap,
   summaryFor,
   publicationOf,
   weekPath,
   WEEK_DIR,
+  THIS_WEEK,
+  EMBED_WEEK,
   SITEMAP,
 };
