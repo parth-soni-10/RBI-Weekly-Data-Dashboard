@@ -57,6 +57,21 @@ for (const [url, report] of byUrl) {
   const lcp = report.audits?.["largest-contentful-paint-element"]?.details?.items?.[0]?.items?.[0];
   if (lcp?.node?.snippet) console.log(`  LCP element: ${lcp.node.snippet.slice(0, 120)}`);
 
+  // What is in the way of the first paint, by name. `lhci assert` only says
+  // "930 ms of blocking resources"; the names are what a fix starts from.
+  const blocking = report.audits?.["render-blocking-resources"]?.details?.items || [];
+  for (const item of blocking.slice(0, 6)) {
+    console.log(`  blocking: ${item.url?.split("/").pop()} ${Math.round(item.wastedMs || 0)} ms, ${Math.round((item.totalBytes || 0) / 1024)} KB`);
+  }
+  const unused = report.audits?.["unused-javascript"]?.details?.items || [];
+  const byFile = new Map();
+  for (const item of unused) {
+    const name = item.url?.split("/").pop() || "?";
+    byFile.set(name, (byFile.get(name) || 0) + Math.round((item.wastedBytes || 0) / 1024));
+  }
+  const worst = [...byFile].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  if (worst.length) console.log(`  unused JS: ${worst.map(([name, kb]) => `${name} ${kb} KB`).join(", ")}`);
+
   for (const id of CATEGORIES) {
     const category = report.categories?.[id];
     if (!category) continue;

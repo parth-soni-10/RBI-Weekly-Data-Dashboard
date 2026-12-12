@@ -21,8 +21,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # The build stages the upload and minifies it in place (app.js and the
+      # stylesheets). Lighthouse serves the staged tree, not `public/`, so the
+      # numbers describe what a visitor downloads.
       - name: Build Pages assets
-        run: npm run pages
+        run: npm run build
 
       # Collect first: three runs of every page, saved to .lighthouseci.
       # The version is pinned to the one the treosh action used to install

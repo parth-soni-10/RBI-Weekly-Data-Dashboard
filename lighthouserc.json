@@ -2,7 +2,7 @@
   "ci": {
     "collect": {
       "numberOfRuns": 3,
-      "startServerCommand": "npx serve public -l 8080",
+      "startServerCommand": "npx serve .pages-dist -l 8080",
       "url": [
         "http://localhost:8080/",
         "http://localhost:8080/forex-reserves/2026-11-20",
