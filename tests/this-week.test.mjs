@@ -40,11 +40,15 @@ function headerRule(file, selector) {
     const line = raw.trim();
     if (!line || line.startsWith("#")) continue;
     if (!/^\s/.test(raw) && !line.includes(":")) {
-      current = { selector: line, headers: {} };
+      current = { selector: line, headers: {}, detached: [] };
       rules.push(current);
       continue;
     }
     if (!current) continue;
+    if (line.startsWith("!")) {
+      current.detached.push(line.slice(1).trim().toLowerCase());
+      continue;
+    }
     const at = line.indexOf(":");
     if (at < 0) continue;
     current.headers[line.slice(0, at).trim().toLowerCase()] = line.slice(at + 1).trim();
@@ -188,6 +192,20 @@ test("the embed path tells Cloudflare not to change the bytes", () => {
   assert.match(rule.headers["cache-control"] || "", /no-transform/, "the payload may not be transformed");
   assert.match(rule.headers["content-security-policy"] || "", /script-src 'none'/, "nothing may run in the embed");
   assert.match(rule.headers["content-security-policy"] || "", /frame-ancestors \*/, "any site may frame it");
+
+  // Pages joins the headers of every matching rule and lets `!` remove an
+  // earlier one, so the embed's policy only wins because this rule comes second
+  // and detaches the site-wide locks first.
+  assert.deepEqual(
+    rule.detached.sort(),
+    ["content-security-policy", "x-frame-options"],
+    "the site-wide locks are detached before the embed's own policy"
+  );
+  const selectors = readPublic("_headers").split("\n").map((line) => line.trim());
+  assert.ok(
+    selectors.indexOf("/embed/*") > selectors.indexOf("/*"),
+    "the embed rule comes after the site-wide rule - a detach placed above it does nothing"
+  );
 
   // The rule is only about the embed: the rest of the site keeps its policy.
   const site = headerRule(readPublic("_headers"), "/*");
