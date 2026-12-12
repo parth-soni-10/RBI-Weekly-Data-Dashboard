@@ -1398,9 +1398,9 @@ function renderCompChart(){
    closes / RBI DBIE monthly rows); drawing them turns dead-end numbers
    into trends. Series layout is defensive: unknown shapes simply leave
    the empty-state note visible. */
-function drawSeriesLine(canvasId, emptyId, points, color, yFmt, tipFmt){
+function drawSeriesLine(canvasId, emptyId, points, color, yFmt, tipFmt, decorate){
   const canvas = document.getElementById(canvasId);
-  if(!chartGate(canvasId, canvas, () => drawSeriesLine(canvasId, emptyId, points, color, yFmt, tipFmt))) return null;
+  if(!chartGate(canvasId, canvas, () => drawSeriesLine(canvasId, emptyId, points, color, yFmt, tipFmt, decorate))) return null;
   const empty = document.getElementById(emptyId);
   if(!points || !points.length){ if(empty) empty.hidden = false; return null; }
   if(empty) empty.hidden = true;
@@ -1416,6 +1416,10 @@ function drawSeriesLine(canvasId, emptyId, points, color, yFmt, tipFmt){
   });
   charts[canvasId] = c; // keep the registry complete for PNG export etc.
   zoomable(c);
+  // Optional per-chart labels (axis, tooltip). It runs here, inside the gated
+  // draw, so a chart that waited for its screen is labelled like one that drew
+  // at once - a chart drawn later must not keep the default labels.
+  if(typeof decorate === 'function') decorate(c);
   return c;
 }
 function renderMacroTrends(){
@@ -1426,10 +1430,10 @@ function renderMacroTrends(){
   // existed fall back to the repo step here.
   const ys = Array.isArray(gsec.yield_series) ? gsec.yield_series : [];
   if (ys.length >= 2) {
+    setGsecNote(ys);
     const chart = drawSeriesLine('cGsec', 'gsec-empty', ys, AMB,
-      v => v.toFixed(2) + '%', v => '10Y yield: ' + v.toFixed(2) + '%');
-    if (chart) chart.data.datasets[0].label = 'India 10Y G-Sec yield';
-    labelGsecAsWeekEnd(chart, ys);
+      v => v.toFixed(2) + '%', v => '10Y yield: ' + v.toFixed(2) + '%',
+      c => { c.data.datasets[0].label = 'India 10Y G-Sec yield'; labelGsecAsWeekEnd(c, ys); });
   } else {
     const repo = Array.isArray(gsec.repo_history) ? gsec.repo_history.slice(0,16).reverse().map(p => ({ date:p.date, v:p.pct })) : [];
     const chart = drawSeriesLine('cGsec', 'gsec-empty', repo, AMB,
@@ -1470,11 +1474,13 @@ function gsecNoteText(points){
       : ' · one point per Friday') +
     ' · % per annum';
 }
+function setGsecNote(points){
+  const note = document.getElementById('gsec-note');
+  if(note) note.textContent = gsecNoteText(points);
+}
 function labelGsecAsWeekEnd(chart, points){
   const pts = (Array.isArray(points) ? points : []).filter(p => p && p.date);
   if(!chart || !pts.length) return chart;
-  const note = document.getElementById('gsec-note');
-  if(note) note.textContent = gsecNoteText(pts);
   const tip = chart.options && chart.options.plugins && chart.options.plugins.tooltip;
   if(tip && tip.callbacks){
     tip.callbacks.title = items => {
