@@ -413,6 +413,16 @@
   text-decoration: none;
 }
 
+/* The button sits inside `.doc-card`, whose `a` rule (0,1,1) outranks
+   `.doc-back` (0,1,0) and painted the label in the brand colour on the brand
+   fill - an amber label on an amber button, so it read as an empty pill. One
+   class more wins, and the label takes the on-brand colour the button already
+   asked for: 5.3:1 on the light fill, 9.4:1 on the dark one. */
+.doc-card .doc-back,
+.doc-card .doc-back:hover {
+  color: var(--on-brand);
+}
+
 /* ── Footer ─────────────────────────────────────────────────────────── */
 .doc-footer {
   max-width: 900px;

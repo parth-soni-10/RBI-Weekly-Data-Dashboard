@@ -30,6 +30,11 @@ jobs:
       - name: Collect Lighthouse reports
         run: npx --yes @lhci/cli@0.13.0 collect --config=./lighthouserc.json
 
+      # A score warning says "0.71, expected 0.9" and nothing else. This prints
+      # the audits behind each score, so the next fix starts from a name.
+      - name: Print failing audits
+        run: node tools/lh-audits.mjs
+
       # The two checks below are plain steps, so a failure stops the job. The
       # treosh action ran `lhci assert` and ignored its exit code, which is how
       # this job stayed green while the assert died on

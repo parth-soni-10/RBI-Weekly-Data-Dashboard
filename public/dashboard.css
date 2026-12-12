@@ -1,0 +1,1519 @@
+/* dashboard.css - the design-system components the dashboard uses, in one
+ * file.
+ *
+ * These were ten separate stylesheets (glide-select, jelly-radio,
+ * rubber-segment, analytics-chart, squish-switch, gooey-nav, time-undo,
+ * stepper, fund-widget, dynamic-button), each a request the first screen had to
+ * wait for. The rules are unchanged and stay in this order; styles.css still
+ * loads after this file, because it maps these components onto the dashboard
+ * tokens. The document pages do not load this file - they carry styles.css and
+ * pages.css only.
+ *
+ * Edit a component here, or add its file back to the list in index.html and
+ * split it out again if it grows its own life.
+ */
+
+/* ── glide-select.css ─────────────────────────────────────────────── */
+/* GlideSelect - vanilla port of React Bits' GlideSelect.
+ *
+ * Theme it from the host stylesheet by setting the custom properties on
+ * `.glide-select` (or a wrapper, or `:root`):
+ *
+ *   --gs-surface    chip + menu background
+ *   --gs-highlight  hovered row / glide pill
+ *   --gs-text       label colour
+ *   --gs-accent     check mark colour
+ *   --gs-focus      focus ring (defaults to --gs-accent)
+ *   --gs-radius     menu corner radius
+ *   --gs-menu-w     menu min-width
+ *
+ * The chip height, row height and font size come from data-glide-size and are
+ * written as --gs-chip / --gs-row / --gs-font by the script.
+ */
+.glide-select {
+  --gs-accent: #f5f5f5;
+  --gs-surface: #27272a;
+  --gs-highlight: #3f3f46;
+  --gs-text: #f5f5f5;
+  --gs-radius: 10px;
+  --gs-inner-radius: 6px;
+  --gs-chip: 32px;
+  --gs-row: 30px;
+  --gs-font: 13px;
+  --gs-menu-w: 176px;
+  --gs-pop: 180ms;
+  --gs-pop-out: 120ms;
+  --gs-glide: 220ms;
+  --gs-origin: top left;
+  --gs-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  font-family: inherit;
+  font-size: var(--gs-font);
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.glide-select[hidden] {
+  display: none;
+}
+
+/* The open root lifts its whole stacking context, so a menu that overflows a
+ * card is not painted under the next row of the card. */
+.glide-select[data-open] {
+  z-index: 60;
+}
+
+.glide-select[data-disabled] {
+  opacity: 0.5;
+}
+
+/* Replacement for the label a hidden native control used to carry; the host
+ * page decides its typography. */
+.glide-select__caption {
+  display: block;
+  margin: 0 0 6px;
+  color: var(--gs-text);
+  opacity: 0.7;
+  font-size: calc(var(--gs-font) - 1px);
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* The original <select> stays in the DOM (its value is what the page reads and
+ * submits) but leaves the flow so the chip sits where it used to. */
+.glide-select-native {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+}
+
+.glide-select__trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-sizing: border-box;
+  max-width: 100%;
+  height: var(--gs-chip);
+  margin: 0;
+  padding: 0 10px 0 12px;
+  border: 0;
+  border-radius: var(--gs-inner-radius);
+  background: var(--gs-surface);
+  color: var(--gs-text);
+  font-family: inherit;
+  font-size: var(--gs-font);
+  font-weight: 500;
+  line-height: 1;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background-color 100ms ease, transform 160ms var(--gs-ease-out);
+}
+
+.glide-select__trigger:focus-visible {
+  outline: 2px solid var(--gs-focus, var(--gs-accent));
+  outline-offset: 2px;
+}
+
+/* The script marks a pointer-opened chip; the browser reports that focus as
+ * :focus-visible, so the ring is suppressed until a key is pressed. The
+ * !important is deliberate: host sheets commonly style `button:focus-visible`
+ * with an id in the selector, which would otherwise re-ring the pointer case. */
+.glide-select[data-pointer-focus] .glide-select__trigger:focus-visible {
+  outline: none !important;
+}
+
+.glide-select__trigger:disabled {
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .glide-select__trigger:not(:disabled):hover {
+    background: var(--gs-highlight);
+  }
+}
+
+.glide-select__trigger[aria-expanded='true'] {
+  background: var(--gs-highlight);
+}
+
+.glide-select__trigger:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.glide-select__label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.glide-select__label[data-empty] {
+  opacity: 0.6;
+}
+
+.glide-select[data-swap] .glide-select__label {
+  animation: gs-swap 160ms ease;
+}
+
+@keyframes gs-swap {
+  from {
+    opacity: 0.6;
+    filter: blur(2px);
+  }
+}
+
+.glide-select__chevron {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--gs-text);
+  opacity: 0.55;
+  transition: transform 200ms var(--gs-ease-out);
+}
+
+.glide-select__chevron svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
+.glide-select__trigger[aria-expanded='true'] .glide-select__chevron {
+  transform: rotate(180deg);
+}
+
+.glide-select__menu {
+  position: absolute;
+  z-index: 60;
+  box-sizing: border-box;
+  width: var(--gs-menu-w);
+  min-width: 100%;
+  max-height: min(320px, 60vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  border-radius: var(--gs-radius);
+  background: var(--gs-surface);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22), 0 2px 6px rgba(0, 0, 0, 0.12);
+  transform-origin: var(--gs-origin);
+  opacity: 0;
+  transform: scale(0.96);
+  transition: opacity var(--gs-pop) var(--gs-ease-out), transform var(--gs-pop) var(--gs-ease-out);
+}
+
+.glide-select__menu[data-state='open'] {
+  opacity: 1;
+  transform: none;
+}
+
+.glide-select__menu[data-state='closed'] {
+  transition-duration: var(--gs-pop-out);
+  pointer-events: none;
+}
+
+.glide-select__menu[data-side='bottom'] {
+  top: calc(100% + 6px);
+}
+
+.glide-select__menu[data-side='top'] {
+  bottom: calc(100% + 6px);
+}
+
+.glide-select__menu[data-align='left'] {
+  left: 0;
+}
+
+.glide-select__menu[data-align='right'] {
+  right: 0;
+}
+
+.glide-select__list {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  touch-action: none;
+}
+
+.glide-select__pill {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: var(--gs-row);
+  border-radius: var(--gs-inner-radius);
+  background: var(--gs-highlight);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform var(--gs-glide) var(--gs-ease-out), opacity 150ms ease;
+}
+
+.glide-select__option {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: var(--gs-row);
+  padding: 0 8px 0 10px;
+  border-radius: var(--gs-inner-radius);
+  color: var(--gs-text);
+  font-size: var(--gs-font);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 150ms ease;
+}
+
+.glide-select__option[aria-selected='true'] {
+  background: var(--gs-highlight);
+}
+
+.glide-select__list[data-live] .glide-select__option[aria-selected='true'] {
+  background: transparent;
+}
+
+.glide-select__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.glide-select__tag {
+  flex-shrink: 0;
+  max-width: 45%;
+  overflow: hidden;
+  color: var(--gs-text);
+  font-size: calc(var(--gs-font) - 2px);
+  opacity: 0.55;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.glide-select__check {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--gs-accent);
+  visibility: hidden;
+}
+
+.glide-select__check[data-on] {
+  visibility: visible;
+}
+
+.glide-select__check svg {
+  display: block;
+  width: 13px;
+  height: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glide-select__menu {
+    transform: none !important;
+    transition: opacity var(--gs-pop) ease;
+  }
+
+  .glide-select__menu[data-state='closed'] {
+    transition-duration: var(--gs-pop-out);
+  }
+
+  .glide-select__pill {
+    transition: opacity 150ms ease;
+  }
+
+  .glide-select__chevron {
+    transition: none;
+  }
+
+  .glide-select__trigger {
+    transition: background-color 100ms ease;
+  }
+
+  .glide-select__trigger:not(:disabled):active {
+    transform: none;
+  }
+
+  .glide-select[data-swap] .glide-select__label {
+    animation: none;
+  }
+}
+
+/* ── jelly-radio.css ─────────────────────────────────────────────── */
+/* Jelly Radio - vanilla port of React Bits' Jelly Radio.
+ *
+ * Two ways to wear it:
+ *
+ *   default            the component paints the chips (dark pill group)
+ *   data-jelly-bare    the host paints them; only the spring, the push and the
+ *                      keyboard model are ours. Use this when adopting a chip
+ *                      row a site already styles.
+ *
+ * Theme the painted version from the host stylesheet by setting custom
+ * properties on the group (or a wrapper, or :root):
+ *
+ *   --jr-chip         unselected chip background
+ *   --jr-active       selected chip background
+ *   --jr-text         unselected text
+ *   --jr-active-text  selected text
+ *   --jr-radius       chip corner radius
+ *   --jr-h / --jr-font / --jr-px
+ *                     height, font size and horizontal padding, written by the
+ *                     script from data-jelly-size
+ *   --jr-pad-x / --jr-pad-y
+ *                     room for the swell, only when data-jelly-pad is set
+ *
+ * Only the chips are framed here: the host keeps its own group layout, so an
+ * adopted tab strip or filter row does not move when it is enhanced.
+ */
+.jelly-radio {
+  --jr-chip: #27272a;
+  --jr-active: #f5f5f5;
+  --jr-text: #f5f5f5;
+  --jr-active-text: #18181b;
+  --jr-gap: 8px;
+  --jr-radius: 18px;
+  --jr-h: 36px;
+  --jr-font: 13px;
+  --jr-px: 16px;
+  --jr-pad-x: 0px;
+  --jr-pad-y: 0px;
+  padding: var(--jr-pad-y) var(--jr-pad-x);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.jelly-radio[data-disabled] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* Structural: the spring writes the transform, so the seat and the touch
+ * behaviour are ours whatever skin the host wears. */
+.jelly-radio__chip {
+  position: relative;
+  margin: 0;
+  box-sizing: border-box;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Painted skin - skipped entirely with data-jelly-bare. */
+.jelly-radio:not([data-jelly-bare]) .jelly-radio__chip {
+  height: var(--jr-h);
+  padding: 0 var(--jr-px);
+  border: 0;
+  border-radius: var(--jr-radius);
+  background: var(--jr-chip);
+  color: var(--jr-text);
+  font-size: var(--jr-font);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+/* The hover wash the original paints as a skin overlay. */
+.jelly-radio:not([data-jelly-bare]) .jelly-radio__chip::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--jr-text);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .jelly-radio:not([data-jelly-bare]) .jelly-radio__chip[data-on='false']:not(:disabled):hover::before {
+    opacity: 0.11;
+  }
+}
+
+.jelly-radio:not([data-jelly-bare]) .jelly-radio__chip[data-on='true'] {
+  background: var(--jr-active);
+  color: var(--jr-active-text);
+  cursor: default;
+}
+
+.jelly-radio[data-disabled] .jelly-radio__chip,
+.jelly-radio__chip:disabled {
+  cursor: default;
+}
+
+.jelly-radio:not([data-disabled]) .jelly-radio__chip:disabled {
+  opacity: 0.4;
+}
+
+.jelly-radio__chip:focus-visible {
+  outline: 2px solid var(--jr-focus, currentColor);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jelly-radio__chip {
+    transition-duration: 0.01ms;
+  }
+
+  .jelly-radio:not([data-jelly-bare]) .jelly-radio__chip::before {
+    transition: none;
+  }
+}
+
+/* ── rubber-segment.css ─────────────────────────────────────────────── */
+/* Rubber Segment - vanilla port of React Bits' Rubber Segment.
+ *
+ * The thumb is a single absolutely-positioned layer behind the chips; its left
+ * edge and width are written as --rs-x and --rs-w by the script. Chips keep
+ * whatever skin the host gives them, which is what lets a dashboard adopt the
+ * component without restyling its segmented control.
+ *
+ * Tokens, set on the group or an ancestor:
+ *   --rs-thumb        thumb fill            (default #fafafa)
+ *   --rs-thumb-radius corner radius of the thumb (from data-rs-radius - inset)
+ *   --rs-h / --rs-font / --rs-pad / --rs-min
+ *                     size preset, written by the script from data-rs-size
+ *   --rs-inset        gap between track edge and thumb
+ *
+ * Add data-rs-track to paint the control's own track (background, padding,
+ * radius); without it the group is only made a positioning context.
+ */
+.rubber-segment {
+  --rs-thumb: #fafafa;
+  --rs-thumb-radius: 7px;
+  --rs-inset: 3px;
+  --rs-h: 36px;
+  --rs-font: 13px;
+  --rs-pad: 14px;
+  --rs-min: 44px;
+  --rs-x: 0px;
+  --rs-w: 0px;
+  position: relative;
+  isolation: isolate;
+}
+
+.rubber-segment[data-rs-tone='light'] {
+  --rs-thumb: #18181b;
+}
+
+.rubber-segment[data-rs-track] {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--rs-h);
+  padding: var(--rs-inset);
+  border-radius: var(--rs-radius, 10px);
+  background: var(--rs-track, #27272a);
+}
+
+/* The thumb never receives the pointer: the chips above it stay clickable. */
+.rubber-segment__thumb {
+  position: absolute;
+  z-index: 0;
+  top: var(--rs-top, var(--rs-inset));
+  height: var(--rs-thigh, calc(100% - 2 * var(--rs-inset)));
+  left: 0;
+  width: var(--rs-w);
+  transform: translateX(var(--rs-x));
+  border-radius: var(--rs-thumb-radius);
+  background: var(--rs-thumb);
+  pointer-events: none;
+  will-change: transform, width;
+}
+
+/* Vertical adoption: the same thumb, travelling down a stacked group. Its
+ * left and width come from the chip itself, so a stack with padding keeps the
+ * thumb inside it. */
+.rubber-segment[data-rs-axis='y'] .rubber-segment__thumb {
+  top: 0;
+  left: var(--rs-left, 0px);
+  width: var(--rs-thick, 100%);
+  height: var(--rs-hh, 0px);
+  transform: translateY(var(--rs-y, 0px));
+}
+
+.rubber-segment__chip {
+  position: relative;
+  z-index: 1;
+  min-width: var(--rs-min);
+  min-height: calc(var(--rs-h) - 2 * var(--rs-inset));
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--rs-font);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  padding: 0 var(--rs-pad);
+  border-radius: var(--rs-thumb-radius);
+  transition: color 180ms ease;
+}
+
+.rubber-segment__chip:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.rubber-segment__chip:focus-visible {
+  outline: 2px solid var(--rs-focus, currentColor);
+  outline-offset: 2px;
+}
+
+/* A track carries the inverted text itself; bare adoption leaves the host's
+ * chips alone unless it opts into the tone. */
+.rubber-segment[data-rs-track] .rubber-segment__chip {
+  color: var(--rs-text, #a1a1aa);
+}
+
+.rubber-segment[data-rs-track] .rubber-segment__chip[data-on='true'] {
+  color: var(--rs-active-text, #18181b);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rubber-segment__chip {
+    transition-duration: 0.01ms;
+  }
+}
+
+/* ── analytics-chart.css ─────────────────────────────────────────────── */
+/* Analytics Chart - one line, its hairline grid and the tooltip.
+ *
+ * Hooks, all optional:
+ *   --ac-height   plot height (default 168px)
+ *   --ac-accent   the line, its dot and the crosshair
+ *   --ac-area     the wash under the line (default: the accent at 12%)
+ *   --ac-grid     the three hairlines
+ *   --ac-ink      axis labels
+ *   --ac-tip-bg   the tooltip's paper; must be opaque
+ *   --ac-tip-ink  the tooltip's text
+ *   --ac-font     type family
+ *
+ * The tooltip is positioned by the kit through --ac-x / --ac-y and is hidden
+ * until the plot is live, so a chart that is not being read has no floating
+ * box over it. Only the draw-in animates, and reduced motion skips that.
+ */
+
+.ac {
+  --ac-height: 168px;
+  position: relative;
+  display: block;
+  min-width: 0;
+  font-family: var(--ac-font, inherit);
+  color: var(--ac-ink, inherit);
+  outline: none;
+}
+
+.ac:focus-visible {
+  outline: 2px solid var(--ac-accent, currentColor);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+.ac-plot {
+  position: relative;
+  height: var(--ac-height);
+  touch-action: pan-y;
+}
+
+.ac-svg {
+  display: block;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+}
+
+.ac-grid {
+  stroke: var(--ac-grid, color-mix(in srgb, currentColor 12%, transparent));
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+.ac-area {
+  fill: var(--ac-area, color-mix(in srgb, var(--ac-accent, currentColor) 12%, transparent));
+  stroke: none;
+}
+
+.ac-line {
+  fill: none;
+  stroke: var(--ac-accent, currentColor);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.ac-cross {
+  stroke: var(--ac-accent, currentColor);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
+.ac-dot {
+  fill: var(--ac-tip-bg, Canvas);
+  stroke: var(--ac-accent, currentColor);
+  stroke-width: 2;
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
+.ac-plot.is-live .ac-cross,
+.ac-plot.is-live .ac-dot {
+  opacity: 1;
+}
+
+.ac-axis {
+  fill: var(--ac-ink, currentColor);
+  opacity: .55;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+}
+
+.ac-tip {
+  position: absolute;
+  left: var(--ac-x, 0);
+  top: var(--ac-y, 0);
+  z-index: 2;
+  display: grid;
+  gap: 1px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: var(--ac-tip-bg, Canvas);
+  color: var(--ac-tip-ink, inherit);
+  border: 1px solid var(--ac-grid, color-mix(in srgb, currentColor 14%, transparent));
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .08);
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  opacity: 0;
+  white-space: nowrap;
+  transition: opacity 120ms ease;
+}
+
+.ac-plot.is-live .ac-tip {
+  opacity: 1;
+}
+
+.ac-tip-label {
+  font-size: 10.5px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  opacity: .6;
+}
+
+.ac-tip-value {
+  font-size: 13.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.01em;
+}
+
+/* The series as text, for anyone who would rather read it than trace it. */
+.ac-table {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The focused reading, in words. Visible: it is the keyboard user's tooltip.
+   No opacity here: at 62% the 11.5px line composited to #9aa4b3 on the light
+   card - 2.51:1, a real WCAG failure. The quiet look comes from --ac-ink
+   (--ink2, 7.4:1 on white) instead of from fading the text. */
+.ac-live {
+  margin: 6px 0 0;
+  min-height: 1.4em;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ac-ink, currentColor);
+}
+
+.ac-empty {
+  margin: 0;
+  padding: 18px 0;
+  font-size: 12.5px;
+  color: var(--ac-ink, currentColor);
+  opacity: .55;
+}
+
+@media (max-width: 560px) {
+  .ac { --ac-height: 148px; }
+  .ac-tip { padding: 5px 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ac-cross,
+  .ac-dot,
+  .ac-tip {
+    transition: none;
+  }
+}
+
+/* ── squish-switch.css ─────────────────────────────────────────────── */
+/* Squish Switch - the surface for squish-switch.js.
+ *
+ * The track and the thumb are the whole skin. Everything the component needs
+ * to know about the control arrives as a custom property, so a site can re-tone
+ * the switch with two lines and none of the geometry is duplicated here.
+ *
+ *   <link rel="stylesheet" href="/squish-switch.css">
+ *   <script src="/squish-switch.js" defer></script>
+ *
+ * Tokens a host can set on the button (or on any ancestor):
+ *
+ *   --ss-track          track, off          (default #d7dad2)
+ *   --ss-track-on       track, on           (default #157a4a)
+ *   --ss-thumb-color    thumb fill          (default #fff)
+ *   --ss-focus          focus ring colour   (default currentColor)
+ *
+ * Written by the script, never by the page: --ss-x, --ss-sx, --ss-sy.
+ */
+
+.squish-switch {
+  --ss-track: #d7dad2;
+  --ss-track-on: #157a4a;
+  --ss-thumb-color: #fff;
+  --ss-focus: currentColor;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--ss-font, 13px);
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: pan-y;
+}
+
+.squish-switch__track {
+  position: relative;
+  flex: none;
+  display: block;
+  width: var(--ss-w, 52px);
+  height: var(--ss-h, 28px);
+  border-radius: 999px;
+  background: var(--ss-track, #d7dad2);
+  transition: background-color 220ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.squish-switch[aria-checked='true'] .squish-switch__track,
+.squish-switch[aria-pressed='true'] .squish-switch__track,
+.squish-switch[data-on='true'] .squish-switch__track,
+.squish-switch.on .squish-switch__track,
+.squish-switch.active .squish-switch__track,
+.squish-switch__input:checked + .squish-switch__track,
+label:has(> .squish-switch__input:checked) .squish-switch__track {
+  background: var(--ss-track-on, #157a4a);
+}
+
+.squish-switch__thumb {
+  position: absolute;
+  top: 50%;
+  left: var(--ss-inset, 3px);
+  width: var(--ss-thumb, 22px);
+  height: var(--ss-thumb, 22px);
+  margin-top: calc(var(--ss-thumb, 22px) / -2);
+  border-radius: 999px;
+  background: var(--ss-thumb-color, #fff);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.28), 0 0 0 0.5px rgb(0 0 0 / 0.08);
+  transform: translate3d(var(--ss-x, 0px), 0, 0) scale(var(--ss-sx, 1), var(--ss-sy, 1));
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+.squish-switch__label {
+  min-width: 0;
+}
+
+.squish-switch:hover .squish-switch__track {
+  filter: brightness(0.97);
+}
+
+.squish-switch:focus-visible {
+  outline: none;
+}
+
+.squish-switch:focus-visible .squish-switch__track {
+  outline: 2px solid var(--ss-focus);
+  outline-offset: 3px;
+}
+
+.squish-switch[disabled],
+.squish-switch[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* A switch that replaces an icon: the track is the whole control, so any
+   glyph the button used to carry is hidden rather than wrapped. */
+.squish-switch--bare {
+  gap: 0;
+}
+
+.squish-switch--bare > :not(.squish-switch__track) {
+  display: none;
+}
+
+/* A native checkbox adopted in place: the input keeps the form behaviour and
+   the keyboard order of the label, and only the paint is ours. */
+.squish-switch__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Presets, so a host does not need to invent a colour pair. */
+.squish-switch[data-ss-tone='dark'] {
+  --ss-track: #2b302b;
+  --ss-track-on: #35b877;
+  --ss-thumb-color: #f4f4f1;
+}
+
+.squish-switch[data-ss-tone='light'] {
+  --ss-track: #dcded6;
+  --ss-track-on: #171a17;
+  --ss-thumb-color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .squish-switch__track {
+    transition: none;
+  }
+}
+
+/* ── gooey-nav.css ─────────────────────────────────────────────── */
+/* Gooey Nav - host-agnostic liquid pill.
+ *
+ * Set --gn-fill to the colour of the active pill (it defaults to currentColor at
+ * 8% so an unconfigured host still shows a soft shape). The nav's own radius,
+ * height and padding stay the host's business; the blob simply covers whichever
+ * link is active.
+ */
+
+.gooey-nav {
+  position: relative;
+  isolation: isolate;
+}
+
+.gn-svg {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.gn-goo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  contain: paint;
+}
+
+.gn-blob {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  border-radius: var(--gn-radius, 11px);
+  background: var(--gn-fill, color-mix(in srgb, currentColor 8%, transparent));
+  will-change: left, top, width, height;
+}
+
+.gn-blob {
+  transition:
+    left var(--gn-dur, 380ms) var(--gn-ease, cubic-bezier(.34, 1.2, .42, 1)),
+    top var(--gn-dur, 380ms) var(--gn-ease, cubic-bezier(.34, 1.2, .42, 1)),
+    width var(--gn-dur, 380ms) var(--gn-ease, cubic-bezier(.34, 1.2, .42, 1)),
+    height var(--gn-dur, 380ms) var(--gn-ease, cubic-bezier(.34, 1.2, .42, 1));
+}
+
+/* The reach: the same pill, grown toward the target at a shorter duration, so
+   the move is a pull rather than a jump. */
+.gn-blob.is-stretch {
+  transition-duration: 90ms;
+}
+
+.gn-blob.is-instant {
+  transition: none;
+}
+
+/* No pill is drawn when the nav cannot take one - a closed phone dropdown, a
+   column, a hidden pane. Without this the layer would keep the last desktop
+   rectangle painted over whatever the nav became. */
+.gooey-nav:not(.gn-on) .gn-goo {
+  visibility: hidden;
+}
+
+
+/* While the kit is drawing, the active item's own background steps aside so the
+   two do not stack into a double pill. The item keeps its text colour. */
+.gooey-nav.gn-on > .active,
+.gooey-nav.gn-on > [aria-current='page'],
+.gooey-nav.gn-on > [aria-selected='true'] {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+/* Everything but the two liquid layers sits above them. A column (a phone
+   dropdown) is not drawn at all - the script takes .gn-on off - so this rule is
+   what puts the host's own active row back in charge there. */
+.gooey-nav > :not(.gn-goo):not(.gn-svg) {
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gn-blob {
+    transition: none;
+  }
+}
+
+/* ── time-undo.css ─────────────────────────────────────────────── */
+/* Time Undo Action - the countdown state of a destructive control.
+ *
+ * The host keeps its own button look in the idle state. During the window the
+ * kit adds a quiet tint and a progress line along the bottom; everything is a
+ * custom property so a dark surface, a ghost button or a red one stays itself.
+ *
+ *   --tu-count-bg      background while counting (default: a wash of ink)
+ *   --tu-count-ink     text while counting (default: inherit)
+ *   --tu-count-line    border while counting (default: a hairline of ink)
+ *   --tu-progress-ink  the line itself (default: currentColor)
+ */
+
+.tu-btn {
+  position: relative;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.tu-btn[data-tu-state="counting"].tu-btn {
+  background: var(--tu-count-bg, color-mix(in srgb, currentColor 9%, transparent));
+  color: var(--tu-count-ink, inherit);
+  border-color: var(--tu-count-line, color-mix(in srgb, currentColor 34%, transparent));
+  cursor: pointer;
+}
+
+.tu-btn[data-tu-state="counting"].tu-btn::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: calc(var(--tu-progress, 1) * 100%);
+  height: 2px;
+  background: var(--tu-progress-ink, currentColor);
+  opacity: 0.6;
+  transition: width 100ms linear;
+  pointer-events: none;
+}
+
+.tu-btn[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.72;
+}
+
+/* The countdown is announced once at the start and once at the end; the seconds
+   themselves update the button's accessible name without a live region
+   chattering every tick. */
+.tu-sr {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tu-btn,
+  .tu-btn[data-tu-state="counting"].tu-btn::after {
+    transition: none;
+  }
+}
+
+/* ── stepper.css ─────────────────────────────────────────────── */
+/* Stepper - the numeric −/+ control whose digits roll.
+ *
+ * The host supplies the surface it sits on. Everything else is a token, so a
+ * light toolbar, a dark card and a form field can each keep their own look:
+ *
+ *   --stp-bg          control background (default: transparent)
+ *   --stp-ink         digits and +/− glyphs (default: currentColor)
+ *   --stp-line        control border (default: a hairline of currentColor)
+ *   --stp-btn-bg      button face (default: a 7% wash of currentColor)
+ *   --stp-btn-ink     button glyphs (default: --stp-ink)
+ *   --stp-unit-ink    the unit label (default: 62% of --stp-ink)
+ *   --stp-focus       keyboard focus ring (default: currentColor)
+ *   --stp-radius      outer radius (default: 10px)
+ *
+ * The root is inline-flex, so a host can put it in a toolbar, a form row or a
+ * chart header without changing its own layout.
+ */
+
+.stp {
+  --stp-btn: 32px;
+  --stp-font: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--stp-line, color-mix(in srgb, currentColor 22%, transparent));
+  border-radius: var(--stp-radius, 10px);
+  background: var(--stp-bg, transparent);
+  color: var(--stp-ink, currentColor);
+  font-family: inherit;
+  font-size: var(--stp-font);
+  line-height: 1;
+  vertical-align: middle;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  width: fit-content;
+}
+
+.stp[data-stp-size="sm"] {
+  --stp-btn: 27px;
+  --stp-font: 14px;
+  gap: 3px;
+  padding: 2px;
+}
+
+.stp[data-stp-size="lg"] {
+  --stp-btn: 40px;
+  --stp-font: 23px;
+  gap: 5px;
+  padding: 4px;
+}
+
+.stp-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  width: var(--stp-btn);
+  height: var(--stp-btn);
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--stp-radius, 10px) - 4px);
+  background: var(--stp-btn-bg, color-mix(in srgb, currentColor 7%, transparent));
+  color: var(--stp-btn-ink, inherit);
+  font: inherit;
+  font-size: 1.12em;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, transform 120ms cubic-bezier(.2,.8,.3,1.4);
+}
+
+.stp-btn:hover:not(:disabled) {
+  background: var(--stp-btn-hover, color-mix(in srgb, currentColor 14%, transparent));
+}
+
+.stp-btn:active:not(:disabled) {
+  transform: scale(.9);
+}
+
+.stp-btn:focus-visible {
+  outline: 2px solid var(--stp-focus, currentColor);
+  outline-offset: 2px;
+}
+
+.stp-btn:disabled {
+  opacity: .32;
+  cursor: not-allowed;
+}
+
+.stp-glyph {
+  display: block;
+  transform: translateY(-.02em);
+  font-weight: 500;
+}
+
+.stp-value {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  min-width: calc(var(--stp-places, 1) * .62em + .5em);
+  padding: 0 3px;
+  border-radius: 6px;
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  letter-spacing: -.015em;
+  cursor: default;
+  outline: none;
+  user-select: none;
+}
+
+.stp-value:focus-visible {
+  outline: 2px solid var(--stp-focus, currentColor);
+  outline-offset: 2px;
+}
+
+.stp[data-stp-disabled="true"] .stp-value {
+  opacity: .55;
+}
+
+.stp-digits {
+  display: inline-flex;
+  justify-content: flex-end;
+  min-width: calc(var(--stp-places, 1) * .62em);
+  overflow: hidden;
+  line-height: 1.12;
+}
+
+.stp-roll {
+  animation: stp-roll 200ms cubic-bezier(.2,.8,.3,1.15);
+}
+
+.stp-col {
+  position: relative;
+  display: inline-block;
+  width: .62em;
+  height: 1.12em;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+.stp-d {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform, opacity;
+}
+
+.stp-cur {
+  z-index: 2;
+  opacity: 1;
+}
+
+.stp-old {
+  z-index: 1;
+  opacity: 0;
+}
+
+.stp-in-up {
+  animation: stp-in-up 230ms cubic-bezier(.2,.85,.25,1.15) both;
+}
+
+.stp-in-down {
+  animation: stp-in-down 230ms cubic-bezier(.2,.85,.25,1.15) both;
+}
+
+.stp-out-up {
+  animation: stp-out-up 190ms ease-in both;
+}
+
+.stp-out-down {
+  animation: stp-out-down 190ms ease-in both;
+}
+
+@keyframes stp-in-up {
+  from { transform: translateY(78%); opacity: 0; filter: blur(2px); }
+  to   { transform: translateY(0);   opacity: 1; filter: blur(0); }
+}
+
+@keyframes stp-in-down {
+  from { transform: translateY(-78%); opacity: 0; filter: blur(2px); }
+  to   { transform: translateY(0);    opacity: 1; filter: blur(0); }
+}
+
+@keyframes stp-out-up {
+  from { transform: translateY(0);    opacity: 1; filter: blur(0); }
+  to   { transform: translateY(-78%); opacity: 0; filter: blur(2px); }
+}
+
+@keyframes stp-out-down {
+  from { transform: translateY(0);   opacity: 1; filter: blur(0); }
+  to   { transform: translateY(78%); opacity: 0; filter: blur(2px); }
+}
+
+@keyframes stp-roll {
+  from { transform: scale(.94); }
+  to   { transform: scale(1); }
+}
+
+.stp-unit {
+  margin-left: .4em;
+  color: var(--stp-unit-ink, color-mix(in srgb, currentColor 58%, transparent));
+  font-size: .6em;
+  font-weight: 550;
+  letter-spacing: .01em;
+  white-space: nowrap;
+}
+
+/* The control's own label is for the eye; the value's accessible name carries
+   the same words, so the live region only needs to announce a settled change. */
+.stp-sr {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* A host that attaches the kit to its own field hides the native input; the
+   value element stands in for it in the tab order. */
+.stp-native {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.stp-host {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stp-btn,
+  .stp-roll,
+  .stp-in-up,
+  .stp-in-down,
+  .stp-out-up,
+  .stp-out-down {
+    animation: none !important;
+    transition: none;
+  }
+}
+
+/* ── fund-widget.css ─────────────────────────────────────────────── */
+/* Fund Widget - the reel the cards sit on.
+ *
+ * Layout only. The host's own cards keep their padding, their type and their
+ * colours: every rule here is either the geometry of the ring or a neutral
+ * default that a host's more specific rule outweighs.
+ *
+ * Tune from the host's stylesheet:
+ *   --fw-h        height of the opening (216px) - how much of the ring shows
+ *   --fw-gap      distance between two cards (78px); the turn and the z
+ *                 pull-back are derived from it
+ *   --fw-persp    perspective depth (820px)
+ *   --fw-card-w   widest a card may be (460px)
+ *   --fw-dur      length of a turn (380ms)
+ *
+ * The geometry only exists once the script has marked the host
+ * [data-fw-ready]. Before that - or with the script missing - these are just
+ * cards in a column, which is what the host's markup already is.
+ */
+
+.fw-host[data-fw-ready] {
+  position: relative;
+  height: var(--fw-h, 216px);
+  perspective: var(--fw-persp, 820px);
+  overflow: hidden;
+  /* The reel is the drag surface: a vertical gesture on it spins the cards
+     instead of scrolling the page underneath. */
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  border-radius: var(--fw-r, 14px);
+  outline: none;
+}
+
+.fw-host[data-fw-ready].is-dragging,
+.fw-host[data-fw-ready]:active { cursor: grabbing; }
+
+.fw-host[data-fw-ready]:focus-visible {
+  outline: 2px solid var(--fw-focus, currentColor);
+  outline-offset: 6px;
+}
+
+.fw-host[data-fw-ready] .fw-item {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  margin: 0 auto;
+  max-width: var(--fw-card-w, 460px);
+  will-change: transform, opacity;
+  transition:
+    transform var(--fw-dur, 380ms) cubic-bezier(.22, .9, .28, 1),
+    opacity var(--fw-dur, 380ms) ease;
+}
+
+/* While a finger or a cursor is on it the reel follows exactly; the easing is
+   for the snap after the release, and for the settle after a key. The quiet
+   class covers the other case - a resize or a rebuilt list, where the card is
+   not moving, it is being re-measured. */
+.fw-host[data-fw-ready].is-dragging .fw-item,
+.fw-host[data-fw-ready].is-quiet .fw-item { transition: none; }
+
+/* A neutral card, for hosts that bring none of their own. */
+.fw-item {
+  padding: var(--fw-pad, 14px 18px);
+  border: 1px solid var(--fw-line, rgba(148, 163, 184, .28));
+  border-radius: var(--fw-r, 14px);
+  background: var(--fw-bg, rgba(148, 163, 184, .07));
+}
+
+.fw-host[data-fw-ready] [data-fw-front] {
+  border-color: var(--fw-line-front, rgba(148, 163, 184, .5));
+}
+
+.fw-label { font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; opacity: .72; }
+.fw-value { font-size: 26px; line-height: 1.18; font-weight: 600; letter-spacing: -.01em; }
+.fw-change { font-size: 12.5px; line-height: 1.4; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.fw-change[data-fw-dir='up'] { color: var(--fw-up, #2fb67c); }
+.fw-change[data-fw-dir='down'] { color: var(--fw-down, #f97070); }
+.fw-change[data-fw-dir='flat'] { opacity: .6; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fw-host[data-fw-ready] .fw-item { transition: none; }
+}
+
+/* ── dynamic-button.css ─────────────────────────────────────────────── */
+/* Dynamic Button - the layers a label swap paints on.
+ *
+ * Nothing here is visible until the script has marked the button
+ * [data-db-ready], and the button keeps its own box, type, colours and padding:
+ * the kit adds one layer holding the resting label and one holding whatever the
+ * button is saying, and animates between them.
+ *
+ * Tune from the host's stylesheet:
+ *   --db-dur    how long the width takes to travel (260ms)
+ *   --db-fade   how long a label takes to cross-fade (200ms)
+ *   --db-lift   how far the incoming label rises into place (7px)
+ */
+
+[data-db-ready] {
+  position: relative;
+  transition: width var(--db-dur, 260ms) cubic-bezier(.22, .9, .28, 1);
+}
+
+/* While a state is showing, the resting label is out of the paint but still in
+   the flow: the button's height stays its own rather than collapsing to its
+   padding, and nothing below it moves. */
+[data-db-ready] .db-face {
+  transition:
+    opacity var(--db-fade, 200ms) ease,
+    transform var(--db-fade, 200ms) ease;
+}
+
+/* The resting layer keeps the button's own layout, so an icon-and-label pair
+   inside it lays out exactly as it did in the button.
+
+   width:fit-content matters more than it looks: a button that is display:block
+   would otherwise stretch this layer - its only in-flow child - to whatever
+   width the button currently has. A block box that fills its parent cannot tell
+   the kit how wide its own label is, so restoring would measure the state
+   label's width and never shrink back.   Sized to its content, the layer always
+   reports the label's own width - and no max-width:100%, because a percentage
+   cap would be the button's current width, which is the width being animated:
+   restoring from a narrow state label would measure a squeezed label and never
+   grow back. */
+[data-db-ready] [data-db-rest] {
+  display: inherit;
+  align-items: inherit;
+  justify-content: inherit;
+  gap: inherit;
+  white-space: nowrap;
+  width: fit-content;
+}
+
+/* A state layer floats above the resting one, centred and out of the flow. */
+[data-db-ready] .db-face:not([data-db-rest]) {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, calc(-50% + var(--db-lift, 7px)));
+  pointer-events: none;
+}
+
+[data-db-ready] [data-db-rest].is-on { opacity: 1; }
+[data-db-ready] [data-db-rest]:not(.is-on) { opacity: 0; }
+[data-db-ready] .db-face:not([data-db-rest]).is-on {
+  opacity: 1;
+  transform: translate(-50%, -50%);
+}
+
+/* Quiet frames: the first paint, a re-measure after a resize, a font arriving
+   late, or a state the host set instantly. */
+[data-db-ready][data-db-quiet],
+[data-db-ready][data-db-quiet] .db-face { transition: none; }
+
+/* A label swap must not spill outside the button while the width is still
+   travelling: clip keeps the swap inside the box. `overflow: clip` where it is
+   supported, `hidden` everywhere else. */
+[data-db-ready] { overflow: hidden; overflow: clip; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-db-ready],
+  [data-db-ready] .db-face { transition: none; }
+}

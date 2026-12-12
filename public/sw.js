@@ -14,7 +14,7 @@
  *
  * Bump CACHE_VERSION whenever the shell's asset list changes.
  */
-const CACHE_VERSION = 'rbi-dash-v5';
+const CACHE_VERSION = 'rbi-dash-v6';
 const SHELL = [
   './',
   './index.html',
@@ -23,11 +23,10 @@ const SHELL = [
   './icons/icon-512.png',
   './icons/maskable-192.png',
   './icons/maskable-512.png',
-  './lucide.min.js',
-  './time-undo.css',
-  './time-undo.js',
-  './stepper.css',
-  './stepper.js',
+  './icons.js',
+  './dashboard.css',
+  './boot.js',
+  './app.js',
 ];
 const DATA_URLS = ['rbi-data.json', 'macro-snapshot.json', 'external-debt.json', 'fii-dii-history.json'];
 

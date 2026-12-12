@@ -75,10 +75,14 @@ test("no chart library and no GSAP are on the first paint", () => {
 });
 
 test("the page ships the gate before the script that asks it for charts", () => {
-  const gateAt = html.indexOf('<script src="chart-gate.js"');
-  const appAt = html.indexOf('<script src="app.js"');
-  assert.ok(gateAt > 0, "index.html loads chart-gate.js");
+  // The dashboard's scripts load from boot.js after the first paint, so the
+  // order lives there now; index.html only starts the loader.
+  const boot = fs.readFileSync(path.join(ROOT, "public", "boot.js"), "utf8");
+  const gateAt = boot.indexOf('"chart-gate.js"');
+  const appAt = boot.indexOf('"app.js"');
+  assert.ok(gateAt > 0, "boot.js loads chart-gate.js");
   assert.ok(appAt > gateAt, "chart-gate.js comes before app.js");
+  assert.match(html, /<script src="boot\.js" defer><\/script>/, "index.html starts the loader");
   assert.match(app, /function chartGate\(key, el, run\)/, "app.js has the gate helper");
 });
 
