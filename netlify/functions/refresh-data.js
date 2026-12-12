@@ -327,5 +327,4 @@ module.exports = {
   comparable,
   STEPS,
   DEFAULT_WEEK_LIMIT,
-  PATHS: { RBI, FEED, INDEX, FX_INTERVENTION, DEBT, SENTIMENT, FII_DII, MACRO },
 };

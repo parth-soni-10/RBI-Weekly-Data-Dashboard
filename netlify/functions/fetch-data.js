@@ -701,7 +701,6 @@ exports._processOne    = processOneFriday;
 exports._findExcelUrls = findExcelUrls;
 exports._parseReservesExcel = parseReservesExcel;
 exports._parseWssHtml = parseWssHtml;
-exports._findHtmlViewId = findHtmlViewId;
 
 exports.handler = async (event) => {
   const qs = event.queryStringParameters || {};

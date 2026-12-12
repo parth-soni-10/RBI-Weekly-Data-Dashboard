@@ -83,6 +83,7 @@ test("every script in the upload is found, and vendor/ is left alone", () => {
 
 test("the sources in public/ keep their comments", () => {
   const app = fs.readFileSync(path.join(ROOT, "public", "app.js"), "utf8");
-  assert.ok(app.split("\n").length > 1000, "app.js still has its readable shape");
+  // A line count passed on 1,000 bare lines; a named comment can only pass if kept.
+  assert.match(app, /─── Chart PNG export/, "app.js keeps its section comments");
   assert.match(fs.readFileSync(path.join(ROOT, "public", "index.html"), "utf8"), /href="dashboard\.css"[\s\S]{0,80}href="styles\.css"/, "the source keeps the readable pair, in order");
 });

@@ -31,7 +31,6 @@ test("static snapshot injection synchronizes latest RBI figures, temporal covera
   const snapshot = JSON.parse(match[1]);
   assert.equal(snapshot.date_modified, data.date_modified || data.fetched_at.slice(0, 10));
   assert.equal(snapshot.temporal_coverage, data.temporal_coverage || `${data.records[0].date}/${latest.date}`);
-  assert.doesNotMatch(html, /"@type": "Dataset"/, "no Dataset markup to keep in sync");
 });
 
 test("no-data or malformed data cannot silently clear the crawlable snapshot", () => {

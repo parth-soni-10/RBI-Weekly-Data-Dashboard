@@ -1693,13 +1693,6 @@ function applyDateRange(){
   if(clear) clear.hidden = !filt;
   rebuildTable(); rebuildEqTable(); rebuildRupeeEqTable(); setRangeLabels();
 }
-function clearDateRange(){
-  const f = document.getElementById('range-from'), t = document.getElementById('range-to');
-  if(f) f.value = ''; if(t) t.value = '';
-  applyDateRange();
-  return false;
-}
-
 // ─── Market sentiment: composite India Fear & Greed gauge (fetch-sentiment) ──
 // Doughnut gauge (half-circle, 0–100) + verdict + per-signal horizontal bars.
 // Colors are fixed signal greens/reds so zones read the same in both themes;
@@ -4365,7 +4358,7 @@ function dlPmCaresCSV(){
    Compare tab's buttons does while its file is still on the way. */
 const ACTIONS = new Set([
   'sw', 'showSection', 'swRange', 'quickCompare', 'dlChartPNG', 'toggleRidge', 'toggleMacro',
-  'togglePeer', 'swapCompare', 'gotoNewWeek', 'copyDebtCSV', 'copyChartCSV', 'clearDateRange',
+  'togglePeer', 'swapCompare', 'gotoNewWeek', 'copyDebtCSV', 'copyChartCSV',
   'reloadData', 'dlPmCaresCSV', 'dlCompareCSV', 'dlCSV', 'applyDateRange', 'onCompareChange',
 ]);
 

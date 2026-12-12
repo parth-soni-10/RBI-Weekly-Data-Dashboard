@@ -108,11 +108,6 @@
   color: var(--active-fg);
 }
 
-.doc-nav a[aria-current="page"] {
-  background: var(--active-bg);
-  color: var(--active-fg);
-}
-
 /* ── Breadcrumb ──────────────────────────────────────────────────────── */
 .doc-breadcrumb {
   display: flex;
