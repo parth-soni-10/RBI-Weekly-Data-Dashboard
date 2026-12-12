@@ -1421,13 +1421,15 @@ function drawSeriesLine(canvasId, emptyId, points, color, yFmt, tipFmt){
 function renderMacroTrends(){
   const gsec = macroData.gsec || {};
   const reer = macroData.reer || {};
-  // G-Sec: fetch-gsec returns a 1-year daily series (yield_series); payloads
-  // fetched before that field existed fall back to the repo step here.
+  // G-Sec: fetch-gsec serves yield_series - the FBIL 10-year par yield for the
+  // last six week-ends, not a daily series. Payloads fetched before that field
+  // existed fall back to the repo step here.
   const ys = Array.isArray(gsec.yield_series) ? gsec.yield_series : [];
   if (ys.length >= 2) {
     const chart = drawSeriesLine('cGsec', 'gsec-empty', ys, AMB,
       v => v.toFixed(2) + '%', v => '10Y yield: ' + v.toFixed(2) + '%');
     if (chart) chart.data.datasets[0].label = 'India 10Y G-Sec yield';
+    labelGsecAsWeekEnd(chart, ys);
   } else {
     const repo = Array.isArray(gsec.repo_history) ? gsec.repo_history.slice(0,16).reverse().map(p => ({ date:p.date, v:p.pct })) : [];
     const chart = drawSeriesLine('cGsec', 'gsec-empty', repo, AMB,
@@ -1446,6 +1448,45 @@ function renderMacroTrends(){
   const pts = Array.isArray(reer.reer_36) ? reer.reer_36.map(p => ({ date:p.date, v:p.value })) : [];
   drawSeriesLine('cReer', 'reer-empty', pts, BLUE,
     v => v.toFixed(0), v => 'REER(36): ' + v.toFixed(1));
+}
+
+/* ─── The 10Y G-Sec chart is six week-end points, not a daily path ───
+   RBI's Current Statistics page prints the FBIL 10-year par yield for the
+   last six week-ends, and its first point is often a year older than the other
+   five. On a category axis those six points sit evenly spaced, so the line
+   reads like a continuous run of closes. These labels say what the data is:
+   the tooltip, the x-axis and the note under the title carry the count, the
+   frequency and the date of the newest point. */
+function gsecNoteText(points){
+  const pts = (Array.isArray(points) ? points : []).filter(p => p && p.date);
+  if(!pts.length) return 'RBI (FBIL 10-year par yield) · week-end values · % per annum';
+  const day = iso => Date.parse(iso + 'T00:00:00Z');
+  const gaps = pts.slice(1).map((p, i) => Math.round((day(p.date) - day(pts[i].date)) / 86400000));
+  const long = gaps.length ? Math.max(...gaps) : 0;
+  const months = Math.max(1, Math.round(long / 30));
+  return `RBI (FBIL) · ${pts.length} week-end points · newest ${wkLabel(pts[pts.length - 1].date)}` +
+    (long > 31
+      ? ` · the first is ${wkLabel(pts[0].date)}, ${months} months earlier, so the line joins two runs`
+      : ' · one point per Friday') +
+    ' · % per annum';
+}
+function labelGsecAsWeekEnd(chart, points){
+  const pts = (Array.isArray(points) ? points : []).filter(p => p && p.date);
+  if(!chart || !pts.length) return chart;
+  const note = document.getElementById('gsec-note');
+  if(note) note.textContent = gsecNoteText(pts);
+  const tip = chart.options && chart.options.plugins && chart.options.plugins.tooltip;
+  if(tip && tip.callbacks){
+    tip.callbacks.title = items => {
+      const p = pts[(items && items.length && items[0].dataIndex) || 0];
+      return p ? 'Week-end ' + wkLabel(p.date) : '';
+    };
+    tip.callbacks.label = c => 'week-end yield: ' + Number(c.parsed.y).toFixed(2) + '%';
+  }
+  const x = chart.options && chart.options.scales && chart.options.scales.x;
+  if(x) x.title = { display: true, text: 'week-end Fridays', color: tickC, font: { size: 9, family: 'Inter', weight: '500' } };
+  chart.update('none');
+  return chart;
 }
 
 /* ─── RBI repo rate: MPC decision path ──────────────────────────────
@@ -1560,8 +1601,9 @@ function renderRepoChart(gsec){
    carry investors demand over policy (tight stance / hikes priced in);
    near or below zero means the bond market prices easing - or already
    rides an accommodative one. The repo leg is the stepped MPC path
-   sampled at each yield observation date, so both legs move on the same
-   daily axis. Segments color by sign: amber above parity, blue below. */
+   sampled at each yield observation date, so both legs sit on the same six
+   week-end points - the spread is a week-end reading too, not a daily one.
+   Segments color by sign: amber above parity, blue below. */
 function renderSpreadChart(gsec){
   if(!chartGate('spread', document.getElementById('cSpread'), () => renderSpreadChart(gsec))) return;
   const ys = Array.isArray(gsec.yield_series) ? gsec.yield_series : [];
@@ -2976,8 +3018,14 @@ async function renderMacroCards(){
     renderFiiHistoryChart();
     await yieldToMain();
 
-    setMctxVal('gsec-yield', gsec.gsec_10y_yield_pct != null ? gsec.gsec_10y_yield_pct.toFixed(2) + '%' : null,
-               gsec.source_yield || (gsec.gsec_10y_yield_pct ? 'Yahoo Finance' : 'unavailable'));
+    // The FBIL par yield is a week-end reading, so the sub-line carries the
+    // Friday it belongs to instead of a source label that reads as a live feed.
+    const gsecSub = gsec.gsec_10y_yield_pct == null
+      ? 'unavailable'
+      : gsec.gsec_10y_date
+        ? `RBI · week-end ${wkLabel(gsec.gsec_10y_date)}`
+        : (gsec.source_yield || 'RBI · %');
+    setMctxVal('gsec-yield', gsec.gsec_10y_yield_pct != null ? gsec.gsec_10y_yield_pct.toFixed(2) + '%' : null, gsecSub);
 
     // GST receipts: the series is GSTN's monthly statistics workbook, so the
     // sub-line names the month it covers. A month GSTN has published only as a
