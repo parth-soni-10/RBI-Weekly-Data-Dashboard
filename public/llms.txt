@@ -59,9 +59,9 @@ All `GET`, CORS `*`, no authentication:
   failed quote is `null`, and the response is still 200.
 - `GET /data/fii.json`, `GET /data/fii-history.json` → NSDL FII/FPI flows.
 - `GET /data/fx-intervention.json` → RBI's net forward book, month-end.
-- `GET /data/gsec.json` → 10-year G-Sec yield and repo path.
-- `GET /data/reer.json` → 36-country REER, monthly, base FY2017 = 100.
-- `GET /data/tax.json` → monthly GST, customs and excise receipts.
+- `GET /data/gsec.json` → 10-year G-Sec par yield (RBI/FBIL) and repo path.
+- `GET /data/reer.json` → BIS broad REER for India (64 economies), monthly; not RBI's 36-country index.
+- `GET /data/tax.json` → GST, customs and excise receipts; the series is stopped at its last published month.
 - `GET /data/sentiment.json` → 0–100 Fear & Greed composite with components.
 - `GET /data/external-debt.json` → World Bank quarterly external-debt ranking.
 

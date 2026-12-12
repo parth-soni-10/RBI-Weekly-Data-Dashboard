@@ -1,50 +1,58 @@
 // Netlify callable: CBIC indirect tax receipts (GST + Customs + Excise), monthly.
 //
-// Source: PIB monthly press release on indirect tax collection.
-// Backup: curated fallback numbers from the recent CBIC monthly bulletins -
-// the live PIB HTML page is JS-rendered and the GST regex rarely matches
-// without aggressive sanitisation. Last-known numbers keep the dashboard
-// informative even when scraping fails.
+// The series is STOPPED, on purpose, and the page says so.
+//
+// The old source was a PIB press release about GST collection. PIB's listing
+// page is now rendered by script (a scraper sees no release titles), and the
+// monthly GST statement has moved to GSTN, where it is published as a PDF:
+//
+//   https://tutorial.gst.gov.in/downloads/news/final_monthly_gst_data_for_nov_2026_for_publishing.pdf
+//
+// This endpoint cannot read a PDF, and gst.gov.in / tutorial.gst.gov.in are not
+// reachable from this network. So rather than inventing a GST, customs and
+// excise figure for a rolling month - what the old fallback did - the handler
+// returns the LAST REAL PUBLISHED FIGURE with its own month and marks the
+// series stopped. `stopped_reason` is shown on the page.
+//
+// The value below is gross GST for November 2026 (₹2,16,548 crore), from the
+// GSTN release of 1 December 2026. Customs and excise are null because that
+// release does not publish them; the page shows "-", never a guess.
+//
+// To restart the series, point it at a machine-readable GST source (JSON/CSV)
+// and remove `stopped`.
 //
 // Override: set REPO_TAX_OVERRIDE env var as JSON
-//   {"month":"2026-04","gst_cr":XXX,"customs_cr":YYY,"excise_cr":ZZZ}
+//   {"month":"2026-11","gst_cr":216548,"customs_cr":null,"excise_cr":null}
 //
 // CORS: open.
 
-const { get } = require("./_utils/http");
+const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=86400" };
 
-const CORS_DEFAULT = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=86400" };
-const CORS_FAST    = { ...CORS_DEFAULT, "Cache-Control": "public, max-age=3600" };
-
-const PIB_INDEX = "https://pib.gov.in/AllRelease.aspx";
-
-// Last-known CGST+SGST+IGST gross GST collection per CBIC monthly bulletins.
-// Updated manually each month when the figure lands. month is anchored to the
-// current calendar year so the value isn't surfaced with a stale date.
-function buildFallbackTax() {
-  const today = new Date();
-  const reportedMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-  return {
-    month: `${reportedMonth.getFullYear()}-${String(reportedMonth.getMonth()+1).padStart(2,"0")}`,
-    gst_cr:       174900,    // gross GST, latest reported month (~1.75L cr typical)
-    customs_cr:   21450,     // customs duty
-    excise_cr:    32640,     // excise duty
-    source:       "manual fallback (PIB page unparseable)",
-    note:         "Live PIB press-release scrape returned no GST match. Showing last-known CBIC monthly totals.",
-  };
-}
-// Eagerly build so the function file loads data correctly even on cold start.
-const FALLBACK = buildFallbackTax();
+// Last published figure, not a forecast and not re-dated. Update only from a
+// real GSTN release, and keep the month it belongs to.
+const LAST_PUBLISHED = {
+  month:      "2026-11",
+  gst_cr:     216548,
+  customs_cr: null,
+  excise_cr:  null,
+  published_at: "2026-12-01",
+  source:     "GSTN monthly GST release, November 2026 (gross GST)",
+  source_url: "https://tutorial.gst.gov.in/downloads/news/final_monthly_gst_data_for_nov_2026_for_publishing.pdf",
+  stopped_reason:
+    "PIB no longer publishes a monthly GST release this scraper can read, and GSTN publishes the figure as a PDF. " +
+    "The series is stopped; the month and figures shown are the last real published ones, not a new estimate.",
+};
 
 exports.handler = async () => {
   const override = process.env.REPO_TAX_OVERRIDE ? (() => {
     try { return JSON.parse(process.env.REPO_TAX_OVERRIDE); }
     catch (_) { return null; }
   })() : null;
+
   if (override) {
     return {
       statusCode: 200,
-      headers: CORS_DEFAULT,
+      headers: CORS,
       body: JSON.stringify({
         fetched_at: new Date().toISOString(),
         source:     "manual override (REPO_TAX_OVERRIDE env var)",
@@ -54,64 +62,16 @@ exports.handler = async () => {
     };
   }
 
-  // Best-effort PIB text scrape (PIB is largely server-rendered for the all-releases
-  // listing page, so this is more reliable than the old CBIC dashboard).
-  try {
-    const res  = await get(PIB_INDEX, { timeoutMs: 15000 });
-    const html = await res.text();
-    // Look for a press release whose title mentions GST AND a salary/₹/crore figure
-    const m = html.match(/Gross\s+GST[^\d]{0,200}?(?:Rs\.?|₹)\s*([\d,]+)\s*(?:crore|cr)/i)
-           || html.match(/GST\s+collection[^\d]{0,200}?(?:Rs\.?|₹)\s*([\d,]+)\s*(?:crore|cr)/i);
-    const gst_cr = m ? Number(m[1].replace(/,/g, "")) : null;
-
-    // Extract YYYY-MM from `Month YYYY` header near the figure if possible.
-    let month = FALLBACK.month;
-    const dateM = html.match(/(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})/);
-    if (dateM) {
-      const monthMap = { january:"01", february:"02", march:"03", april:"04", may:"05", june:"06",
-                         july:"07", august:"08", september:"09", october:"10", november:"11", december:"12" };
-      month = `${dateM[2]}-${monthMap[dateM[1].toLowerCase()]}`;
-    }
-
-    if (gst_cr == null) {
-      return {
-        statusCode: 200,
-        headers: CORS_DEFAULT,
-        body: JSON.stringify({
-          fetched_at: new Date().toISOString(),
-          source:     "PIB press releases",
-          status:     "static fallback",
-          error:      "no recent press release matched GST pattern - showing last-known totals",
-          ...FALLBACK,
-          month,
-        }),
-      };
-    }
-
-    return {
-      statusCode: 200,
-      headers: CORS_DEFAULT,
-      body: JSON.stringify({
-        fetched_at: new Date().toISOString(),
-        source:     "PIB press releases",
-        status:     "ok",
-        month,
-        gst_cr,
-        customs_cr: null,
-        excise_cr:  null,
-      }),
-    };
-  } catch (e) {
-    return {
-      statusCode: 200,
-      headers: CORS_FAST,
-      body: JSON.stringify({
-        fetched_at: new Date().toISOString(),
-        source:     "PIB press releases",
-        status:     "static fallback",
-        error:      e.message + " - showing last-known totals",
-        ...FALLBACK,
-      }),
-    };
-  }
+  return {
+    statusCode: 200,
+    headers: CORS,
+    body: JSON.stringify({
+      fetched_at: new Date().toISOString(),
+      status:     "stopped",
+      ...LAST_PUBLISHED,
+      note:
+        "Indirect tax receipts, monthly. The series is stopped: see stopped_reason. " +
+        "The values shown are the last published month, not a new reading.",
+    }),
+  };
 };

@@ -1,8 +1,13 @@
 // Netlify callable: India 10Y G-Sec yield + RBI policy repo rate.
 //
-// Yield: try a handful of Yahoo tickers historically used for the India 10Y
-// benchmark. Yahoo occasionally renames or retires these tickers, so we try
-// several in order and never throw - we always return 200.
+// Yield: Yahoo retired every India 10Y ticker this scraper knew (^IR10,
+// IN10Y=X, IN10.B=X, IND10Y=X all answer 404 "delisted"), so the primary source
+// is now RBI's own statistics page:
+//   https://www.rbi.org.in/Scripts/BS_NSDPDisplay.aspx?param=4
+// It prints "10-Year G-Sec Par Yield (FBIL)" for the last six week-ends, next
+// to the policy repo rate. The Yahoo path is kept first as a cheap try, then
+// RBI. If neither answers, the yield is null with status "stopped" - the old
+// 6.85% fallback had no date and was never real data.
 //
 // Repo rate: a small curated table of recent RBI MPC decisions, LIVE-VERIFIED
 // on every invocation against RBI's own press-release listing (see
@@ -19,7 +24,7 @@
 //     repo_rate_pct, repo_rate_date, repo_history, repo_source, mpc_schedule, status
 //   }
 
-const { get } = require("./_utils/http");
+const { get, extractHtmlTables } = require("./_utils/http");
 
 const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=900" };
 
@@ -32,10 +37,10 @@ const YIELD_TICKERS = [
   "IND10Y=X",     // alt symbol
 ];
 
-// Last-known yield (used only if every Yahoo fetch fails). The number is
-// plausible for the current macro regime; the date is intentionally null so
-// callers don't see a stale "as of" tag.
-const FALLBACK_YIELD = { symbol: "manual fallback", yield_pct: 6.85, date: null };
+// RBI's Current Statistics page: the FBIL 10-year par yield and the policy repo
+// rate for the last six week-ends. Server-rendered, no key needed.
+const RBI_STATS_URL = "https://www.rbi.org.in/Scripts/BS_NSDPDisplay.aspx?param=4";
+const MONTH_ABBR = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
 
 // RBI MPC meets bi-monthly. Update the top entry after every press release.
 const REPO_HISTORY = [
@@ -109,9 +114,67 @@ async function fetchYahooYield() {
   return null;
 }
 
-// When the live Yahoo fetch fails we return the value but mark the date as
-// null so callers can distinguish "live + timestamped" from "fallback + unknown".
-// (Don't pin a stale-looking fallback date - the dashboard should not surface it.)
+// ─── RBI Current Statistics: FBIL 10-year par yield + policy repo ─────
+// The page prints "Item/Week Ended", a row of week-end labels ("Nov. 6" ...
+// "Dec. 4"), then one row per rate. The last label belongs to the page's year;
+// earlier labels step back a year when the month wraps (Dec. 5 2025 before the
+// five 2026 weeks). Nothing is assumed: a missing row returns null.
+async function fetchRbiStats() {
+  try {
+    const res = await get(RBI_STATS_URL, { timeoutMs: 10000 });
+    return parseRbiStats(await res.text());
+  } catch (_) { return null; }
+}
+
+function parseRbiStats(html) {
+  const pageDate = String(html).match(/Date\s*:\s*([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})/i);
+  const pageYear = pageDate ? +pageDate[3] : new Date().getUTCFullYear();
+  for (const rows of extractHtmlTables(html)) {
+    const yieldRow = rows.find((row) => /^10-Year G-Sec Par Yield/i.test(String(row[0] || "")));
+    if (!yieldRow) continue;
+    const dateRow = rows.find(
+      (row) => row.length >= 4 && row.every((cell) => /^[A-Za-z]{3}\.?\s+\d{1,2}$/.test(String(cell).trim()))
+    );
+    if (!dateRow) continue;
+    const labels = dateRow.map((cell) => String(cell).trim());
+    // Walk back from the last label: a month that is greater than the next
+    // label's month belongs to the previous year.
+    const years = new Array(labels.length);
+    let year = pageYear;
+    for (let i = labels.length - 1; i >= 0; i--) {
+      const month = MONTH_ABBR[String(labels[i]).slice(0, 3).toLowerCase()];
+      if (i < labels.length - 1) {
+        const nextMonth = MONTH_ABBR[String(labels[i + 1]).slice(0, 3).toLowerCase()];
+        if (month > nextMonth) year -= 1;
+      }
+      years[i] = year;
+    }
+    const isoAt = (i) => {
+      const m = labels[i] && labels[i].match(/^([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2})$/);
+      const month = m ? MONTH_ABBR[m[1].toLowerCase()] : null;
+      return month ? `${years[i]}-${String(month).padStart(2, "0")}-${m[2].padStart(2, "0")}` : null;
+    };
+    const series = [];
+    labels.forEach((_, i) => {
+      const v = parseFloat(String(yieldRow[i + 1] ?? "").replace(/,/g, ""));
+      const date = isoAt(i);
+      if (date && Number.isFinite(v) && v > 3 && v < 15) series.push({ date, v: +v.toFixed(2) });
+    });
+    if (!series.length) continue;
+
+    let repo = null;
+    const repoRow = rows.find((row) => /^Policy Repo Rate$/i.test(String(row[0] || "").trim()));
+    if (repoRow) {
+      for (let i = labels.length - 1; i >= 0; i--) {
+        const pct = parseFloat(String(repoRow[i + 1] ?? "").replace(/,/g, ""));
+        const date = isoAt(i);
+        if (date && Number.isFinite(pct) && pct > 0 && pct < 15) { repo = { pct: +pct.toFixed(2), date }; break; }
+      }
+    }
+    return { yield: series[series.length - 1], series, repo };
+  }
+  return null;
+}
 
 // ─── Live repo-rate verification against RBI's press releases ──────
 // The listing page names every MPC resolution ("Monetary Policy Statement,
@@ -221,8 +284,9 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() =
 // Exported for tests/gsec-repo.test.js (same pattern as fetch-data.js sharing
 // helpers with data-latest.js) - Netlify ignores module.exports on deploy.
 exports.handler = async () => {
-  const [yahoo, live, [fedSteps, ecbSteps]] = await Promise.all([
+  const [yahoo, stats, live, [fedSteps, ecbSteps]] = await Promise.all([
     fetchYahooYield(),
+    withTimeoutNull(fetchRbiStats(), 11000),
     withTimeoutNull(fetchLiveRepoDecision(), 9000),
     Promise.all([
       withTimeout(fetchFredSteps("DFEDTARU"), 9000),
@@ -237,12 +301,24 @@ exports.handler = async () => {
     history = [{ date: live.date, pct: live.pct, decision: live.decision }, ...history];
     repoSource = `RBI press release prid=${live.prid} (live-checked ${new Date().toISOString().slice(0, 10)})`;
   }
+  // The RBI statistics table is a second, independent check of the same rate -
+  // it is usually a few days ahead of the press-release parse.
+  if(stats?.repo && (!history[0] || stats.repo.date > history[0].date)){
+    const prev = history.find((row) => row.date < stats.repo.date) || history[0] || null;
+    const decision = prev ? (stats.repo.pct > prev.pct ? "hike" : stats.repo.pct < prev.pct ? "cut" : "hold") : "hold";
+    history = [{ date: stats.repo.date, pct: stats.repo.pct, decision }, ...history];
+    repoSource = `RBI Current Statistics, policy repo as of ${stats.repo.date}`;
+  }
   const last = history[0];
 
-  const yield_pct = yahoo?.yield_pct ?? FALLBACK_YIELD.yield_pct;
-  const yield_date = yahoo?.date ?? FALLBACK_YIELD.date;
-  const source_yield = yahoo ? `Yahoo Finance ${yahoo.symbol}` : `${FALLBACK_YIELD.symbol} (live Yahoo tickers unavailable)`;
-  const status = yahoo ? "ok" : "static fallback";
+  const yield_pct = yahoo?.yield_pct ?? stats?.yield?.v ?? null;
+  const yield_date = yahoo?.date ?? stats?.yield?.date ?? null;
+  const source_yield = yahoo
+    ? `Yahoo Finance ${yahoo.symbol}`
+    : stats
+      ? "RBI Current Statistics - 10-Year G-Sec Par Yield (FBIL)"
+      : "unavailable - Yahoo retired the India 10-year tickers and RBI's statistics page could not be read";
+  const status = (yahoo || stats) ? "ok" : "stopped";
 
   return {
     statusCode: 200,
@@ -252,7 +328,7 @@ exports.handler = async () => {
       source_yield,
       gsec_10y_yield_pct:  yield_pct,
       gsec_10y_date:       yield_date,
-      yield_series:        yahoo?.series ?? [],
+      yield_series:        yahoo?.series ?? stats?.series ?? [],
       repo_rate_pct:       last?.pct  ?? null,
       repo_rate_date:      last?.date ?? null,
       repo_history:        history,
@@ -263,6 +339,9 @@ exports.handler = async () => {
         ecb: { name: "ECB main refinancing rate",    steps: ecbSteps },
       },
       status,
+      yield_note: status === "stopped"
+        ? "No 10-year yield is shown: no readable source answered this run. The page does not show a guessed rate."
+        : null,
     }),
   };
 };
@@ -270,6 +349,7 @@ exports.handler = async () => {
 // Exported for tests/gsec-repo.test.js (same pattern as fetch-data.js sharing
 // helpers with data-latest.js): attach to the existing exports object -
 // reassigning module.exports here would orphan exports.handler above.
+exports.parseRbiStats = parseRbiStats;
 exports.mpcRangeEndIso = mpcRangeEndIso;
 exports.parseRepoDecision = parseRepoDecision;
 exports.REPO_HISTORY = REPO_HISTORY;

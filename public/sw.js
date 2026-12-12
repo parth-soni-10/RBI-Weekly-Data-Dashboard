@@ -4,8 +4,8 @@
  *   - App shell (index.html, icons, manifest): network-first with cache
  *     fallback, so a deploy ships immediately when online and the shell still
  *     opens offline.
- *   - Data (rbi-data.json, external-debt.json, fii-dii-history.json):
- *     network-first with a
+ *   - Data (rbi-data.json, macro-snapshot.json, external-debt.json,
+ *     fii-dii-history.json): network-first with a
  *     24-hour-tolerant cache fallback. When the network is unreachable, the
  *     last successfully fetched data still renders - charts, tiles and tables
  *     work offline with the newest numbers this device ever saw.
@@ -14,7 +14,7 @@
  *
  * Bump CACHE_VERSION whenever the shell's asset list changes.
  */
-const CACHE_VERSION = 'rbi-dash-v4';
+const CACHE_VERSION = 'rbi-dash-v5';
 const SHELL = [
   './',
   './index.html',
@@ -29,7 +29,7 @@ const SHELL = [
   './stepper.css',
   './stepper.js',
 ];
-const DATA_URLS = ['rbi-data.json', 'external-debt.json', 'fii-dii-history.json'];
+const DATA_URLS = ['rbi-data.json', 'macro-snapshot.json', 'external-debt.json', 'fii-dii-history.json'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {

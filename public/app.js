@@ -2154,15 +2154,33 @@ async function renderCrudeHighlights() {
 
   const daily  = filterCrudeToTimeline(c.daily);
 
-  // BPD highlights
+  // BPD highlights. A day with no tracked arrivals is not a week of zero
+  // imports: show the newest day that has a real figure, with its own date, and
+  // say that it is the last published one. A true zero (tankers arrived, volume
+  // published as zero) is still shown as 0.
+  const bpdEl = document.getElementById('crude-latest-bpd');
+  const bpdSub = document.getElementById('crude-latest-bpd-sub');
   if (daily.length) {
     const latest = daily[daily.length - 1];
     const avg    = Math.round(daily.reduce((s, x) => s + (x.barrels_per_day || 0), 0) / daily.length);
-    document.getElementById('crude-latest-bpd').textContent     = (latest.barrels_per_day || 0).toLocaleString();
+    const published = [...daily].reverse().find(d =>
+      d.barrels_per_day > 0 || (d.barrels_per_day === 0 && d.tanker_arrivals > 0));
+    if (published) {
+      bpdEl.textContent = published.barrels_per_day.toLocaleString();
+      if (bpdSub) {
+        bpdSub.textContent = published === latest
+          ? `published ${fmtDate(published.date)}`
+          : `last published figure · ${fmtDate(published.date)} · no arrivals in the newest day`;
+      }
+    } else {
+      bpdEl.textContent = '-';
+      if (bpdSub) bpdSub.textContent = 'no published arrivals in this window';
+    }
     document.getElementById('crude-avg-bpd').textContent        = avg.toLocaleString();
     document.getElementById('crude-latest-tankers').textContent = latest.tanker_arrivals || '-';
   } else {
-    document.getElementById('crude-latest-bpd').textContent     = '-';
+    bpdEl.textContent = '-';
+    if (bpdSub) bpdSub.textContent = '-';
     document.getElementById('crude-avg-bpd').textContent        = '-';
     document.getElementById('crude-latest-tankers').textContent = '-';
   }
@@ -3124,8 +3142,12 @@ async function renderMacroCards(){
     setMctxVal('gsec-yield', gsec.gsec_10y_yield_pct != null ? gsec.gsec_10y_yield_pct.toFixed(2) + '%' : null,
                gsec.source_yield || (gsec.gsec_10y_yield_pct ? 'Yahoo Finance' : 'unavailable'));
 
-    setMctxVal('cbic-gst', tax.gst_cr != null ? Math.round(tax.gst_cr).toLocaleString('en-IN') : null,
-               tax.source || (tax.status === 'unavailable' ? 'unavailable' : 'PIB · ₹ cr / mo'));
+    // The tax series is stopped: show the last published month and say so,
+    // rather than letting the figure look like a fresh reading.
+    const taxSub = tax.status === 'stopped'
+      ? `series stopped · last published ${tax.month || '-'} · ${tax.source || 'GSTN'}`
+      : (tax.source || (tax.status === 'unavailable' ? 'unavailable' : 'PIB · ₹ cr / mo'));
+    setMctxVal('cbic-gst', tax.gst_cr != null ? Math.round(tax.gst_cr).toLocaleString('en-IN') : null, taxSub);
 
     setMctxVal('inr-reer', reer.latest != null ? reer.latest.toFixed(1) : null,
                reer.latest_date ? `${reer.source} · ${reer.latest_date}` : (reer.source || 'unavailable'));

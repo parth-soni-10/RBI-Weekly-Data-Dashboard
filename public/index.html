@@ -508,7 +508,7 @@
         <div class="mctx-sub" id="dii-ytd-sub">since 1 Jan · ₹ cr</div>
       </div>
       <div class="mctx">
-        <div class="mctx-label" data-glossary="India 10-Year Government Securities yield, percent per annum. Higher yield = lower bond price. Source: Yahoo Finance.">10Y G-Sec Yield</div>
+        <div class="mctx-label" data-glossary="India 10-Year Government Securities yield, percent per annum. Higher yield = lower bond price. Source: RBI Current Statistics (FBIL 10-year par yield).">10Y G-Sec Yield</div>
         <div id="gsec-yield" class="mctx-val">-</div>
         <div class="mctx-sub" id="gsec-yield-sub">Yahoo · %</div>
       </div>
@@ -518,7 +518,7 @@
         <div class="mctx-sub" id="cbic-gst-sub">PIB · ₹ cr / mo</div>
       </div>
       <div class="mctx">
-        <div class="mctx-label" data-glossary="Real Effective Exchange Rate versus a 36-country trading-partner basket. > 100 = real appreciation. < 100 = real depreciation. Source: RBI DBIE.">INR REER (36)</div>
+        <div class="mctx-label" data-glossary="Real Effective Exchange Rate versus a broad basket of 64 trading partners (BIS). > 100 = real appreciation. < 100 = real depreciation. Source: BIS.">INR REER (broad)</div>
         <div id="inr-reer" class="mctx-val">-</div>
         <div class="mctx-sub" id="inr-reer-sub">RBI DBIE · index</div>
       </div>
@@ -538,14 +538,14 @@
   <!-- Macro trends: G-Sec yield + REER series (from the same fetchers that feed the tiles) -->
   <div class="chart-pair" id="macro-trends">
     <div class="chart-card">
-      <div class="chart-hdr"><div><h3 class="chart-title">India 10Y G-Sec yield</h3><div class="chart-note">Yahoo Finance · daily close, 1 year · % per annum</div></div></div>
+      <div class="chart-hdr"><div><h3 class="chart-title">India 10Y G-Sec yield</h3><div class="chart-note">RBI (FBIL 10-year par yield) · week-end values · % per annum</div></div></div>
       <div class="chart-wrap compact"><canvas id="cGsec" role="img" aria-label="Line chart of the India 10-year government bond yield"></canvas></div>
       <div class="chart-empty" id="gsec-empty" hidden>Waiting for the yield feed - a live Yahoo series (or the last-known fallback) draws here.</div>
     </div>
     <div class="chart-card">
-      <div class="chart-hdr"><div><h3 class="chart-title">Rupee REER (36-currency)</h3><div class="chart-note">RBI DBIE · &gt; 100 = real appreciation vs trading partners</div></div></div>
+      <div class="chart-hdr"><div><h3 class="chart-title">Rupee REER (broad basket)</h3><div class="chart-note">BIS, 64 economies · &gt; 100 = real appreciation vs trading partners</div></div></div>
       <div class="chart-wrap compact"><canvas id="cReer" role="img" aria-label="Line chart of the rupee real effective exchange rate"></canvas></div>
-      <div class="chart-empty" id="reer-empty" hidden>Waiting for the REER series from RBI DBIE - the last-known monthly series draws here.</div>
+      <div class="chart-empty" id="reer-empty" hidden>Waiting for the REER series from BIS - the last-known monthly series draws here.</div>
     </div>
     <div class="chart-card">
       <div class="chart-hdr"><div><h3 class="chart-title">RBI repo rate: MPC path</h3><div class="chart-note">Bi-monthly policy decisions · step = rate effective between meetings · <span class="tag-cut">▼ cut</span> / hold / <span class="tag-hike">▲ hike</span> · <span class="tag-sched">◇ scheduled MPC</span> · faint lines: Fed funds &amp; ECB refi</div></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(cRepo,repo-rate)" title="Download this chart as a PNG image" aria-label="Download the repo rate chart as a PNG image"><i data-lucide="image-down"></i></button></span></div>
@@ -689,6 +689,7 @@
       <div class="crude-hl-item">
         <div class="crude-hl-label">Latest BPD</div>
         <div id="crude-latest-bpd" class="crude-hl-val">-</div>
+        <div id="crude-latest-bpd-sub" class="crude-hl-sub">-</div>
       </div>
       <div class="crude-hl-item">
         <div class="crude-hl-label">10-Week Avg BPD</div>

@@ -21,6 +21,10 @@
  *     commits whatever text comes back.
  *   - Every entry carries `fetched_at`, so the page can say, in plain words,
  *     when each figure was fetched.
+ *   - A source that returns its curated fallback is a failure, not a number:
+ *     `sourceProblems()` names it and `--check` exits 1. A source that honestly
+ *     says its series stopped is recorded as `stopped` with the reason, so the
+ *     page can show the last real value and its date.
  *
  * Usage:
  *   node scripts/snapshot-macro.js                 # write public/macro-snapshot.json
@@ -39,9 +43,9 @@ const SOURCES = [
   { id: "fii",    mod: "fetch-fii",            label: "FPI equity and debt flows (NSDL)" },
   { id: "fiih",   mod: "fetch-fii-history",    label: "FII/DII daily flow history (NSDL + NSE)" },
   { id: "fxintv", mod: "fetch-fx-intervention", label: "RBI forward book (RBI Bulletin)" },
-  { id: "gsec",   mod: "fetch-gsec",           label: "10-year G-Sec yield and repo path (Yahoo)" },
+  { id: "gsec",   mod: "fetch-gsec",           label: "10-year G-Sec yield (RBI/FBIL) and repo path" },
   { id: "tax",    mod: "fetch-tax",            label: "CBIC tax receipts (PIB)" },
-  { id: "reer",   mod: "fetch-reer",           label: "Rupee REER (RBI DBIE)" },
+  { id: "reer",   mod: "fetch-reer",           label: "Rupee REER (BIS broad basket)" },
   { id: "fng",    mod: "fetch-sentiment",      label: "Fear & Greed composite (Yahoo + NSDL)" },
   { id: "debt",   mod: "fetch-external-debt",  label: "World Bank QEDS borrower ranking" },
   { id: "crude",  mod: "fetch-crude",          label: "Crude imports and prices (PPAC + Yahoo)", query: { action: "all" } },
@@ -123,19 +127,25 @@ async function buildMacroSnapshot({ priorText = null, timeoutMs = SOURCE_TIMEOUT
     const now = iso();
     try {
       const payload = await callHandler(source, source.query, timeoutMs);
-      // `status: static fallback` / an `error` beside usable data means the
-      // upstream was down and this is the curated figure. Keep it, label it.
-      const fallback = !!(payload && (payload.error || payload.status === "static fallback"));
+      // A publisher's fallback is not data: it is the same number re-shown. A
+      // source that says "stopped" is different - it carries a real last value
+      // and its own date, and the page says so.
+      const stopped = payload && payload.status === "stopped";
+      const fallback = !stopped && !!(payload && (payload.error || payload.status === "static fallback"));
       sources[source.id] = {
         label: source.label,
-        status: fallback ? "fallback" : "ok",
+        status: stopped ? "stopped" : fallback ? "fallback" : "ok",
         stale: fallback,
         fetched_at: now,
-        stale_reason: fallback ? String(payload.error || "the source answered with its curated fallback") : null,
+        stale_reason: stopped
+          ? String(payload.stopped_reason || payload.note || "this series is stopped")
+          : fallback
+            ? String(payload.error || "the source answered with its curated fallback")
+            : null,
         payload,
       };
-      if (!fallback) fresh++;
-      log(`${fallback ? "⚠" : "✓"} ${source.id} (${source.label})${fallback ? " - curated fallback" : ""}`);
+      if (!fallback && !stopped) fresh++;
+      log(`${stopped ? "⏹" : fallback ? "⚠" : "✓"} ${source.id} (${source.label})${stopped ? " - stopped" : fallback ? " - curated fallback" : ""}`);
     } catch (error) {
       const kept = priorSources[source.id] || null;
       const reason = String((error && error.message) || error);
@@ -181,13 +191,47 @@ async function buildMacroSnapshot({ priorText = null, timeoutMs = SOURCE_TIMEOUT
   };
 
   const stale = Object.keys(sources).filter(k => sources[k] && sources[k].stale);
+  const stopped = Object.keys(sources).filter(k => sources[k] && sources[k].status === "stopped");
   return {
     text: JSON.stringify(doc, null, 2) + "\n",
     fresh,
     failed,
     stale,
-    detail: `${fresh}/${wanted.length} source${wanted.length === 1 ? "" : "s"} refreshed${stale.length ? ` · stale: ${stale.join(", ")}` : ""}`,
+    stopped,
+    detail: `${fresh}/${wanted.length} source${wanted.length === 1 ? "" : "s"} refreshed` +
+      (stale.length ? ` · stale: ${stale.join(", ")}` : "") +
+      (stopped.length ? ` · stopped: ${stopped.join(", ")}` : ""),
   };
+}
+
+/**
+ * The five sources that used to re-show a publisher fallback (NSDL, RBI DBIE,
+ * Yahoo, PIB and the forward series). These are guarded: a fallback or an empty
+ * body fails `npm run snapshot:check`. The other sources keep their documented
+ * fail-open behaviour and are labelled on the page.
+ */
+const GUARDED = ["fii", "fxintv", "gsec", "tax", "reer"];
+
+/**
+ * Guarded sources that answered with a fallback or an empty body. Empty means
+ * the scraper went quiet, and the page would show the same old number as if it
+ * were new. `npm run snapshot:check` fails on it.
+ */
+function sourceProblems(doc) {
+  const problems = [];
+  const sources = (doc && doc.sources) || {};
+  for (const source of SOURCES.filter((s) => GUARDED.includes(s.id))) {
+    const entry = sources[source.id];
+    if (!entry) { problems.push(`${source.id}: missing from the snapshot`); continue; }
+    if (!entry.payload) { problems.push(`${source.id}: empty payload`); continue; }
+    if (entry.status === "fallback") {
+      problems.push(`${source.id}: returned a fallback, not published data`);
+    }
+    if (entry.status === "stopped" && !entry.stale_reason) {
+      problems.push(`${source.id}: stopped without a reason`);
+    }
+  }
+  return problems;
 }
 
 async function main() {
@@ -206,6 +250,13 @@ async function main() {
   console.log(`\n${built.detail}`);
   if (built.failed.length) console.log(`Failed this run:\n  ${built.failed.join("\n  ")}`);
   if (check) {
+    const doc = JSON.parse(built.text);
+    const problems = sourceProblems(doc);
+    if (problems.length) {
+      for (const problem of problems) console.error(`\u2717 ${problem}`);
+      console.error(`macro snapshot check failed (${problems.length} problem(s))`);
+      process.exitCode = 1;
+    }
     console.log("--check: nothing was written.");
     return;
   }
@@ -214,7 +265,7 @@ async function main() {
   console.log(`Wrote ${OUT}`);
 }
 
-module.exports = { buildMacroSnapshot, SOURCES, EM_RANGES };
+module.exports = { buildMacroSnapshot, sourceProblems, SOURCES, GUARDED, EM_RANGES };
 
 if (require.main === module) {
   main().catch(e => {

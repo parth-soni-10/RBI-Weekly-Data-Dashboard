@@ -49,7 +49,25 @@
 //     history: [ { date: "YYYY-MM", net_fwd, approx?, source } ]
 //   }
 
+const { fetchLatestOfficial } = require("../../scripts/update-fwd-monthly.js");
+
 const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=86400" };
+
+// A month-end figure older than this means RBI has stopped publishing it (or the
+// updater has been broken for months). The handler says "stopped" rather than
+// presenting the old month as current.
+const STOP_AFTER_DAYS = 120;
+const LIVE_TIMEOUT_MS = 12000;
+
+const nullAfter = (promise, ms) =>
+  Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve(null), ms))]);
+
+/** Whole days since the last day of an ISO month ("2026-09"). */
+function daysSinceMonthEnd(month) {
+  const [year, mon] = String(month || "").split("-").map(Number);
+  if (!year || !mon) return Infinity;
+  return Math.floor((Date.now() - Date.UTC(year, mon, 0)) / 86400000);
+}
 
 // Values as-of period end, USD bn (signed per convention above).
 // approx=true marks values implied from published deltas rather than quoted directly.
@@ -124,24 +142,45 @@ const FWD_SERIES = [
 ];
 
 exports.handler = async () => {
-  const latest = FWD_SERIES[FWD_SERIES.length - 1];
+  // The committed series is official RBI data, updated by the weekly refresh.
+  // The live check adds a newer month when RBI has published one since that
+  // run; a failed check never replaces a figure.
+  const history = FWD_SERIES.map(p => ({
+    date: p.date,
+    net_fwd: p.net_fwd,
+    ...(p.approx ? { approx: true } : {}),
+    source: p.source,
+  }));
+  let live = null;
+  try { live = await nullAfter(fetchLatestOfficial(), LIVE_TIMEOUT_MS); } catch (_) { live = null; }
+  if (live && !live.error && live.date && Number.isFinite(live.netFwd)) {
+    const at = history.findIndex((row) => row.date === live.date);
+    const row = { date: live.date, net_fwd: live.netFwd, source: live.source };
+    if (at >= 0) history[at] = row;
+    else if (live.date > history[history.length - 1].date) history.push(row);
+  }
+
+  const latest = history[history.length - 1];
+  const ageDays = daysSinceMonthEnd(latest.date);
+  const status = ageDays <= STOP_AFTER_DAYS ? "ok" : "stopped";
 
   return {
     statusCode: 200,
     headers: CORS,
     body: JSON.stringify({
       fetched_at: new Date().toISOString(),
-      source: "RBI Bulletin Table 4A (monthly, auto-updated) - cross-checked to Half-Yearly FX Reserves Reports",
-      status: "static fallback", // honest: curated figures, not a live scrape
+      source: "RBI Bulletin Table 4A (monthly) - cross-checked to Half-Yearly FX Reserves Reports",
+      status,
       month: latest.date,
+      as_of: latest.date,
       net_fwd: latest.net_fwd,
-      history: FWD_SERIES.map(p => ({
-        date: p.date,
-        net_fwd: p.net_fwd,
-        ...(p.approx ? { approx: true } : {}),
-        source: p.source,
-      })),
-      note: "RBI's net forward position, month-end, USD bn (signed): net assets while long, net liabilities while short. Month-end figures come from the RBI Bulletin's Current Statistics table 4A (Maturity Breakdown of Outstanding Forwards), read live by this endpoint, and are folded into the committed series by scripts/update-fwd-monthly.js (a local refresh on Cloudflare, where there is no deploy-time build); Mar/Sep points are cross-checked to RBI's Half-Yearly FX Reserves Reports (scripts/update-fwd-series.js). RBI publishes no currency split, so there is no separate euro forward figure.",
+      history,
+      live_checked_at: new Date().toISOString(),
+      updated_live: !!(live && !live.error),
+      stopped_reason: status === "stopped"
+        ? `The newest published month is ${latest.date}, ${ageDays} days old. The series is stopped; this is the last real figure, not a new one.`
+        : null,
+      note: "RBI's net forward position, month-end, USD bn (signed): net assets while long, net liabilities while short. Month-end figures come from the RBI Bulletin's Current Statistics table 4A (Maturity Breakdown of Outstanding Forwards); scripts/update-fwd-monthly.js folds new months into the committed series, and this endpoint also live-checks the newest table. Mar/Sep points are cross-checked to RBI's Half-Yearly FX Reserves Reports. RBI publishes no currency split, so there is no separate euro forward figure.",
     }),
   };
 };

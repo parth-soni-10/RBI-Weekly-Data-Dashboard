@@ -1,0 +1,203 @@
+// tests/macro-sources.test.mjs - the five macro scrapers that used to answer
+// with a publisher fallback page.
+//
+// The failure was quiet: NSDL's Latest.aspx was read from the wrong row, Yahoo
+// retired every India 10-year ticker, RBI DBIE and PIB no longer serve a table a
+// scraper can read, so five tiles re-showed hard-coded numbers with a date that
+// moved forward every month. These tests pin the fixes and the guard:
+//
+//   - a real NSDL table parses to the day's Equity and Debt nets;
+//   - a real BIS REER CSV parses to India's latest month;
+//   - RBI's Current Statistics page parses to the FBIL 10-year yield and repo;
+//   - an empty body yields nulls and a stopped/unavailable status, never a
+//     fabricated number;
+//   - the committed macro snapshot has no fallback payload and no stopped
+//     source without a stated reason;
+//   - the service worker caches macro-snapshot.json so the tiles work offline.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const require = createRequire(import.meta.url);
+
+// Stub the shared HTTP helper before the scrapers load: each one destructures
+// `get` at require time, so a mutable map is what per-test pages go through.
+const httpPath = require.resolve("../netlify/functions/_utils/http.js");
+const realHttp = { ...require("../netlify/functions/_utils/http.js") };
+let servedPages = {};
+let servedStatus = {};
+const httpStub = {
+  ...realHttp,
+  get: async (url) => {
+    for (const key of Object.keys(servedPages)) {
+      if (url.includes(key)) {
+        if (servedStatus[key]) {
+          const body = servedPages[key];
+          return { ok: false, status: servedStatus[key], text: async () => body };
+        }
+        return { text: async () => servedPages[key] };
+      }
+    }
+    throw new Error("stub: no page for " + url);
+  },
+};
+require.cache[httpPath] = { id: httpPath, filename: httpPath, loaded: true, exports: httpStub };
+
+// `get` throws on a non-ok response in the real helper, so a mapped 500 must
+// throw here too rather than silently serving the body.
+const originalGet = httpStub.get;
+httpStub.get = async (url) => {
+  const res = await originalGet(url);
+  if (res.ok === false) throw new Error(`HTTP ${res.status} on ${url}`);
+  return res;
+};
+
+const fii = require("../netlify/functions/fetch-fii.js");
+const reer = require("../netlify/functions/fetch-reer.js");
+const gsec = require("../netlify/functions/fetch-gsec.js");
+const tax = require("../netlify/functions/fetch-tax.js");
+const snapshot = require("../scripts/snapshot-macro.js");
+
+const NSDL = `
+<table>
+<tr><td>Stock exchanges compile the provisional FII/FPI trade data.</td></tr>
+<tr><td>Daily Trends in FPI Investments on 11-Dec-2026</td></tr>
+<tr><td>Reporting Date</td><td>Debt/Debt-VRR/Equity/Hybrid</td><td>Investment Route</td>
+<td>Gross Purchases(Rs. Crore)</td><td>Gross Sales (Rs. Crore)</td><td>Net Investment (Rs. Crore)</td>
+<td>Net Investment US($) million</td><td>Conversion (1 USD TO INR)*</td></tr>
+<tr><td>11-Dec-2026</td><td>Equity</td><td>Stock Exchange</td><td>21182.31</td><td>15291.61</td><td>5890.70</td><td>635.36</td><td>Rs.92.7148</td></tr>
+<tr><td>Primary market &amp; others</td><td>1101.23</td><td>4.93</td><td>1096.30</td><td>118.24</td></tr>
+<tr><td>Sub-total</td><td>22283.54</td><td>15296.54</td><td>6987.00</td><td>753.60</td></tr>
+<tr><td>Debt-General Limit</td><td>Stock Exchange</td><td>264.77</td><td>20.29</td><td>244.48</td><td>26.37</td></tr>
+<tr><td>Sub-total</td><td>292.87</td><td>20.29</td><td>272.58</td><td>29.40</td></tr>
+<tr><td>Debt-VRR</td><td>Stock Exchange</td><td>0.00</td><td>2.97</td><td>(2.97)</td><td>(0.32)</td></tr>
+<tr><td>Sub-total</td><td>0.00</td><td>2.97</td><td>(2.97)</td><td>(0.32)</td></tr>
+<tr><td>Debt-FAR</td><td>Stock Exchange</td><td>529.34</td><td>436.84</td><td>92.50</td><td>9.98</td></tr>
+<tr><td>Sub-total</td><td>534.34</td><td>439.74</td><td>94.60</td><td>10.21</td></tr>
+</table>`;
+
+const BIS_CSV = `FREQ,EER_TYPE,EER_BASKET,REF_AREA,UNIT_MEASURE,TIME_FORMAT,COLLECTION,TITLE_TS,TIME_PERIOD,OBS_VALUE,OBS_STATUS,OBS_CONF,OBS_PRE_BREAK
+M,R,B,IN,882,,A,India - Real - Broad (64 economies),2026-08,92.01,A,F,
+M,R,B,IN,882,,A,India - Real - Broad (64 economies),2026-09,90.48,A,F,
+M,R,B,IN,882,,A,India - Real - Broad (64 economies),2026-10,91.28,A,F,`;
+
+const RBI_STATS = `
+<table>
+<tr><td>( 11 kb )</td></tr>
+<tr><td>Date : Dec 11, 2026</td></tr>
+<tr><td>Item/Week Ended</td><td>2025</td><td>2026</td></tr>
+<tr><td>Dec. 5</td><td>Nov. 6</td><td>Nov. 13</td><td>Nov. 20</td><td>Nov. 27</td><td>Dec. 4</td></tr>
+<tr><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+<tr><td>Policy Repo Rate</td><td>5.25</td><td>5.50</td><td>5.50</td><td>5.50</td><td>5.50</td><td>6.00</td></tr>
+<tr><td>10-Year G-Sec Par Yield (FBIL)</td><td>6.55</td><td>7.21</td><td>7.34</td><td>7.28</td><td>7.32</td><td>7.34</td></tr>
+</table>`;
+
+function serve(pages) { servedPages = pages; servedStatus = {}; }
+
+test("NSDL FPI page parses the day's Equity and Debt sub-totals", async () => {
+  serve({ "https://www.fpi.nsdl.co.in/web/Reports/Latest.aspx": NSDL });
+  const body = JSON.parse((await fii.handler()).body);
+  assert.equal(body.status, "ok");
+  assert.equal(body.as_of_date, "2026-12-11");
+  assert.equal(body.equity_net_cr, 6987);
+  assert.equal(body.debt_net_cr, 364.21, "272.58 - 2.97 + 94.60");
+  assert.equal(body.error, undefined);
+});
+
+test("an unreadable NSDL page yields nulls, not the old December 2025 fallback", async () => {
+  serve({ "https://www.fpi.nsdl.co.in/web/Reports/Latest.aspx": "<html><body>maintenance</body></html>" });
+  const body = JSON.parse((await fii.handler()).body);
+  assert.equal(body.status, "unavailable");
+  assert.equal(body.equity_net_cr, null);
+  assert.equal(body.debt_net_cr, null);
+  assert.equal(body.as_of_date, null);
+});
+
+test("BIS REER for India parses to the newest month", async () => {
+  serve({ "https://stats.bis.org/api/v1/data/WS_EER/M.R.B.IN": BIS_CSV });
+  const body = JSON.parse((await reer.handler()).body);
+  assert.equal(body.status, "ok");
+  assert.equal(body.latest, 91.28);
+  assert.equal(body.latest_date, "2026-10");
+  assert.equal(body.reer_36.length, 3);
+  assert.match(body.source, /BIS/);
+});
+
+test("an empty BIS body yields no REER series, never a made-up one", async () => {
+  serve({ "https://stats.bis.org/api/v1/data/WS_EER/M.R.B.IN": "" });
+  const body = JSON.parse((await reer.handler()).body);
+  assert.equal(body.status, "unavailable");
+  assert.equal(body.latest, null);
+  assert.deepEqual(body.reer_36, []);
+});
+
+test("RBI Current Statistics gives the FBIL 10-year yield and the repo rate", async () => {
+  serve({ "https://www.rbi.org.in/Scripts/BS_NSDPDisplay.aspx?param=4": RBI_STATS });
+  const body = JSON.parse((await gsec.handler()).body);
+  assert.equal(body.status, "ok");
+  assert.equal(body.gsec_10y_yield_pct, 7.34);
+  assert.equal(body.gsec_10y_date, "2026-12-04");
+  assert.equal(body.yield_series.length, 6);
+  assert.equal(body.yield_series[0].date, "2025-12-05", "the year-ago week keeps its own year");
+  assert.equal(body.repo_rate_pct, 6);
+  assert.equal(body.repo_rate_date, "2026-12-04");
+  assert.equal(body.repo_history[0].decision, "hike");
+  assert.match(body.source_yield, /RBI/);
+});
+
+test("no readable yield source returns null with a stopped status, not 6.85", async () => {
+  serve({});
+  const body = JSON.parse((await gsec.handler()).body);
+  assert.equal(body.status, "stopped");
+  assert.equal(body.gsec_10y_yield_pct, null);
+  assert.equal(body.gsec_10y_date, null);
+  assert.match(body.yield_note, /guessed/);
+});
+
+test("the tax series is stopped with its last real month and value", async () => {
+  const body = JSON.parse((await tax.handler()).body);
+  assert.equal(body.status, "stopped");
+  assert.equal(body.month, "2026-11");
+  assert.equal(body.gst_cr, 216548);
+  assert.equal(body.customs_cr, null);
+  assert.equal(body.excise_cr, null);
+  assert.match(body.stopped_reason, /PDF/);
+  assert.match(body.source_url, /gst\.gov\.in/);
+});
+
+test("the committed macro snapshot has no fallback and no unexplained stop", () => {
+  const doc = JSON.parse(readFileSync(path.join(ROOT, "public", "macro-snapshot.json"), "utf8"));
+  assert.deepEqual(snapshot.sourceProblems(doc), []);
+  for (const id of ["fii", "fxintv", "gsec", "tax", "reer"]) {
+    const entry = doc.sources[id];
+    assert.ok(entry, `${id} is in the snapshot`);
+    assert.notEqual(entry.status, "fallback", `${id} is not a fallback`);
+  }
+});
+
+test("sourceProblems names a fallback and an empty payload", () => {
+  const problems = snapshot.sourceProblems({
+    sources: {
+      fii: { status: "fallback", payload: { equity_net_cr: 1 } },
+      fxintv: { status: "ok", payload: null },
+      gsec: { status: "stopped", payload: {}, stale_reason: "" },
+      tax: { status: "stopped", payload: { month: "2026-11" }, stale_reason: "series stopped" },
+      reer: { status: "ok", payload: { latest: 91.28 } },
+    },
+  });
+  assert.ok(problems.some((p) => /fii: returned a fallback/.test(p)), problems.join("; "));
+  assert.ok(problems.some((p) => /fxintv: empty payload/.test(p)), problems.join("; "));
+  assert.ok(problems.some((p) => /gsec: stopped without a reason/.test(p)), problems.join("; "));
+  assert.ok(!problems.some((p) => /^tax|^reer/.test(p)), problems.join("; "));
+});
+
+test("the service worker caches the macro snapshot", () => {
+  const sw = readFileSync(path.join(ROOT, "public", "sw.js"), "utf8");
+  const list = sw.match(/const DATA_URLS = \[([^\]]+)\]/)[1];
+  assert.match(list, /'macro-snapshot\.json'/, "macro-snapshot.json is in DATA_URLS");
+  assert.match(sw, /const CACHE_VERSION = 'rbi-dash-v5'/, "the cache version was bumped");
+});
