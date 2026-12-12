@@ -922,24 +922,69 @@ const al = (hex, a) => {
   const n = parseInt(hex.slice(1, 7), 16);
   return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
 };
-const CH = {
-  up:    cssVar('--pos-c', '#2fb67c'),
-  dn:    cssVar('--neg-c', '#f97070'),
-  gold:  '#eab308',
-  blue:  '#3b82f6',
-  violet:'#8b5cf6',
-  teal:  '#2dd4bf',
-  tick:  cssVar('--chart-tick', '#8b9bb4'),
-  grid:  cssVar('--chart-grid', 'rgba(148,163,184,0.09)'),
-  legend:cssVar('--chart-legend', '#aab8cc'),
-  surf:  cssVar('--surface',     '#0d1526'),  // card surface - hollow-marker fill
-  tbg:   cssVar('--tt-bg', 'rgba(10,17,34,0.97)'),
-  tt:    cssVar('--tt-t', '#eef3fb'),
-  tb:    cssVar('--tt-b', '#c9d6ea'),
-  tbord: cssVar('--tt-border', 'rgba(148,163,184,0.35)'),
-};
-const G = CH.up, R = CH.dn, BLUE = CH.blue, AMB = '#f59e0b';
-const gridC = CH.grid, tickC = CH.tick;
+/* Which token each chrome colour comes from. The list, not a one-off read, so
+   the theme button can re-read the same set when it switches the theme. */
+const CH_VARS = [
+  ['up',    '--pos-c',        '#2fb67c'],
+  ['dn',    '--neg-c',        '#f97070'],
+  ['tick',  '--chart-tick',   '#8b9bb4'],
+  ['grid',  '--chart-grid',   'rgba(148,163,184,0.09)'],
+  ['legend','--chart-legend', '#aab8cc'],
+  ['surf',  '--surface',      '#0d1526'],  // card surface - hollow-marker fill
+  ['tbg',   '--tt-bg',        'rgba(10,17,34,0.97)'],
+  ['tt',    '--tt-t',         '#eef3fb'],
+  ['tb',    '--tt-b',         '#c9d6ea'],
+  ['tbord', '--tt-border',    'rgba(148,163,184,0.35)'],
+];
+const CH = { gold:'#eab308', blue:'#3b82f6', violet:'#8b5cf6', teal:'#2dd4bf' };
+let gridC, tickC, G, R;
+const BLUE = CH.blue, AMB = '#f59e0b';
+function readChartTheme(){
+  for (const [key, name, fallback] of CH_VARS) CH[key] = cssVar(name, fallback);
+  gridC = CH.grid; tickC = CH.tick; G = CH.up; R = CH.dn;
+}
+readChartTheme();
+
+/* Repaint the charts that are on screen in the new theme. Each chart stores the
+   colours it was built with, so they are matched against the old theme: a hue
+   that is not theme-bound (amber, gold, blue) is left exactly as it is. */
+function repaintCharts(old){
+  const swap = (v) => {
+    if (typeof v === 'string') {
+      for (const key in old) if (old[key] && old[key] === v) return CH[key] || v;
+      return v;
+    }
+    return Array.isArray(v) ? v.map(swap) : v;
+  };
+  for (const id in charts) {
+    const chart = charts[id];
+    if (!chart || !chart.options) continue;
+    const scales = chart.options.scales || {};
+    for (const key of Object.keys(scales)) {
+      const sc = scales[key];
+      if (!sc) continue;
+      if (sc.ticks) sc.ticks.color = CH.tick;
+      if (sc.grid) sc.grid.color = CH.grid;
+    }
+    const plugins = chart.options.plugins;
+    if (plugins && !Array.isArray(plugins)) {
+      if (plugins.legend && plugins.legend.labels) plugins.legend.labels.color = CH.legend;
+      if (plugins.tooltip) {
+        plugins.tooltip.backgroundColor = swap(plugins.tooltip.backgroundColor);
+        plugins.tooltip.titleColor = swap(plugins.tooltip.titleColor);
+        plugins.tooltip.bodyColor = swap(plugins.tooltip.bodyColor);
+        plugins.tooltip.borderColor = swap(plugins.tooltip.borderColor);
+      }
+    }
+    const datasets = (chart.data && chart.data.datasets) || [];
+    for (const ds of datasets) {
+      for (const key of ['backgroundColor','borderColor','pointBackgroundColor','pointBorderColor','hoverBackgroundColor','hoverBorderColor','pointHoverBackgroundColor','pointHoverBorderColor']) {
+        if (ds[key] !== undefined) ds[key] = swap(ds[key]);
+      }
+    }
+    chart.update('none');
+  }
+}
 
 const labels = () => records.map(r => r.date.slice(5));
 const barColors = arr => arr.map(v => v === null ? 'transparent' : v >= 0 ? G : R);
@@ -4318,7 +4363,6 @@ onReady(() => {
   mountTableStepper();
   loadMacroData();
   loadFngHistory();
-  renderPmCares();
   startFetch();
 });
 
@@ -4355,6 +4399,12 @@ const PMCARES = [
 // Resolve the PM CARES rows: the inline curated array is the source of truth;
 // the blob mirror (pmcaresData) only fills in if the deploy ships without it.
 let pmCsvMode = false;
+// The page-load block above runs before PMCARES and pmCsvMode have values, and
+// pmRows() reads both. Calling renderPmCares() from there threw "Cannot access
+// 'PMCARES' before initialization", which stopped the rest of this file: the
+// theme button, the data-click handlers and startFetch() all went unwired with
+// it. The tile fills from here instead, once the rows exist.
+onReady(() => renderPmCares());
 function pmRows(){
   const rows = (PMCARES && PMCARES.length) ? PMCARES : (pmcaresData || []);
   if(!pmCsvMode) return rows;
@@ -4460,9 +4510,12 @@ function dlPmCaresCSV(){
   URL.revokeObjectURL(a.href);
 }
 
-/* Theme toggle: flips the CSS token set, persists the choice, then refreshes
-   icons. Chart chrome was read from CSS variables at parse time, so a full
-   reload on toggle keeps charts in sync with the new theme. */
+/* Theme toggle: flips the CSS token set, saves the choice and repaints the
+   charts in place. Chart chrome is read from the theme's CSS variables when a
+   chart is built, so readChartTheme() re-reads them and repaintCharts() gives
+   every chart that is already on screen the new colours. No page reload: the
+   button changes the page under the reader's finger. theme-init.js reads the
+   saved value before the first paint, so both choices survive a reload. */
 (function () {
   var root = document.documentElement;
   var btn = document.getElementById('theme-toggle');
@@ -4475,10 +4528,13 @@ function dlPmCaresCSV(){
     if (window.lucide) lucide.createIcons({ nameAttr: 'data-lucide' });
   }
   if (btn) btn.addEventListener('click', function () {
+    var was = {};
+    for (var key in CH) was[key] = CH[key];
     root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
     try { localStorage.setItem('rbi-theme', root.dataset.theme); } catch (e) {}
+    readChartTheme();
+    repaintCharts(was);
     syncIcon();
-    location.reload();
   });
   syncIcon();
 })();
