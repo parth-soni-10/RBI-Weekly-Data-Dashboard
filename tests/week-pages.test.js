@@ -141,7 +141,9 @@ test("the sitemap dates the home page from the snapshot and lists every week", (
     "the home lastmod is the Dublin day of data_updated_at, not the timestamp"
   );
   const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
-  assert.equal(locations.length, 4 + records.length);
+  // home + /this-week + the three written pages + one page per week
+  assert.equal(locations.length, 5 + records.length);
+  assert.ok(locations.includes("https://rbiweeklydashboard.pages.dev/this-week"));
   assert.ok(locations.includes(`https://rbiweeklydashboard.pages.dev/forex-reserves/${latest.date}`));
   assert.match(sitemap, new RegExp(`<lastmod>${publicationOf(latest.date)}</lastmod>`), "the week page is dated when RBI published it");
   // The three written pages carry the date their own text changed, not the data

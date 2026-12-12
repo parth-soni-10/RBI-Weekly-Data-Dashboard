@@ -1,0 +1,127 @@
+/* embed/this-week.css - the iframe block's only asset (about 2 KB).
+ *
+ * The embed ships no script and borrows nothing from styles.css: a host page
+ * loads this one file inside the frame, so the block must be readable on its
+ * own and look the same in light and dark. Colours are literal here on
+ * purpose - a variable inherited from the parent page cannot be relied on
+ * across an iframe.
+ */
+
+:root {
+  color-scheme: dark light;
+  --wed-bg: #0d1526;
+  --wed-ink: #eef3fb;
+  --wed-dim: #9fb0c9;
+  --wed-line: rgba(148, 163, 184, 0.28);
+  --wed-up: #2fb67c;
+  --wed-down: #f97070;
+  --wed-link: #6ea8ff;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --wed-bg: #ffffff;
+    --wed-ink: #0e1a2b;
+    --wed-dim: #56657c;
+    --wed-line: rgba(15, 30, 51, 0.14);
+    --wed-up: #14804f;
+    --wed-down: #bf2d2d;
+    --wed-link: #1450b4;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--wed-bg);
+  color: var(--wed-ink);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+.wed {
+  padding: 0.85rem 0.95rem 0.7rem;
+  border-top: 3px solid var(--wed-up);
+  min-height: 100%;
+}
+
+.wed-week {
+  margin: 0 0 0.45rem;
+  font-size: 11.5px;
+  letter-spacing: 0.01em;
+  color: var(--wed-dim);
+}
+
+.wed-week strong { color: var(--wed-ink); font-weight: 600; }
+
+.wed-total {
+  margin: 0;
+  font-size: 13px;
+  color: var(--wed-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.wed-total strong {
+  font-size: 30px;
+  line-height: 1.1;
+  color: var(--wed-ink);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.wed-change {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 650;
+  vertical-align: 0.35em;
+}
+
+.wed-change.up { color: var(--wed-up); background: color-mix(in srgb, var(--wed-up) 14%, transparent); }
+.wed-change.down { color: var(--wed-down); background: color-mix(in srgb, var(--wed-down) 14%, transparent); }
+.wed-change.flat { color: var(--wed-dim); background: var(--wed-line); }
+
+.wed-caption {
+  margin: 0.15rem 0 0.6rem;
+  font-size: 12px;
+  color: var(--wed-dim);
+}
+
+.wed-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 0.4rem;
+  border-top: 1px solid var(--wed-line);
+  padding-top: 0.55rem;
+}
+
+.wed-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+.wed-label {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--wed-dim);
+}
+
+.wed-value {
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wed-foot {
+  margin: 0.65rem 0 0;
+  font-size: 11.5px;
+}
+
+.wed-foot a { color: var(--wed-link); text-decoration: none; }
+.wed-foot a:hover { text-decoration: underline; }
+.wed-foot a:focus-visible { outline: 2px solid var(--wed-link); outline-offset: 2px; }
