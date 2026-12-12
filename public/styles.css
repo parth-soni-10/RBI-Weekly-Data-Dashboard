@@ -6,14 +6,16 @@
    ══════════════════════════════════════════════════════════════════════ */
 /* Self-hosted type. Inter is one variable file covering 400-800; DM Mono is
    two static weights (400, 500) because those are the only two the page ever
-   asked Google for. Both are split latin / latin-ext and keep the unicode-range
-   values Google served.
+   asked Google for. Both keep the latin unicode-range values Google served.
 
-   The split is not cosmetic on this site: U+20B9, the rupee sign, falls inside
-   the latin-ext range, so every ₹ figure pulls the second file. Declaring only
-   the latin subset would leave the rupee to a system font - on most machines a
-   different face at a different advance width, in the middle of a column of
-   numbers, which is exactly where it would be noticed.
+   The latin-ext files are gone except for one glyph. Measured, not assumed:
+   the only character the page uses that falls inside the latin-ext range is
+   U+20B9, the rupee sign, so `fonts/inter-latin-ext.woff2` is now a 1.2 KB
+   subset of that single glyph (it was 85 KB of 733). The two DM Mono latin-ext
+   files were 19 KB and did not contain the rupee at all - the mono stack fell
+   through to a system face for it either way - so they are deleted. The rupee
+   still draws in Inter, at Inter's advance width, in the middle of a column of
+   numbers, which is where a fallback would be noticed.
 
    Self-hosted rather than a fonts.googleapis.com <link> for three reasons: it
    takes a third-party origin off the critical path, it stops every visitor's IP
@@ -25,12 +27,8 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: 'DM Mono'; src: url('fonts/dmmono-400-latin.woff2') format('woff2'); font-weight: 400; font-display: swap; font-style: normal;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: 'DM Mono'; src: url('fonts/dmmono-400-latin-ext.woff2') format('woff2'); font-weight: 400; font-display: swap; font-style: normal;
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: 'DM Mono'; src: url('fonts/dmmono-500-latin.woff2') format('woff2'); font-weight: 500; font-display: swap; font-style: normal;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: 'DM Mono'; src: url('fonts/dmmono-500-latin-ext.woff2') format('woff2'); font-weight: 500; font-display: swap; font-style: normal;
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 
 /* Metric-matched stand-in for Inter, used until the woff2 arrives.
 

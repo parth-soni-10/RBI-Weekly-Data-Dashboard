@@ -3,10 +3,10 @@
     "path": "/*",
     "resourceSizes": [
       { "resourceType": "total", "budget": 600 },
-      { "resourceType": "script", "budget": 240 },
+      { "resourceType": "script", "budget": 160 },
       { "resourceType": "stylesheet", "budget": 50 },
       { "resourceType": "image", "budget": 200 },
-      { "resourceType": "font", "budget": 200 },
+      { "resourceType": "font", "budget": 100 },
       { "resourceType": "third-party", "budget": 50 }
     ],
     "resourceCounts": [

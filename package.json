@@ -14,6 +14,7 @@
     "refresh:check": "node scripts/refresh-static.js --check",
     "snapshot:check": "node scripts/snapshot-macro.js --check",
     "pages": "node scripts/make-week-pages.js",
+    "icons": "node scripts/make-icons.js",
     "peers": "node scripts/fetch-reserves-peers.js",
     "fetch:data": "node scripts/fetch-all.js && node scripts/make-rss.js",
     "fetch:debt": "node scripts/fetch-debt-rankings.js",
