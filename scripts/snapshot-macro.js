@@ -234,6 +234,43 @@ function sourceProblems(doc) {
   return problems;
 }
 
+/**
+ * GST receipts are monthly, and GSTN posts the newest month about a month after
+ * it ends - the workbook a little later than the PDF release. Past 45 days the
+ * tile is showing an old month as "latest", which is the quiet rot item 114 was
+ * about: nobody sees a stopped series. This is a warning, never a failure - the
+ * figure is still the newest published one, the publisher is just late.
+ */
+const TAX_MAX_AGE_DAYS = 45;
+
+/** The day a month's figure is published: the first of the next month. */
+function taxPublishedAt(month) {
+  const [y, m] = String(month || "").split("-").map(Number);
+  if (!y || !m) return null;
+  const d = new Date(Date.UTC(m === 12 ? y + 1 : y, m === 12 ? 0 : m, 1));
+  return d.toISOString().slice(0, 10);
+}
+
+/** Whole days since the newest GST point was published, or NaN without a date. */
+function taxAgeDays(payload, now = new Date()) {
+  const anchor = payload && (payload.published_at || taxPublishedAt(payload.month));
+  if (!anchor) return NaN;
+  const then = new Date(`${anchor}T00:00:00Z`).getTime();
+  if (!Number.isFinite(then)) return NaN;
+  return Math.floor((now.getTime() - then) / 86400000);
+}
+
+/** A one-line warning when the newest GST point is past TAX_MAX_AGE_DAYS. */
+function taxAgeWarning(sources, now = new Date()) {
+  const payload = (sources && sources.tax && sources.tax.payload) || null;
+  if (!payload || payload.gst_cr == null || !payload.month) return null;
+  const days = taxAgeDays(payload, now);
+  if (!Number.isFinite(days) || days <= TAX_MAX_AGE_DAYS) return null;
+  const how = payload.manual ? "manual entry" : "GSTN workbook";
+  return `GST receipts: the newest point is ${payload.month} (${how}), published ${days} days ago - ` +
+    `past the ${TAX_MAX_AGE_DAYS}-day window. Read the latest GSTN release or add the month by hand (see CLAUDE.md).`;
+}
+
 async function main() {
   const arg = name => {
     const hit = process.argv.find(a => a === `--${name}` || a.startsWith(`--${name}=`));
@@ -265,7 +302,7 @@ async function main() {
   console.log(`Wrote ${OUT}`);
 }
 
-module.exports = { buildMacroSnapshot, sourceProblems, SOURCES, GUARDED, EM_RANGES };
+module.exports = { buildMacroSnapshot, sourceProblems, taxAgeWarning, taxAgeDays, TAX_MAX_AGE_DAYS, SOURCES, GUARDED, EM_RANGES };
 
 if (require.main === module) {
   main().catch(e => {

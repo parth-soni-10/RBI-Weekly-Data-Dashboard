@@ -2979,11 +2979,14 @@ async function renderMacroCards(){
     setMctxVal('gsec-yield', gsec.gsec_10y_yield_pct != null ? gsec.gsec_10y_yield_pct.toFixed(2) + '%' : null,
                gsec.source_yield || (gsec.gsec_10y_yield_pct ? 'Yahoo Finance' : 'unavailable'));
 
-    // The tax series is stopped: show the last published month and say so,
-    // rather than letting the figure look like a fresh reading.
-    const taxSub = tax.status === 'stopped'
-      ? `series stopped · last published ${tax.month || '-'} · ${tax.source || 'GSTN'}`
-      : (tax.source || (tax.status === 'unavailable' ? 'unavailable' : 'PIB · ₹ cr / mo'));
+    // GST receipts: the series is GSTN's monthly statistics workbook, so the
+    // sub-line names the month it covers. A month GSTN has published only as a
+    // PDF is a manual entry and says so, so nobody reads it as a live figure.
+    const taxSub = tax.gst_cr == null
+      ? (tax.status === 'unavailable' ? 'unavailable' : 'GSTN · ₹ cr / mo')
+      : tax.manual
+        ? `manual entry · ${tax.month || '-'} · not in the automated series`
+        : (tax.month ? `GSTN · ${tax.month}` : (tax.source || 'GSTN'));
     setMctxVal('cbic-gst', tax.gst_cr != null ? Math.round(tax.gst_cr).toLocaleString('en-IN') : null, taxSub);
 
     setMctxVal('inr-reer', reer.latest != null ? reer.latest.toFixed(1) : null,

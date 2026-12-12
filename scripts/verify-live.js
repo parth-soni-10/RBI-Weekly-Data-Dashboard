@@ -24,6 +24,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { taxAgeWarning } = require("./snapshot-macro.js");
 
 // Days after the newest week's PUBLICATION Friday. A healthy pipeline is 0-7
 // days past the newest publication whatever day the guard runs (the weekly job
@@ -34,6 +35,7 @@ const path = require("path");
 const MAX_AGE_DAYS = 8;
 const SITE = process.env.LIVE_SITE_URL || "https://rbiweeklydashboard.pages.dev";
 const DATA_FILE = path.join(__dirname, "..", "public", "rbi-data.json");
+const MACRO_FILE = path.join(__dirname, "..", "public", "macro-snapshot.json");
 // A fresh push is deployed a minute or two after it lands, so a first answer
 // that looks broken is retried once before it fails the run - otherwise the
 // guard would report the previous deployment's code whenever it ships a fix.
@@ -142,9 +144,37 @@ async function checkNoFunctionCalls() {
     : { ok: true, message: "no /.netlify/functions call in the live page or app script" };
 }
 
+/**
+ * GST receipts are monthly and one point may be a manual entry, so a stale
+ * month never trips the weekly freshness guard. It gets its own warning: a
+ * `::warning::` annotation on the run, never a red job - the figure shown is
+ * still the newest published one, and only the publisher's calendar moved.
+ */
+function checkGstAge(now = new Date()) {
+  let sources = null;
+  try {
+    sources = JSON.parse(fs.readFileSync(MACRO_FILE, "utf8")).sources;
+  } catch (_) {
+    return { ok: true, warning: null, message: "macro-snapshot.json is not readable, GST age not checked" };
+  }
+  const warning = taxAgeWarning(sources, now);
+  const payload = (sources && sources.tax && sources.tax.payload) || {};
+  return {
+    ok: true,
+    warning,
+    message: warning
+      ? warning
+      : `newest GST point ${payload.month || "-"}${payload.manual ? " (manual entry)" : ""} is inside the ${45}-day window`,
+  };
+}
+
 async function main() {
   const fresh = checkFreshness();
   console.log(`${fresh.ok ? "✓" : "✗"} freshness: ${fresh.message}`);
+
+  const gst = checkGstAge();
+  if (gst.warning) console.log(`::warning::${gst.warning}`);
+  else console.log(`✓ GST receipts: ${gst.message}`);
 
   let live = { ok: false, url: "-", message: "skipped - no committed week to anchor on" };
   if (fresh.newest) {
@@ -171,7 +201,7 @@ async function main() {
   console.log("✓ data path healthy");
 }
 
-module.exports = { MAX_AGE_DAYS, newestWeek, ageDays, publicationOf, judgeLive, checkDeployedData, checkNoFunctionCalls };
+module.exports = { MAX_AGE_DAYS, newestWeek, ageDays, publicationOf, judgeLive, checkDeployedData, checkNoFunctionCalls, checkGstAge };
 
 if (require.main === module) {
   main().catch(e => {

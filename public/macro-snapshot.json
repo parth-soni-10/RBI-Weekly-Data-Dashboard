@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-12T21:28:00.161Z",
+  "fetched_at": "2026-12-12T21:40:11.188Z",
   "generated_by": "scripts/snapshot-macro.js",
   "note": "Committed by the weekly GitHub Action (refresh-data.yml). A source marked stale kept its last good copy; fetched_at says when that copy was taken.",
   "sources": {
@@ -669,22 +669,79 @@
     },
     "tax": {
       "label": "CBIC tax receipts (PIB)",
-      "status": "stopped",
+      "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-12T21:27:52.245Z",
-      "stale_reason": "PIB no longer publishes a monthly GST release this scraper can read, and GSTN publishes the figure as a PDF. The series is stopped; the month and figures shown are the last real published ones, not a new estimate.",
+      "fetched_at": "2026-12-12T21:40:10.492Z",
+      "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T21:27:52.245Z",
-        "status": "stopped",
+        "fetched_at": "2026-12-12T21:40:10.610Z",
+        "status": "ok",
         "month": "2026-11",
         "gst_cr": 216548,
         "customs_cr": null,
         "excise_cr": null,
         "published_at": "2026-12-01",
-        "source": "GSTN monthly GST release, November 2026 (gross GST)",
-        "source_url": "https://tutorial.gst.gov.in/downloads/news/final_monthly_gst_data_for_nov_2026_for_publishing.pdf",
-        "stopped_reason": "PIB no longer publishes a monthly GST release this scraper can read, and GSTN publishes the figure as a PDF. The series is stopped; the month and figures shown are the last real published ones, not a new estimate.",
-        "note": "Indirect tax receipts, monthly. The series is stopped: see stopped_reason. The values shown are the last published month, not a new reading."
+        "manual": true,
+        "manual_source": "GSTN monthly GST release, November 2026 (gross GST, PDF)",
+        "manual_source_url": "https://tutorial.gst.gov.in/downloads/news/final_monthly_gst_data_for_nov_2026_for_publishing.pdf",
+        "automated_through": "2026-10",
+        "source": "GSTN monthly GST statistics (Gross_Net_Tax_collection.xlsx)",
+        "source_url": "https://tutorial.gst.gov.in/offlineutilities/gst_statistics/Gross_Net_Tax_collection.xlsx",
+        "series": [
+          {
+            "month": "2025-10",
+            "gst_cr": 195936.37
+          },
+          {
+            "month": "2025-11",
+            "gst_cr": 175031.99
+          },
+          {
+            "month": "2025-12",
+            "gst_cr": 179100.71
+          },
+          {
+            "month": "2026-01",
+            "gst_cr": 199324.24
+          },
+          {
+            "month": "2026-02",
+            "gst_cr": 188828.42
+          },
+          {
+            "month": "2026-03",
+            "gst_cr": 200166.98
+          },
+          {
+            "month": "2026-04",
+            "gst_cr": 242702.48
+          },
+          {
+            "month": "2026-05",
+            "gst_cr": 194184.35
+          },
+          {
+            "month": "2026-06",
+            "gst_cr": 194812.45
+          },
+          {
+            "month": "2026-07",
+            "gst_cr": 211205.38
+          },
+          {
+            "month": "2026-08",
+            "gst_cr": 199852.74
+          },
+          {
+            "month": "2026-09",
+            "gst_cr": 203520.76
+          },
+          {
+            "month": "2026-10",
+            "gst_cr": 231290.37
+          }
+        ],
+        "note": "Gross GST for 2026-11 is a manual entry from GSTN's PDF release: the workbook still ends at 2026-10. It is not part of the automated series."
       }
     },
     "reer": {

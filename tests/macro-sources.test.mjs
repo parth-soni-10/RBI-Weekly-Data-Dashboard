@@ -59,7 +59,6 @@ httpStub.get = async (url) => {
 const fii = require("../netlify/functions/fetch-fii.js");
 const reer = require("../netlify/functions/fetch-reer.js");
 const gsec = require("../netlify/functions/fetch-gsec.js");
-const tax = require("../netlify/functions/fetch-tax.js");
 const snapshot = require("../scripts/snapshot-macro.js");
 
 const NSDL = `
@@ -158,16 +157,9 @@ test("no readable yield source returns null with a stopped status, not 6.85", as
   assert.match(body.yield_note, /guessed/);
 });
 
-test("the tax series is stopped with its last real month and value", async () => {
-  const body = JSON.parse((await tax.handler()).body);
-  assert.equal(body.status, "stopped");
-  assert.equal(body.month, "2026-11");
-  assert.equal(body.gst_cr, 216548);
-  assert.equal(body.customs_cr, null);
-  assert.equal(body.excise_cr, null);
-  assert.match(body.stopped_reason, /PDF/);
-  assert.match(body.source_url, /gst\.gov\.in/);
-});
+// The tax series moved to tests/tax-source.test.mjs: it reads GSTN's monthly
+// workbook now, so it needs a spreadsheet reply, not the HTML pages this stub
+// serves. The snapshot guard below still covers it.
 
 test("the committed macro snapshot has no fallback and no unexplained stop", () => {
   const doc = JSON.parse(readFileSync(path.join(ROOT, "public", "macro-snapshot.json"), "utf8"));
