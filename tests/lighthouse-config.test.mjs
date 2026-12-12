@@ -11,7 +11,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -77,6 +79,67 @@ test("a page score alone cannot fail the job", () => {
     assertCommands.some((cmd) => cmd.includes("--budgets-file") && !cmd.includes("--config=")),
     "the budget step is the one that fails"
   );
+});
+
+// `lhci assert` on an empty `.lighthouseci/` prints "All results processed!"
+// and exits 0 - it checks 0 URLs and finds 0 failures. That is the same fault
+// one layer down, so the job runs tools/lh-report-check.mjs between collect and
+// the asserts. These cases run the real tool on real folder shapes.
+function reportCheck({ urls, runs, reportsByUrl }) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lh-report-"));
+  fs.copyFileSync(path.join(ROOT, "lighthouserc.json"), path.join(dir, "lighthouserc.json"));
+  fs.mkdirSync(path.join(dir, ".lighthouseci"));
+  let n = 0;
+  for (const [url, count] of Object.entries(reportsByUrl || {})) {
+    for (let i = 0; i < count; i += 1) {
+      fs.writeFileSync(path.join(dir, ".lighthouseci", `lhr-${n++}.json`), JSON.stringify({ finalUrl: url, audits: {} }));
+    }
+  }
+  const result = spawnSync(process.execPath, [path.join(ROOT, "tools", "lh-report-check.mjs")], {
+    cwd: dir,
+    env: { ...process.env, LH_REPORT_DIR: ".lighthouseci", LH_COLLECT_CONFIG: "lighthouserc.json" },
+    encoding: "utf8",
+  });
+  fs.rmSync(dir, { recursive: true, force: true });
+  return { status: result.status, out: `${result.stdout}${result.stderr}` };
+}
+
+const COLLECT_URLS = collect.ci.collect.url;
+
+function fullSet() {
+  return Object.fromEntries(COLLECT_URLS.map((url) => [url, collect.ci.collect.numberOfRuns]));
+}
+
+test("an empty report set fails the job instead of passing silently", () => {
+  const empty = reportCheck({ reportsByUrl: {} });
+  assert.equal(empty.status, 1, "no reports is a failure, not a pass");
+  assert.match(empty.out, /holds no lhr-\*\.json report/);
+
+  const partial = fullSet();
+  delete partial[COLLECT_URLS[COLLECT_URLS.length - 1]];
+  const short = reportCheck({ reportsByUrl: partial });
+  assert.equal(short.status, 1, "a missing page is a failure");
+  assert.match(short.out, /only 3 of 4 pages have a report/);
+
+  const oneRun = Object.fromEntries(COLLECT_URLS.map((url) => [url, 1]));
+  const thin = reportCheck({ reportsByUrl: oneRun });
+  assert.equal(thin.status, 1, "too few runs per page is a failure");
+  assert.match(thin.out, /the config asks for 3/);
+});
+
+test("a complete report set passes and says what it checked", () => {
+  const ok = reportCheck({ reportsByUrl: fullSet() });
+  assert.equal(ok.status, 0, ok.out);
+  assert.match(ok.out, /12 reports: 4 pages x 3 run\(s\)/);
+});
+
+test("the report check runs in the job, before both asserts", () => {
+  const checkAt = runCommands.findIndex((cmd) => /node tools\/lh-report-check\.mjs/.test(cmd));
+  assert.ok(checkAt >= 0, "the workflow runs the report check");
+  const collectAt = runCommands.findIndex((cmd) => /@lhci\/cli@[\d.]+ collect\b/.test(cmd));
+  const firstAssertAt = runCommands.findIndex((cmd) => /@lhci\/cli@[\d.]+ assert\b/.test(cmd));
+  assert.ok(collectAt >= 0 && collectAt < checkAt, "collect runs first");
+  assert.ok(checkAt < firstAssertAt, "the report check runs before the asserts");
 });
 
 test("the reports the assert steps read come from the collect step", () => {

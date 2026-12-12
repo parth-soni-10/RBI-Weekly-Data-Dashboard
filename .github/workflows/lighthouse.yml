@@ -33,6 +33,15 @@ jobs:
       - name: Collect Lighthouse reports
         run: npx --yes @lhci/cli@0.13.0 collect --config=./lighthouserc.json
 
+      # `lhci assert` checks whatever reports it finds, and says "All results
+      # processed!" when it finds none: zero URLs, zero runs, exit 0. A collect
+      # step that wrote nothing therefore ended green - the same "green but
+      # checked nothing" fault one layer below the budgets. This reads
+      # lighthouserc.json and fails when the pages or runs are not all there, so
+      # the two assert steps below can never pass on an empty folder.
+      - name: Check the Lighthouse reports
+        run: node tools/lh-report-check.mjs
+
       # A score warning says "0.71, expected 0.9" and nothing else. This prints
       # the audits behind each score, so the next fix starts from a name.
       - name: Print failing audits
@@ -41,7 +50,11 @@ jobs:
       # The two checks below are plain steps, so a failure stops the job. The
       # treosh action ran `lhci assert` and ignored its exit code, which is how
       # this job stayed green while the assert died on
-      # "Cannot use both budgets AND assertions".
+      # "Cannot use both budgets AND assertions". That clash is gone for good:
+      # the score assertions live in lighthouserc-assert.json and the budgets in
+      # lighthouse-budget.json, and each step passes exactly one of them - lhci
+      # refuses a command that carries both, so the split is what keeps them
+      # apart.
       # The scores are reported, not gated: on the GitHub runner the dashboard
       # measures about 0.71 performance and 0.92 SEO against the 0.9 / 0.95
       # targets in lighthouserc-assert.json. Raising a threshold is a page fix,
