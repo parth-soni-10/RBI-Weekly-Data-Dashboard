@@ -1,16 +1,16 @@
 {
-  "fetched_at": "2026-12-12T17:01:08.130Z",
+  "fetched_at": "2026-12-12T17:37:02.960Z",
   "generated_by": "scripts/snapshot-macro.js",
   "note": "Committed by the weekly GitHub Action (refresh-data.yml). A source marked stale kept its last good copy; fetched_at says when that copy was taken.",
   "sources": {
     "fii": {
       "label": "FPI equity and debt flows (NSDL)",
       "status": "ok",
-      "stale": true,
-      "fetched_at": "2026-12-12T16:17:58.161Z",
-      "stale_reason": "fetch-fii could not reach its source",
+      "stale": false,
+      "fetched_at": "2026-12-12T17:36:40.192Z",
+      "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T16:17:58.406Z",
+        "fetched_at": "2026-12-12T17:36:40.453Z",
         "source": "NSDL FPI daily flows",
         "status": "ok",
         "as_of_date": "2026-12-11",
@@ -22,25 +22,103 @@
       "label": "FII/DII daily flow history (NSDL + NSE)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-12T17:00:47.928Z",
+      "fetched_at": "2026-12-12T17:36:40.453Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T17:00:50.383Z",
+        "fetched_at": "2026-12-12T17:36:41.293Z",
         "source": "NSDL Monthly (FII split) + NSE fii-dii (DII)",
         "status": "ok",
         "as_of_date": "2026-12-11",
-        "count": 1,
+        "count": 9,
         "series": [
           {
+            "date": "2026-12-01",
+            "fii_equity_cr": 10146.09,
+            "fii_equity_buy_cr": 79597.06,
+            "fii_equity_sell_cr": 69450.97,
+            "fii_debt_cr": -5005.79,
+            "fii_debt_buy_cr": 757.59,
+            "fii_debt_sell_cr": 5763.38
+          },
+          {
+            "date": "2026-12-02",
+            "fii_equity_cr": 95.92,
+            "fii_equity_buy_cr": 18477.93,
+            "fii_equity_sell_cr": 18382.01,
+            "fii_debt_cr": -400.13,
+            "fii_debt_buy_cr": 1621.35,
+            "fii_debt_sell_cr": 2021.48
+          },
+          {
+            "date": "2026-12-03",
+            "fii_equity_cr": 2043.12,
+            "fii_equity_buy_cr": 20061.55,
+            "fii_equity_sell_cr": 18018.43,
+            "fii_debt_cr": 787.75,
+            "fii_debt_buy_cr": 382986.48,
+            "fii_debt_sell_cr": 382198.73
+          },
+          {
+            "date": "2026-12-04",
+            "fii_equity_cr": 447.49,
+            "fii_equity_buy_cr": 15691.23,
+            "fii_equity_sell_cr": 15243.74,
+            "fii_debt_cr": -1436.78,
+            "fii_debt_buy_cr": 760.44,
+            "fii_debt_sell_cr": 2197.22
+          },
+          {
+            "date": "2026-12-07",
+            "fii_equity_cr": -94.2,
+            "fii_equity_buy_cr": 13136.94,
+            "fii_equity_sell_cr": 13231.14,
+            "fii_debt_cr": -52.51,
+            "fii_debt_buy_cr": 1806.64,
+            "fii_debt_sell_cr": 1859.15
+          },
+          {
+            "date": "2026-12-08",
+            "fii_equity_cr": 3141.62,
+            "fii_equity_buy_cr": 15089.15,
+            "fii_equity_sell_cr": 11947.53,
+            "fii_debt_cr": -272.53,
+            "fii_debt_buy_cr": 1872.44,
+            "fii_debt_sell_cr": 2144.97
+          },
+          {
+            "date": "2026-12-09",
+            "fii_equity_cr": -11397.67,
+            "fii_equity_buy_cr": 19103.91,
+            "fii_equity_sell_cr": 30501.58,
+            "fii_debt_cr": -295.89,
+            "fii_debt_buy_cr": 1750.18,
+            "fii_debt_sell_cr": 2046.07
+          },
+          {
+            "date": "2026-12-10",
+            "fii_equity_cr": 5373.61,
+            "fii_equity_buy_cr": 23451.47,
+            "fii_equity_sell_cr": 18077.86,
+            "fii_debt_cr": 623.5,
+            "fii_debt_buy_cr": 1717.84,
+            "fii_debt_sell_cr": 1094.34
+          },
+          {
             "date": "2026-12-11",
+            "fii_equity_cr": 6987,
+            "fii_equity_buy_cr": 22283.54,
+            "fii_equity_sell_cr": 15296.54,
+            "fii_debt_cr": 364.21,
+            "fii_debt_buy_cr": 827.21,
+            "fii_debt_sell_cr": 463,
             "dii_equity_cr": 1272.32,
             "dii_buy_cr": 15314.1,
             "dii_sell_cr": 14041.78
           }
         ],
         "ytd": {
-          "fii_equity_cr": 0,
-          "fii_debt_cr": 0,
+          "fii_equity_cr": 16742.98,
+          "fii_debt_cr": -5688.17,
           "dii_equity_cr": 1272.32,
           "dii_debt_cr": 0
         }
@@ -50,10 +128,10 @@
       "label": "RBI forward book (RBI Bulletin)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-12T17:00:50.383Z",
+      "fetched_at": "2026-12-12T17:36:41.293Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T17:00:54.029Z",
+        "fetched_at": "2026-12-12T17:36:45.315Z",
         "source": "RBI Bulletin Table 4A (monthly) - cross-checked to Half-Yearly FX Reserves Reports",
         "status": "ok",
         "month": "2026-09",
@@ -396,7 +474,7 @@
             "source": "RBI Bulletin Table 4A (Maturity Breakdown of Outstanding Forwards), as on September 30, 2026"
           }
         ],
-        "live_checked_at": "2026-12-12T17:00:54.029Z",
+        "live_checked_at": "2026-12-12T17:36:45.315Z",
         "updated_live": true,
         "stopped_reason": null,
         "note": "RBI's net forward position, month-end, USD bn (signed): net assets while long, net liabilities while short. Month-end figures come from the RBI Bulletin's Current Statistics table 4A (Maturity Breakdown of Outstanding Forwards); scripts/update-fwd-monthly.js folds new months into the committed series, and this endpoint also live-checks the newest table. Mar/Sep points are cross-checked to RBI's Half-Yearly FX Reserves Reports. RBI publishes no currency split, so there is no separate euro forward figure."
@@ -406,10 +484,10 @@
       "label": "10-year G-Sec yield (RBI/FBIL) and repo path",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-12T17:00:54.029Z",
+      "fetched_at": "2026-12-12T17:36:45.315Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T17:01:02.033Z",
+        "fetched_at": "2026-12-12T17:36:53.318Z",
         "source_yield": "RBI Current Statistics - 10-Year G-Sec Par Yield (FBIL)",
         "gsec_10y_yield_pct": 7.34,
         "gsec_10y_date": "2026-12-04",
@@ -593,10 +671,10 @@
       "label": "CBIC tax receipts (PIB)",
       "status": "stopped",
       "stale": false,
-      "fetched_at": "2026-12-12T17:01:02.033Z",
+      "fetched_at": "2026-12-12T17:36:53.319Z",
       "stale_reason": "PIB no longer publishes a monthly GST release this scraper can read, and GSTN publishes the figure as a PDF. The series is stopped; the month and figures shown are the last real published ones, not a new estimate.",
       "payload": {
-        "fetched_at": "2026-12-12T17:01:02.033Z",
+        "fetched_at": "2026-12-12T17:36:53.319Z",
         "status": "stopped",
         "month": "2026-11",
         "gst_cr": 216548,
@@ -613,10 +691,10 @@
       "label": "Rupee REER (BIS broad basket)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-12T17:01:02.033Z",
+      "fetched_at": "2026-12-12T17:36:53.319Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T17:01:02.533Z",
+        "fetched_at": "2026-12-12T17:36:54.244Z",
         "source": "BIS broad REER, India (64 economies, CPI-based)",
         "basis": "BIS broad basket - not RBI's 36-country index",
         "status": "ok",
@@ -678,13 +756,13 @@
       "label": "Fear & Greed composite (Yahoo + NSDL)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-12T17:01:02.533Z",
+      "fetched_at": "2026-12-12T17:36:54.245Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T17:01:03.479Z",
+        "fetched_at": "2026-12-12T17:36:57.265Z",
         "source": "Yahoo Finance (^NSEI, ^INDIAVIX, NIFTYSMLCAP250.NS, USDINR=X) + NSDL FPI flows (server-side)",
-        "score": 71,
-        "label": "Greed",
+        "score": 76,
+        "label": "Extreme greed",
         "change": -2,
         "as_of": "2026-12-11",
         "components": [
@@ -722,6 +800,13 @@
             "value": -1.72,
             "unit": "% / 21d",
             "score": 93
+          },
+          {
+            "key": "fii",
+            "label": "FII equity net (latest session)",
+            "value": 5890.7,
+            "unit": "₹ cr",
+            "score": 100
           }
         ],
         "status": "ok",
@@ -732,10 +817,10 @@
       "label": "World Bank QEDS borrower ranking",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-12T17:01:03.479Z",
+      "fetched_at": "2026-12-12T17:36:57.266Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T17:01:03.975Z",
+        "fetched_at": "2026-12-12T17:36:57.365Z",
         "source": "World Bank Quarterly External Debt Statistics, SDDS+GDDS (gross external debt position, all sectors, USD) + WDI reserves (FI.RES.TOTL.CD)",
         "source_url": "https://api.worldbank.org/v2/country/all/indicator/DT.DOD.DECT.CD.AR.US?format=json&source=22&mrnev=1",
         "indicator": "DT.DOD.DECT.CD.AR.US / DT.DOD.DECT.CD.TL.US + FI.RES.TOTL.CD",
@@ -1891,10 +1976,10 @@
       "label": "Crude imports and prices (PPAC + Yahoo)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-12T17:01:03.975Z",
+      "fetched_at": "2026-12-12T17:36:57.365Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-12T17:01:07.916Z",
+        "fetched_at": "2026-12-12T17:37:02.513Z",
         "live_prices": {
           "brent": 84.77,
           "brent_date": "2026-12-11",
@@ -3655,6 +3740,66 @@
         },
         "india_bound_tankers": [
           {
+            "name": "ATLAS CURRENT",
+            "imo": 9417452,
+            "mmsi": 636026561,
+            "dwt": 105187,
+            "vessel_class": "Aframax",
+            "destination": "SIKKA",
+            "origin": "",
+            "speed_knots": 8.4,
+            "nav_status": "Under way using engine",
+            "barrels_est": 693919
+          },
+          {
+            "name": "LEBRE",
+            "imo": 9255672,
+            "mmsi": 667001242,
+            "dwt": 105330,
+            "vessel_class": "Aframax",
+            "destination": "PARADIP ANCH",
+            "origin": "Russia / Baltic",
+            "speed_knots": 1.2,
+            "nav_status": "At anchor",
+            "barrels_est": 694862
+          },
+          {
+            "name": "LAZURIT",
+            "imo": 9384069,
+            "mmsi": 273129220,
+            "dwt": 107023,
+            "vessel_class": "Aframax",
+            "destination": "COCHIN ANCH",
+            "origin": "Mediterranean",
+            "speed_knots": 0,
+            "nav_status": "At anchor",
+            "barrels_est": 706031
+          },
+          {
+            "name": "AGAPY",
+            "imo": 9292979,
+            "mmsi": 538012984,
+            "dwt": 105200,
+            "vessel_class": "Aframax",
+            "destination": "VADINAR ANCH",
+            "origin": "Russia / Baltic",
+            "speed_knots": 0.3,
+            "nav_status": "At anchor",
+            "barrels_est": 694004
+          },
+          {
+            "name": "SEA BEAUTY",
+            "imo": 9806627,
+            "mmsi": 374007000,
+            "dwt": 156634,
+            "vessel_class": "Suezmax",
+            "destination": "SIKKA",
+            "origin": "Russia / Baltic",
+            "speed_knots": 0.3,
+            "nav_status": "At anchor",
+            "barrels_est": 1033314
+          },
+          {
             "name": "TORM EVELYN",
             "imo": 9456927,
             "mmsi": 219499000,
@@ -3665,18 +3810,6 @@
             "speed_knots": 0,
             "nav_status": "At anchor",
             "barrels_est": 492176
-          },
-          {
-            "name": "ATLAS CURRENT",
-            "imo": 9417452,
-            "mmsi": 636026561,
-            "dwt": 105187,
-            "vessel_class": "Aframax",
-            "destination": "SIKKA",
-            "origin": "",
-            "speed_knots": 8.3,
-            "nav_status": "Under way",
-            "barrels_est": 693919
           },
           {
             "name": "TSIRKON",
@@ -3691,42 +3824,6 @@
             "barrels_est": 696458
           },
           {
-            "name": "AGAPY",
-            "imo": 9292979,
-            "mmsi": 538012984,
-            "dwt": 105200,
-            "vessel_class": "Aframax",
-            "destination": "VADINAR ANCH",
-            "origin": "Russia / Baltic",
-            "speed_knots": 3.2,
-            "nav_status": "At anchor",
-            "barrels_est": 694004
-          },
-          {
-            "name": "LEBRE",
-            "imo": 9255672,
-            "mmsi": 667001242,
-            "dwt": 105330,
-            "vessel_class": "Aframax",
-            "destination": "PARADIP ANCH",
-            "origin": "Russia / Baltic",
-            "speed_knots": 0.6,
-            "nav_status": "At anchor",
-            "barrels_est": 694862
-          },
-          {
-            "name": "LAZURIT",
-            "imo": 9384069,
-            "mmsi": 273129220,
-            "dwt": 107023,
-            "vessel_class": "Aframax",
-            "destination": "COCHIN ANCH",
-            "origin": "Mediterranean",
-            "speed_knots": 0.5,
-            "nav_status": "At anchor",
-            "barrels_est": 706031
-          },
-          {
             "name": "STENA SUNRISE",
             "imo": 9592214,
             "mmsi": 265076170,
@@ -3739,16 +3836,64 @@
             "barrels_est": 1048171
           },
           {
-            "name": "SEA BEAUTY",
-            "imo": 9806627,
-            "mmsi": 374007000,
-            "dwt": 156634,
-            "vessel_class": "Suezmax",
+            "name": "STI ROSE",
+            "imo": 9696682,
+            "mmsi": 538006037,
+            "dwt": 109999,
+            "vessel_class": "Aframax",
+            "destination": "MUMBAI",
+            "origin": "US Gulf",
+            "speed_knots": 0.3,
+            "nav_status": "Moored",
+            "barrels_est": 725663
+          },
+          {
+            "name": "DESH RAKSHAK",
+            "imo": 9243021,
+            "mmsi": 419472000,
+            "dwt": 113918,
+            "vessel_class": "Aframax",
+            "destination": "MUMBAI ANCH",
+            "origin": "",
+            "speed_knots": 0,
+            "nav_status": "Under way",
+            "barrels_est": 751517
+          },
+          {
+            "name": "SEALEGEND",
+            "imo": 9906568,
+            "mmsi": 538009056,
+            "dwt": 115648,
+            "vessel_class": "Aframax",
             "destination": "SIKKA",
-            "origin": "Russia / Baltic",
-            "speed_knots": 0.2,
+            "origin": "",
+            "speed_knots": 12.6,
+            "nav_status": "Under way",
+            "barrels_est": 762930
+          },
+          {
+            "name": "MT DESH GAURAV",
+            "imo": 9243033,
+            "mmsi": 419473000,
+            "dwt": 113913,
+            "vessel_class": "Aframax",
+            "destination": "MUMBAI",
+            "origin": "",
+            "speed_knots": 0,
+            "nav_status": "Under way",
+            "barrels_est": 751484
+          },
+          {
+            "name": "DESH PREM",
+            "imo": 9232917,
+            "mmsi": 419471000,
+            "dwt": 113976,
+            "vessel_class": "Aframax",
+            "destination": "MUMBAI ANCH",
+            "origin": "",
+            "speed_knots": 0,
             "nav_status": "At anchor",
-            "barrels_est": 1033314
+            "barrels_est": 751900
           },
           {
             "name": "AMAZON",
@@ -3763,6 +3908,18 @@
             "barrels_est": 698794
           },
           {
+            "name": "DESH BHAKT",
+            "imo": 9232905,
+            "mmsi": 419474000,
+            "dwt": 113928,
+            "vessel_class": "Aframax",
+            "destination": "MUMBAI ANCH",
+            "origin": "",
+            "speed_knots": 11.9,
+            "nav_status": "Under way",
+            "barrels_est": 751583
+          },
+          {
             "name": "SEAGRACE",
             "imo": 9934826,
             "mmsi": 256254000,
@@ -3773,6 +3930,18 @@
             "speed_knots": 0.9,
             "nav_status": "Under way",
             "barrels_est": 1040657
+          },
+          {
+            "name": "HAFNIA DESPINA",
+            "imo": 9796494,
+            "mmsi": 563068400,
+            "dwt": 109990,
+            "vessel_class": "Aframax",
+            "destination": "VADINAR",
+            "origin": "",
+            "speed_knots": 12.1,
+            "nav_status": "Under way",
+            "barrels_est": 725604
           },
           {
             "name": "ASTRA MARIS",
@@ -3809,6 +3978,18 @@
             "speed_knots": 12.9,
             "nav_status": "Under way",
             "barrels_est": 1049906
+          },
+          {
+            "name": "ALTHEA",
+            "imo": 9930117,
+            "mmsi": 241808000,
+            "dwt": 115194,
+            "vessel_class": "Aframax",
+            "destination": "MUMBAI ANCH",
+            "origin": "",
+            "speed_knots": 13.8,
+            "nav_status": "Under way",
+            "barrels_est": 759935
           },
           {
             "name": "PHOTINI",
@@ -4171,6 +4352,18 @@
             "barrels_est": 745197
           },
           {
+            "name": "ARROW",
+            "imo": 9413561,
+            "mmsi": 461000236,
+            "dwt": 111682,
+            "vessel_class": "Aframax",
+            "destination": "PARADIP",
+            "origin": "",
+            "speed_knots": 0,
+            "nav_status": "Under way",
+            "barrels_est": 736766
+          },
+          {
             "name": "TOP GRAND",
             "imo": 9308120,
             "mmsi": 538012626,
@@ -4193,30 +4386,6 @@
             "speed_knots": 11.8,
             "nav_status": "Under way",
             "barrels_est": 303455
-          },
-          {
-            "name": "ABUNDANT WARRIOR",
-            "imo": 1093420,
-            "mmsi": 636025884,
-            "dwt": 116975,
-            "vessel_class": "Aframax",
-            "destination": "SIKKA",
-            "origin": "",
-            "speed_knots": 12.9,
-            "nav_status": "Under way",
-            "barrels_est": 771684
-          },
-          {
-            "name": "GENEVA STAR",
-            "imo": 1028528,
-            "mmsi": 538011663,
-            "dwt": 157993,
-            "vessel_class": "Suezmax",
-            "destination": "MUNDRA ANCH",
-            "origin": "",
-            "speed_knots": 14.9,
-            "nav_status": "Under way",
-            "barrels_est": 1042280
           }
         ],
         "ppac_monthly_barrels": {
@@ -5087,7 +5256,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-12T17:01:07.917Z",
+      "fetched_at": "2026-12-12T17:37:02.514Z",
       "stale": false,
       "stale_reason": null
     },
@@ -5787,7 +5956,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-12T17:01:07.988Z",
+      "fetched_at": "2026-12-12T17:37:02.652Z",
       "stale": false,
       "stale_reason": null
     },
@@ -7147,7 +7316,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-12T17:01:08.034Z",
+      "fetched_at": "2026-12-12T17:37:02.791Z",
       "stale": false,
       "stale_reason": null
     },
@@ -9807,7 +9976,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-12T17:01:08.083Z",
+      "fetched_at": "2026-12-12T17:37:02.871Z",
       "stale": false,
       "stale_reason": null
     }
