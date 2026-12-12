@@ -1,10 +1,14 @@
 // RBI Weekly Dashboard - application script.
 //
 // Extracted from public/index.html, where this was an inline block, and
-// loaded with `defer` after the vendored Chart.js and GSAP tags: deferred
-// scripts execute in document order, so both are defined before this runs.
-// Everything the old inline position relied on still holds - it runs after
-// the document is parsed and before DOMContentLoaded.
+// loaded with `defer`, so it runs after the document is parsed and before
+// DOMContentLoaded.
+//
+// Chart.js is NOT loaded before this file any more: public/chart-gate.js
+// fetches it the first time a chart canvas comes into view, and every chart
+// renderer asks that gate first (see chartGate() below). The library and
+// 200 KB of drawing code for charts below the fold therefore never sit on the
+// first screen's critical path.
 //
 // The markup's inline on* handlers are now data-click / data-change
 // attributes dispatched by the delegated listeners at the bottom of this
@@ -163,15 +167,31 @@ const fmtDate = s => {
     : '-';
 };
 
-/* ─── Motion layer (genjutsu: gsap + motion-principles + css-native) ──
+/* ─── Motion layer (rAF + motion-principles + css-native) ──
    Interaction thesis for this dashboard: "terminal calm" - motion only
    ever confirms a data arrival (count-up, section enter). No ambient
    movers, no scroll choreography; the page is a dense instrument, not a
-   story. GSAP is progressive enhancement: when the CDN is blocked or the
-   user prefers reduced motion, every setter below degrades to the same
-   instant final state the CSS already renders. */
+   story. The one tween (countUp) is a plain requestAnimationFrame - GSAP
+   was 72 KB for it and is gone: with reduced motion, every setter below
+   renders the same instant final state the CSS already renders. */
 const prefersReducedMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const canAnimate = () => !prefersReducedMotion() && !!window.gsap;
+const canAnimate = () => !prefersReducedMotion();
+
+/* ─── Chart library, fetched on demand (public/chart-gate.js) ─────────
+   Chart.js is 205 KB raw / 69 KB gzipped. Every chart on the page is below
+   the first screen, so the gate holds the library back until a chart canvas
+   is within 250px of the viewport, then loads it once and calls the renderer
+   that was waiting. A renderer is written as:
+
+     if(!chartGate('key', canvas, itself)) return;
+
+   True means the library is ready and the body may draw. False means this
+   call is queued and will be re-run when the canvas comes into view. No
+   IntersectionObserver (an old browser) loads the library at once. */
+function chartGate(key, el, run){
+  if(!el || typeof ChartGate === 'undefined') return false;
+  return ChartGate.whenVisible(key, el, run);
+}
 /* Animated number setter. First paint renders instantly (a data dashboard
    must never flash wrong numbers); later live updates tween from the
    previously shown value (kept in dataset.v). Non-numeric or null targets
@@ -186,10 +206,15 @@ function countUp(el, target, format){
   const from = seen ? Number(el.dataset.v) : to;
   el.dataset.v = String(to);
   if(!canAnimate() || !seen || from === to){ el.textContent = fmtFn(to); return; }
-  const o = { v: from };
-  window.gsap.to(o, { v: to, duration: .35, ease: 'power1.out', overwrite: 'auto',
-    onUpdate(){ el.textContent = fmtFn(o.v); },
-    onComplete(){ el.textContent = fmtFn(to); } });
+  // The same 350ms power1.out tween GSAP ran, in a dozen lines and no library.
+  const started = performance.now();
+  const tick = now => {
+    const p = Math.min(1, (now - started) / 350);
+    const eased = 1 - (1 - p) * (1 - p);
+    if(p < 1){ el.textContent = fmtFn(from + (to - from) * eased); requestAnimationFrame(tick); }
+    else el.textContent = fmtFn(to);
+  };
+  requestAnimationFrame(tick);
 }
 const diff = arr => arr.map((v,i)=>i===0?null:(v!=null&&arr[i-1]!=null?v-arr[i-1]:null));
 
@@ -1067,6 +1092,8 @@ function bindZoom(cv, st){
 }
 
 function rebuildResGold(){
+  // Two canvases share this card; the gate watches the first one.
+  if(!chartGate('res', document.getElementById('cRes'), rebuildResGold)) return;
   if(modes.res==='lvl1y'){
     // 1-year level view: total reserves as a line (last ~53 weeks) instead of
     // week-on-week bars - the level is what most readers quote.
@@ -1094,6 +1121,7 @@ function rebuildResGold(){
   mkBar('cGold',diff(goldRaw),modes.gold==='usd'?'Δ Gold USD mn':'Δ Gold INR cr');
 }
 async function rebuildFx(){
+  if(!chartGate('fx', document.getElementById('cFx'), rebuildFx)) return;
   const rngRow = document.getElementById('emRanges');
   // classList, not .style.display: the initial hiding is now a class, so
   // clearing an inline display would leave .is-hidden in force.
@@ -1149,6 +1177,7 @@ function drawFxBase(){
   else mkLine('cFx', [ds(usdD, G, 'USD/INR'), ds(eurD, BLUE, 'EUR/INR', [5,3])], v => v.toFixed(2));
 }
 function rebuildIdxClose(){
+  if(!chartGate('idx', document.getElementById('cIdx'), rebuildIdxClose)) return;
   const nifD=records.map(r=>r.nifty), senD=records.map(r=>r.sensex);
   if(modes.idx==='nifty') mkLine('cIdx',[ds(nifD,G,'Nifty 50')],v=>(v/1000).toFixed(1)+'k');
   else if(modes.idx==='sensex') mkLine('cIdx',[ds(senD,AMB,'Sensex')],v=>(v/1000).toFixed(1)+'k');
@@ -1161,6 +1190,7 @@ function rebuildIdxClose(){
   }
 }
 function rebuildIdxDelta(){
+  if(!chartGate('idx-delta', document.getElementById('cIdxDelta'), rebuildIdxDelta)) return;
   const nifD=records.map(r=>r.nifty), senD=records.map(r=>r.sensex);
   if(modes.idxd==='nifty') {
     mkBar('cIdxDelta', diff(nifD), 'Nifty 50 Δ points');
@@ -1285,13 +1315,15 @@ function renderCompChart(){
    into trends. Series layout is defensive: unknown shapes simply leave
    the empty-state note visible. */
 function drawSeriesLine(canvasId, emptyId, points, color, yFmt, tipFmt){
+  const canvas = document.getElementById(canvasId);
+  if(!chartGate(canvasId, canvas, () => drawSeriesLine(canvasId, emptyId, points, color, yFmt, tipFmt))) return null;
   const empty = document.getElementById(emptyId);
   if(!points || !points.length){ if(empty) empty.hidden = false; return null; }
   if(empty) empty.hidden = true;
   if(charts[canvasId]){ charts[canvasId].destroy(); delete charts[canvasId]; }
   const labels = points.map(p => String(p.date || '').slice(2));
   const data = points.map(p => p.v);
-  const c = new Chart(document.getElementById(canvasId), {
+  const c = new Chart(canvas, {
     type:'line',
     data:{ labels, datasets:[{ label:'', data, borderColor:color, backgroundColor:color + '18', fill:true, tension:.3, pointRadius:2, pointBackgroundColor:color, borderWidth:2 }] },
     options:{ responsive:true, maintainAspectRatio:false,
@@ -1340,6 +1372,7 @@ function renderMacroTrends(){
    then carries through fetch-gsec's mpc_schedule (RBI's published
    upcoming meeting dates) as hollow amber diamonds - rate unknown. */
 function renderRepoChart(gsec){
+  if(!chartGate('repo', document.getElementById('cRepo'), () => renderRepoChart(gsec))) return;
   const hist = Array.isArray(gsec.repo_history) ? gsec.repo_history.slice() : [];
   const empty = document.getElementById('repo-empty');
   if(!hist.length){
@@ -1446,6 +1479,7 @@ function renderRepoChart(gsec){
    sampled at each yield observation date, so both legs move on the same
    daily axis. Segments color by sign: amber above parity, blue below. */
 function renderSpreadChart(gsec){
+  if(!chartGate('spread', document.getElementById('cSpread'), () => renderSpreadChart(gsec))) return;
   const ys = Array.isArray(gsec.yield_series) ? gsec.yield_series : [];
   const hist = Array.isArray(gsec.repo_history) ? gsec.repo_history.slice() : [];
   const empty = document.getElementById('spread-empty');
@@ -1661,9 +1695,10 @@ function renderFngGauge(d){
 
   // Half-doughnut gauge: one colored segment sized by the score over a neutral
   // track; the needle is the tooltip line at the boundary.
-  if(window.Chart){
+  const gaugeEl = document.getElementById('cFng');
+  if(gaugeEl && chartGate('fng', gaugeEl, () => renderFngGauge(d))){
     if(charts.cFng) charts.cFng.destroy();
-    const el = document.getElementById('cFng');
+    const el = gaugeEl;
     if(!el) return;
     const seg = Math.max(0, Math.min(100, d.score));
     charts.cFng = new Chart(el, {
@@ -1728,6 +1763,7 @@ async function loadFngHistory(){
 }
 
 function renderFngHistory(){
+  if(!chartGate('fng-hist', document.getElementById('cFngHist'), renderFngHistory)) return;
   const empty = document.getElementById('fng-hist-empty');
   const pts = (fngHistData && Array.isArray(fngHistData.points)) ? fngHistData.points : [];
   if(pts.length < 2){
@@ -2236,7 +2272,7 @@ async function renderCrudeSection() {
   }
 
   // ── Daily BPD chart ───────────────────────────────────────
-  if (window.Chart && document.getElementById('crudeDaily') && daily.length) {
+  if (chartGate('crude-daily', document.getElementById('crudeDaily'), () => { renderCrudeSection().catch(()=>{}); }) && document.getElementById('crudeDaily') && daily.length) {
     if (crudeCharts['crudeDaily']) crudeCharts['crudeDaily'].destroy();
     crudeCharts['crudeDaily'] = new Chart(document.getElementById('crudeDaily'), {
       type: 'line',
@@ -2263,7 +2299,7 @@ async function renderCrudeSection() {
   }
 
   // ── Prices chart (historical from TankerMap + live from Yahoo) ───
-  if (window.Chart && document.getElementById('crudePrices') && daily.length) {
+  if (chartGate('crude-prices', document.getElementById('crudePrices'), () => { renderCrudeSection().catch(()=>{}); }) && document.getElementById('crudePrices') && daily.length) {
     if (crudeCharts['crudePrices']) crudeCharts['crudePrices'].destroy();
     const brentData = daily.map(d => d.brent_price);
     const wtiData   = daily.map(d => d.wti_price);
@@ -2298,7 +2334,7 @@ async function renderCrudeSection() {
 
   // ── Port arrivals chart ───────────────────────────────────
   const portVals = Object.values(c.ports);
-  if (window.Chart && document.getElementById('crudePorts') && portVals.length) {
+  if (chartGate('crude-ports', document.getElementById('crudePorts'), () => { renderCrudeSection().catch(()=>{}); }) && document.getElementById('crudePorts') && portVals.length) {
     if (crudeCharts['crudePorts']) crudeCharts['crudePorts'].destroy();
     crudeCharts['crudePorts'] = new Chart(document.getElementById('crudePorts'), {
       type: 'bar',
@@ -2318,7 +2354,7 @@ async function renderCrudeSection() {
   }
 
   // ── Vessel class pie ──────────────────────────────────────
-  if (window.Chart && document.getElementById('crudeVessels') && c.tankers.length) {
+  if (chartGate('crude-vessels', document.getElementById('crudeVessels'), () => { renderCrudeSection().catch(()=>{}); }) && document.getElementById('crudeVessels') && c.tankers.length) {
     const counts = {};
     c.tankers.forEach(v => {
       const cls = (v.vessel_class || v.class || 'Other').toUpperCase();
@@ -2437,6 +2473,7 @@ function renderWeeklySummary(){
 }
 
 function rebuildDecomp(){
+  if(!chartGate('decomp', document.getElementById('cDecomp'), rebuildDecomp)) return;
   if(!records.length) return;
   const L = records[records.length-1];
   const total = L.total_usd;
@@ -3383,6 +3420,7 @@ function renderUsableForexChart(){
   const empty = document.getElementById('usable-forex-empty');
   const el = document.getElementById('cUsableForex');
   if(!el) return;
+  if(!chartGate('usable', el, renderUsableForexChart)) return;
   if(charts.cUsableForex){ charts.cUsableForex.destroy(); delete charts.cUsableForex; }
   if(!records.length){ if(empty) empty.hidden = false; return; }
   const rows = usableForexRows();
@@ -3450,6 +3488,7 @@ function renderDebtChart(){
   const d = debtData;
   const el = document.getElementById('cDebt');
   if(!el) return;
+  if(!chartGate('debt', el, renderDebtChart)) return;
   const rows = debtTopRows();
   if(!rows.length){ setChartEmpty('cDebt', 'debt-empty', true); return; }
   setChartEmpty('cDebt', 'debt-empty', false);
@@ -3788,6 +3827,7 @@ function fiiMergedSeries(){
 function renderFiiHistoryChart(){
   const ctxEl   = document.getElementById('cFiiHist');
   if(!ctxEl) return;
+  if(!chartGate('fii', ctxEl, renderFiiHistoryChart)) return;
   const series = fiiMergedSeries().slice(-180); // rolling ~6-month window
   if(!series.length){ setChartEmpty('cFiiHist', 'fii-empty', true); return; }
   const labels  = series.map(r => (r.date || '').slice(5));
@@ -3906,6 +3946,7 @@ function fwdFullWeekSeries(hist){
 function renderFwdChart(fx){
   const ctxEl = document.getElementById('cFwd');
   if(!ctxEl) return;
+  if(!chartGate('fwd', ctxEl, () => renderFwdChart(fx))) return;
   if(!fx){ setChartEmpty('cFwd', 'fwd-empty', true); return; }
   if(charts.cFwd) charts.cFwd.destroy();
   let hist = Array.isArray(fx.history) && fx.history.length ? fx.history.slice() : [];
@@ -4153,7 +4194,8 @@ function loadPeers(){
 
 function drawPeers(){
   const el = document.getElementById('cPeers');
-  if(!el || !peersData || typeof Chart === 'undefined') return;
+  if(!el || !peersData) return;
+  if(!chartGate('peers', el, drawPeers)) return;
   if(peersChart){ peersChart.destroy(); peersChart = null; }
   const countries = Array.isArray(peersData.countries) ? peersData.countries : [];
   const years = [...new Set(countries.flatMap(c => (c.series||[]).map(p => p.date)))].sort();
@@ -4240,7 +4282,11 @@ window.addEventListener('DOMContentLoaded', () => {
   // Keep the header tagline current across calendar years.
   const ly = document.getElementById('logo-year');
   if (ly) ly.textContent = `Forex, Rupee, Gold, Markets, ${new Date().getFullYear()}`;
-  if(window.Chart) Chart.register(eventsPlugin); // deferred lib is ready by now
+  // Chart.js now arrives when a chart first comes into view, so the events
+  // plugin registers then - and at once when the library is already there.
+  const registerEventsPlugin = () => { if(window.Chart) Chart.register(eventsPlugin); };
+  registerEventsPlugin();
+  if(typeof ChartGate !== 'undefined') ChartGate.onLoad(registerEventsPlugin);
   updatePrintVintage();
   mountTableStepper();
   loadMacroData();
@@ -4342,6 +4388,7 @@ function renderPmCares(){
   // chart (grouped bar: receipts / interest / disbursed)
   const el = document.getElementById('cPmCares');
   if(!el) return;
+  if(!chartGate('pmcares', el, renderPmCares)) return;
   const labels = rows.map(r=>'FY '+r.fy);
   const pmGreen = G, pmAmber = AMB, pmBlue = BLUE;
   if(charts.pm) charts.pm.destroy();
