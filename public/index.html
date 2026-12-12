@@ -36,7 +36,14 @@
 <meta name="color-scheme" content="dark light">
 <title>RBI Weekly Dashboard - India Forex Reserves, Gold, Rupee &amp; Economy</title>
 <script type="application/json" id="seo-data-snapshot">{"fetched_at":"2026-12-11T15:35:48.375Z","date_modified":"2026-12-11","temporal_coverage":"2025-12-26/2026-12-04","latest":{"date":"2026-12-04","total_usd":698588,"gold_usd":95934,"usd_inr":92.25,"nifty":25698.900390625,"sensex":83796.9375}}</script>
-<script type="application/ld+json" id="seo-dataset-schema">
+<!-- Structured data: the site's own identity only. No Dataset markup.
+     Google Search stopped using `Dataset` markup on 5 November 2025 - only
+     Dataset Search reads it - and this site asserts no redistribution licence,
+     so a Dataset entry here could never be honest or complete. The five that
+     were removed also carried two dead url values and a citation with a query
+     string. Removed on 12 December 2026; the reason is in CLAUDE.md, section
+     "Structured data". -->
+<script type="application/ld+json" id="seo-site-schema">
 {
   "@context": "https://schema.org",
   "@graph": [
@@ -106,173 +113,6 @@
       "publisher": {
         "@id": "https://rbiweeklydashboard.pages.dev/#organization"
       }
-    },
-    {
-      "@type": "Dataset",
-      "@id": "https://rbiweeklydashboard.pages.dev/#rbi-wss-dataset",
-      "name": "India weekly foreign-exchange reserves and market observations",
-      "description": "A dashboard dataset containing weekly observations as published or reported in RBI Weekly Statistical Supplement (WSS) source files and separately attributed market series. Observation dates, series definitions, units and sources are documented on this page. No redistribution licence is asserted here.",
-      "url": "https://rbiweeklydashboard.pages.dev/",
-      "creator": {
-        "@id": "https://rbiweeklydashboard.pages.dev/#organization"
-      },
-      "publisher": {
-        "@id": "https://rbiweeklydashboard.pages.dev/#organization"
-      },
-      "dateModified": "2026-12-11",
-      "temporalCoverage": "2025-12-26/2026-12-04",
-      "citation": [
-        "https://www.rbi.org.in/Scripts/BS_ViewWss.aspx",
-        "https://www.rbi.org.in/scripts/WSSView.aspx?Id=28234",
-        "https://www.fbil.org.in/",
-        "https://www.nseindia.com/reports-indices-historical-index-data",
-        "https://www.bseindia.com/indices/indexarchivedata"
-      ],
-      "spatialCoverage": {
-        "@type": "Place",
-        "name": "India"
-      },
-      "variableMeasured": [
-        "Foreign-exchange reserves",
-        "Gold holdings within reserves",
-        "USD/INR reference or spot rate",
-        "NIFTY 50 close",
-        "BSE SENSEX close"
-      ]
-    },
-    {
-      "@type": "Dataset",
-      "@id": "https://rbiweeklydashboard.pages.dev/#external-debt-dataset",
-      "name": "World Bank QEDS External Debt Rankings",
-      "description": "Quarterly External Debt Statistics (QEDS) from the World Bank covering gross external debt positions for 135+ economies, with India highlighted. Includes debt maturity splits and debt-to-reserves cover ratios.",
-      "url": "https://rbiweeklydashboard.pages.dev/data/external-debt.json",
-      "creator": {
-        "@id": "https://rbiweeklydashboard.pages.dev/#organization"
-      },
-      "publisher": {
-        "@id": "https://rbiweeklydashboard.pages.dev/#organization"
-      },
-      "dateModified": "2026-12-06",
-      "temporalCoverage": "2021Q1/2026Q1",
-      "spatialCoverage": {
-        "@type": "Place",
-        "name": "World"
-      },
-      "variableMeasured": [
-        "Gross external debt position",
-        "Total reserves incl. gold",
-        "Debt-to-reserves cover ratio",
-        "Short-term debt share"
-      ]
-    },
-    {
-      "@type": "Dataset",
-      "@id": "https://rbiweeklydashboard.pages.dev/#sentiment-dataset",
-      "name": "India Fear & Greed Sentiment History",
-      "description": "Daily composite Fear & Greed scores built from six signals: Nifty momentum, 52-week range position, India VIX percentiles, smallcap vs largecap breadth, USD/INR safe-haven demand, and NSDL FII equity flows.",
-      "url": "https://rbiweeklydashboard.pages.dev/data/sentiment-history.json",
-      "creator": {
-        "@id": "https://rbiweeklydashboard.pages.dev/#organization"
-      },
-      "publisher": {
-        "@id": "https://rbiweeklydashboard.pages.dev/#organization"
-      },
-      "dateModified": "2026-12-06",
-      "temporalCoverage": "2025-12-26/2026-11-27",
-      "spatialCoverage": {
-        "@type": "Place",
-        "name": "India"
-      },
-      "variableMeasured": [
-        "Composite Fear & Greed score (0-100)",
-        "Nifty vs 125-day MA",
-        "52-week range position",
-        "India VIX percentile",
-        "Smallcap-largecap spread",
-        "USD/INR 21-day change",
-        "FII equity net flows"
-      ]
-    },
-    {
-      "@type": "Dataset",
-      "@id": "https://rbiweeklydashboard.pages.dev/#fii-dii-dataset",
-      "name": "NSDL FII + NSE DII Daily Flow History",
-      "description": "Daily foreign institutional investor (FII) and domestic institutional investor (DII) equity and debt flows from NSDL and NSE, with gross buy/sell/net in INR crores.",
-      "url": "https://rbiweeklydashboard.pages.dev/data/fii-dii-history.json",
-      "creator": {
-        "@id": "https://rbiweeklydashboard.pages.dev/#organization"
-      },
-      "publisher": {
-        "@id": "https://rbiweeklydashboard.pages.dev/#organization"
-      },
-      "dateModified": "2026-12-06",
-      "temporalCoverage": "2025-12-26/2026-11-27",
-      "spatialCoverage": {
-        "@type": "Place",
-        "name": "India"
-      },
-      "variableMeasured": [
-        "FII equity net",
-        "FII debt net",
-        "DII equity net",
-        "FII equity gross buy/sell",
-        "DII gross buy/sell"
-      ]
-    },
-    {
-      "@type": "Dataset",
-      "@id": "https://rbiweeklydashboard.pages.dev/#forward-book-dataset",
-      "name": "RBI Forward Book Position (USD bn)",
-      "description": "Monthly RBI net forward position from RBI Bulletin Table 4A, cross-checked against Half-Yearly FX Reserves Reports. Covers March 2021 to present with maturity breakdown.",
-      "url": "https://rbiweeklydashboard.pages.dev/data/forex-weekly.json",
-      "creator": {
-        "@id": "https://rbiweeklydashboard.pages.dev/#organization"
-      },
-      "publisher": {
-        "@id": "https://rbiweeklydashboard.pages.dev/#organization"
-      },
-      "dateModified": "2026-12-06",
-      "temporalCoverage": "2021-03/2026-11",
-      "spatialCoverage": {
-        "@type": "Place",
-        "name": "India"
-      },
-      "variableMeasured": [
-        "Net forward position (USD bn)",
-        "Long/short maturity breakdown",
-        "Half-yearly report anchors"
-      ]
-    },
-    {
-      "@type": "DataCatalog",
-      "@id": "https://rbiweeklydashboard.pages.dev/#datacatalog",
-      "name": "RBI Weekly Dashboard Data Catalog",
-      "description": "Catalog of all datasets published by the RBI Weekly Dashboard including weekly reserves, external debt rankings, sentiment history, FII/DII flows, and forward-book series.",
-      "url": "https://rbiweeklydashboard.pages.dev/",
-      "creator": {
-        "@id": "https://rbiweeklydashboard.pages.dev/#organization"
-      },
-      "publisher": {
-        "@id": "https://rbiweeklydashboard.pages.dev/#organization"
-      },
-      "dateModified": "2026-12-06",
-      "dataset": [
-        {
-          "@id": "https://rbiweeklydashboard.pages.dev/#rbi-wss-dataset"
-        },
-        {
-          "@id": "https://rbiweeklydashboard.pages.dev/#external-debt-dataset"
-        },
-        {
-          "@id": "https://rbiweeklydashboard.pages.dev/#sentiment-dataset"
-        },
-        {
-          "@id": "https://rbiweeklydashboard.pages.dev/#fii-dii-dataset"
-        },
-        {
-          "@id": "https://rbiweeklydashboard.pages.dev/#forward-book-dataset"
-        }
-      ]
     }
   ]
 }

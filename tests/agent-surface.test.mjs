@@ -312,7 +312,7 @@ test("the homepage carries the metadata an agent resolves the entity from", asyn
 
 test("the JSON-LD is valid, complete and internally linked", async () => {
   const html = await read("public/index.html");
-  const match = html.match(/<script type="application\/ld\+json" id="seo-dataset-schema">([\s\S]*?)<\/script>/);
+  const match = html.match(/<script type="application\/ld\+json" id="seo-site-schema">([\s\S]*?)<\/script>/);
   assert.ok(match, "no JSON-LD block");
   const schema = JSON.parse(match[1]);
   const nodes = schema["@graph"];
@@ -321,8 +321,11 @@ test("the JSON-LD is valid, complete and internally linked", async () => {
   const org = nodes.find((node) => node["@type"] === "Organization");
   const site = nodes.find((node) => node["@type"] === "WebSite");
   const app = nodes.find((node) => node["@type"] === "WebApplication");
-  const dataset = nodes.find((node) => node["@type"] === "Dataset");
-  assert.ok(org && site && app && dataset, "missing a node");
+  assert.ok(org && site && app, "missing a node");
+  assert.ok(
+    !nodes.some((node) => node["@type"] === "Dataset"),
+    "Dataset markup was removed: Google Search stopped reading it on 5 November 2025"
+  );
 
   assert.equal(org["@id"], `${SITE}/#organization`);
   assert.equal(org.contactPoint["@type"], "ContactPoint");
@@ -336,9 +339,6 @@ test("the JSON-LD is valid, complete and internally linked", async () => {
 
   assert.equal(site.publisher["@id"], org["@id"]);
   assert.equal(app.publisher["@id"], org["@id"]);
-  assert.equal(dataset.creator["@id"], org["@id"]);
-  assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(dataset.dateModified));
-  assert.match(dataset.temporalCoverage, /^\d{4}-\d{2}-\d{2}\/\d{4}-\d{2}-\d{2}$/);
 });
 
 test("the social card is a 1200x630 PNG", async () => {

@@ -548,20 +548,9 @@ async function updateUI(){
     if (id.startsWith('snapshot-date-') || id === 'snapshot-observation') el.dateTime = latest.date;
     else if (id === 'snapshot-generated' && generated && !Number.isNaN(generated.getTime())) el.dateTime = generated.toISOString();
   }
-  const jsonLd = document.getElementById('seo-dataset-schema');
-  if (jsonLd && snapshot.date_modified && snapshot.temporal_coverage) {
-    try {
-      const schema = JSON.parse(jsonLd.textContent);
-      const dataset = schema['@graph'].find(item => item['@type'] === 'Dataset');
-      if (dataset) {
-        dataset.dateModified = snapshot.date_modified;
-        dataset.temporalCoverage = snapshot.temporal_coverage;
-        jsonLd.textContent = JSON.stringify(schema);
-      }
-    } catch (error) {
-      console.warn('Could not update dataset metadata from the static snapshot:', error);
-    }
-  }
+  // There is no Dataset JSON-LD to update: the block was removed because Google
+  // Search stopped using the type on 5 November 2025 and this site asserts no
+  // redistribution licence (see CLAUDE.md, "Structured data").
   document.getElementById('charts').classList.add('show');
   records.sort((a,b)=>a.date.localeCompare(b.date));
   const L=records[records.length-1], P=records.length>1?records[records.length-2]:null;

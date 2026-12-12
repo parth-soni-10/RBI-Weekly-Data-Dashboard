@@ -65,15 +65,11 @@ function injectSnapshot(html, rbiDataText) {
   if (!jsonPattern.test(output)) throw new Error("#seo-data-snapshot script is missing");
   output = output.replace(jsonPattern, (_, open, close) => `${open}${JSON.stringify(snapshot)}${close}`);
 
-  const schemaPattern = /(<script\b[^>]*\bid="seo-dataset-schema"[^>]*>)([\s\S]*?)(<\/script>)/;
-  const schemaMatch = schemaPattern.exec(output);
-  if (!schemaMatch) throw new Error("#seo-dataset-schema script is missing");
-  const schema = JSON.parse(schemaMatch[2]);
-  const dataset = schema["@graph"]?.find(item => item["@type"] === "Dataset");
-  if (!dataset) throw new Error("Dataset JSON-LD node is missing");
-  if (snapshot.date_modified) dataset.dateModified = snapshot.date_modified;
-  if (snapshot.temporal_coverage) dataset.temporalCoverage = snapshot.temporal_coverage;
-  output = output.replace(schemaPattern, (_, open, _body, close) => `${open}\n${JSON.stringify(schema, null, 2)}\n${close}`);
+  // No Dataset JSON-LD to refresh any more: Google Search stopped using that
+  // type on 5 November 2025 and the site cannot assert a redistribution
+  // licence, so the block was removed (see CLAUDE.md, "Structured data"). The
+  // dates a reader or a crawler needs are in #seo-data-snapshot above, which
+  // this function writes from the same run.
 
   // "What changed this week", from the same records: see public/week-changes.js
   // for why the page ships this baked and not only drawn by a script.
