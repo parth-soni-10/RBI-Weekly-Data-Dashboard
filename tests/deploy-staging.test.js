@@ -53,6 +53,17 @@ test("staging public/ produces the upload the Pages project expects", () => {
     for (const secret of [".env", ".dev.vars", ".assetsignore", "node_modules"]) {
       assert.ok(!fs.existsSync(path.join(OUT, secret)), `${secret} is not uploaded`);
     }
+
+    // The upload is the packed one. This is the production path: the platform
+    // runs this script, so anything the pack step does has to happen here or
+    // the site keeps shipping the unminified sources.
+    const staged = fs.readFileSync(path.join(OUT, "app.js"), "utf8");
+    const source = fs.readFileSync(path.join(ROOT, "public", "app.js"), "utf8");
+    assert.ok(staged.length < source.length * 0.75, "app.js is minified before upload");
+    assert.ok(!staged.includes("// "), "the staged app.js carries no line comments");
+    assert.ok(fs.existsSync(path.join(OUT, "site.css")), "the home page's one stylesheet is staged");
+    const home = fs.readFileSync(path.join(OUT, "index.html"), "utf8");
+    assert.equal((home.match(/rel="stylesheet"/g) || []).length, 1, "the home page has one blocking stylesheet");
   } finally {
     fs.rmSync(OUT, { recursive: true, force: true });
   }

@@ -74,10 +74,8 @@ export function bundleHomeStylesheets(html, bundleName = HOME_BUNDLE) {
   return html.replace(links, `\n<link rel="stylesheet" href="${bundleName}">\n`);
 }
 
-function main() {
-  const argv = process.argv.slice(2);
-  const at = argv.indexOf("--dir");
-  const dir = resolve(at >= 0 ? argv[at + 1] : ".pages-dist");
+/** Pack one staged directory. Called by the staging script and by hand. */
+export function packDirectory(dir) {
   if (!existsSync(dir)) {
     console.error(`pack-assets: ${dir} does not exist - stage the upload first`);
     process.exit(1);
@@ -124,6 +122,12 @@ function main() {
   } else {
     console.log(`  skip  ${HOME_BUNDLE} (a home stylesheet is not staged)`);
   }
+}
+
+function main() {
+  const argv = process.argv.slice(2);
+  const at = argv.indexOf("--dir");
+  packDirectory(resolve(at >= 0 ? argv[at + 1] : ".pages-dist"));
 }
 
 if (process.argv[1] && process.argv[1].endsWith("pack-assets.mjs")) main();
