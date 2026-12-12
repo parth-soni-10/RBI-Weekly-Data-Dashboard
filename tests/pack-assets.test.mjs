@@ -24,8 +24,12 @@ import { bundleHomeStylesheets, minifyText, targets } from "../tools/pack-assets
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
 
-test("the build packs the staged upload, and esbuild is a build dependency", () => {
-  assert.match(pkg.scripts.build, /node tools\/pack-assets\.mjs/, "npm run build runs the packer");
+test("the staging step packs the upload, and esbuild is a build dependency", () => {
+  // Not a second command the build runs: Cloudflare Pages runs the staging
+  // script itself, so a pack step only in package.json never reaches the site.
+  const staging = fs.readFileSync(path.join(ROOT, "tools", "deploy-pages.mjs"), "utf8");
+  assert.match(staging, /packDirectory\(out\)/, "the staging script packs the staged upload");
+  assert.match(pkg.scripts.build, /node tools\/deploy-pages\.mjs/, "npm run build stages, and staging packs");
   assert.ok(pkg.devDependencies && pkg.devDependencies.esbuild, "esbuild is declared, not assumed");
 });
 

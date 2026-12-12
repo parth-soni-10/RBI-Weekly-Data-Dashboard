@@ -4,6 +4,11 @@
  *
  *   node tools/deploy-pages.mjs --assets <dir> --out <dir>
  *
+ * This is also the Cloudflare Pages build command, so the pack step lives here
+ * and not in a second command the project does not run: every staged upload is
+ * minified (tools/pack-assets.mjs), whether a person ran `npm run build` or the
+ * platform ran this file. `--no-pack` stages the files untouched.
+ *
  * Why this exists. Cloudflare Pages uploads whatever directory it is handed and
  * serves it, and - unlike the Workers static-assets layer - it reads no ignore
  * file. Measured, not assumed: a probe deployment whose `.assetsignore` listed
@@ -28,10 +33,15 @@ import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import sitemapDates from "../scripts/sitemap-dates.js";
+import { packDirectory } from "./pack-assets.mjs";
 
-const flags = { assets: null, out: null };
+const flags = { assets: null, out: null, pack: true };
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i += 1) {
+  if (argv[i] === "--no-pack") {
+    flags.pack = false;
+    continue;
+  }
   const key = argv[i].replace(/^--/, "");
   if (!(key in flags)) {
     console.error(`deploy-pages: unknown option ${argv[i]}`);
@@ -177,6 +187,8 @@ if (!existsSync(join(out, "404.html"))) {
   );
   copied.push("404.html (generated)");
 }
+
+if (flags.pack) packDirectory(out);
 
 const indexPresent = existsSync(join(out, "index.html"));
 console.log(`deploy-pages: ${assets} -> ${out}`);
