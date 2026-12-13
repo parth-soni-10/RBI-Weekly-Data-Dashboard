@@ -11,9 +11,13 @@
 // fails on the old UTC cut and passes on the Dublin day.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { datePart, dublinDate } = require("../scripts/dublin-date.js");
 const dates = require("../scripts/sitemap-dates.js");
 const { buildRbiDataFile } = require("../scripts/fetch-all.js");
@@ -77,6 +81,30 @@ test("rbi-data's date_modified is the same Dublin day as the sitemap input", asy
 test("there is one Dublin rule, not a copy", () => {
   assert.equal(dates.datePart, datePart, "the sitemap re-exports the shared datePart");
   assert.equal(dates.dublinDate, dublinDate, "and the shared dublinDate");
+});
+
+// The rule is only really one rule if no other server script formats the zone
+// itself. scripts/check-citations.js used to keep its own Intl copy, which is
+// the drift this catches. public/app.js carries a browser copy on purpose: it
+// runs in the page, is served verbatim and cannot require a Node module.
+test("no server script carries a second copy of the zone rule", () => {
+  const OWNER = path.join("scripts", "dublin-date.js");
+  const offenders = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+        continue;
+      }
+      if (!/\.(js|mjs|cjs)$/.test(entry.name)) continue;
+      const relative = path.relative(ROOT, full);
+      if (relative === OWNER) continue;
+      if (readFileSync(full, "utf8").includes("Europe/Dublin")) offenders.push(relative);
+    }
+  };
+  for (const dir of ["scripts", "netlify", "tools", "functions"]) walk(path.join(ROOT, dir));
+  assert.deepEqual(offenders, [], "these files format Europe/Dublin themselves instead of requiring scripts/dublin-date.js");
 });
 
 test("the sentiment point is dated by the same Dublin day", () => {

@@ -106,9 +106,11 @@ scripts/sitemap-dates.js → the sitemap dates of the home page and the three
   lastmod before staging. The Dublin day itself lives in scripts/dublin-date.js
   (no Node imports, so a Pages Function can use it): rbi-data's date_modified,
   the sentiment point, the G-Sec live-check note, the crude "today" row, the
-  synthetic FII fallback dates and the browser's download/repo-chart day all
-  call that one rule. Every remaining UTC cut is an observation date read from a
-  source timestamp, not a date the site writes for "today" - keep it that way
+  synthetic FII fallback dates, the citation snapshot's checked_at and the
+  browser's download/repo-chart day all call that one rule. Every remaining UTC
+  cut is an observation date read from a source timestamp, not a date the site
+  writes for "today" - keep it that way. `tests/dublin-date.test.mjs` fails if a
+  server script formats Europe/Dublin itself instead of requiring the helper
 tools/build-sitemap-dates.mjs → `npm run sitemap:dates`: writes those dates;
   --print shows old and new per page; --check exits 1 when the file disagrees
   with git, has a bad date format or has a future date

@@ -21,6 +21,7 @@
  */
 const fs = require("fs");
 const path = require("path");
+const { dublinDate } = require("./dublin-date");
 
 const ROOT = path.join(__dirname, "..");
 const PUBLIC = path.join(ROOT, "public");
@@ -79,15 +80,12 @@ async function checkOne(url) {
   }
 }
 
-/** The Dublin calendar day, the repo's own rule for a published date. */
+/**
+ * The Dublin calendar day, the repo's own rule for a published date
+ * (scripts/dublin-date.js - not a second copy of the zone rule).
+ */
 function today() {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Dublin",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-  return parts;
+  return dublinDate(new Date());
 }
 
 async function main() {
