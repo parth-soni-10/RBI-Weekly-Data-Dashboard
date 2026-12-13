@@ -74,33 +74,11 @@ test("every sitemap date is a plain YYYY-MM-DD, and the home page matches data_u
   assert.equal(home[1], dates.datePart(data.data_updated_at), "home lastmod is the Dublin day of data_updated_at");
 });
 
-test("the home date follows the Dublin calendar, across both clock changes", () => {
-  // Ireland is UTC+0 in winter and UTC+1 in summer, so the day only differs
-  // from the UTC day for updates made between 23:00 and 00:00 UTC in summer.
-  const day = (value) => dates.datePart(value);
-
-  // 23:30 UTC in winter is 23:30 in Dublin: still the same day.
-  assert.equal(day("2026-01-15T23:30:00Z"), "2026-01-15");
-  // 23:30 UTC in summer is 00:30 the next morning in Dublin.
-  assert.equal(day("2026-07-10T23:30:00Z"), "2026-07-11");
-
-  // The March change (2026-03-29, 01:00 UTC): the hour before is GMT, the hour
-  // after is Irish Standard Time.
-  assert.equal(day("2026-03-29T00:30:00Z"), "2026-03-29");
-  assert.equal(day("2026-03-29T01:30:00Z"), "2026-03-29");
-  assert.equal(day("2026-03-28T23:30:00Z"), "2026-03-28", "the night before the change is still GMT");
-  assert.equal(day("2026-03-29T23:30:00Z"), "2026-03-30", "the night after the change is already +1");
-
-  // The October change (2026-10-25, 01:00 UTC): the hour before is +1, the
-  // hour after is GMT again.
-  assert.equal(day("2026-10-25T00:30:00Z"), "2026-10-25");
-  assert.equal(day("2026-10-25T01:30:00Z"), "2026-10-25");
-  assert.equal(day("2026-10-24T23:30:00Z"), "2026-10-25", "the night before the change is still +1");
-  assert.equal(day("2026-10-25T23:30:00Z"), "2026-10-25", "the night after the change is GMT again");
-
-  // The ordinary middle of a day, winter and summer.
-  assert.equal(day("2026-12-11T15:35:48.375Z"), "2026-12-11");
-  assert.equal(day("2026-07-10T12:00:00Z"), "2026-07-10");
+test("the home date goes through the one Dublin rule", () => {
+  // The clock-change cases belong to tests/dublin-date.test.mjs, which owns the
+  // rule. What only this module can show is that the sitemap re-exports that
+  // same function rather than cutting a UTC day of its own.
+  assert.equal(dates.datePart("2026-07-10T23:30:00Z"), "2026-07-11", "a late summer update is the next Dublin day");
 
   // The same rule reaches the home page entry itself.
   const home = dates.resolveHomeDate({

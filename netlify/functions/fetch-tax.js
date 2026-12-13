@@ -169,8 +169,5 @@ exports.handler = async () => {
   });
 };
 
-exports.parseWorkbook = parseWorkbook;
-exports.monthOfSheet = monthOfSheet;
-exports.grossOf = grossOf;
 exports.MANUAL = MANUAL;
 exports.SOURCE_URL = SOURCE_URL;

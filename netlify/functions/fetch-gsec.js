@@ -350,7 +350,6 @@ exports.handler = async () => {
 // Exported for tests/gsec-repo.test.js (same pattern as fetch-data.js sharing
 // helpers with data-latest.js): attach to the existing exports object -
 // reassigning module.exports here would orphan exports.handler above.
-exports.parseRbiStats = parseRbiStats;
 exports.mpcRangeEndIso = mpcRangeEndIso;
 exports.parseRepoDecision = parseRepoDecision;
 exports.REPO_HISTORY = REPO_HISTORY;
