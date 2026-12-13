@@ -215,35 +215,48 @@ async function buildMacroSnapshot({ priorText = null, timeoutMs = SOURCE_TIMEOUT
 const GUARDED = ["fii", "fxintv", "gsec", "tax", "reer", "debt"];
 
 /**
- * A saved fallback is allowed to stand while the publisher is unreachable, but
- * not forever: past 45 days the run says so out loud. Same window as the GST
- * manual point (`TAX_MAX_AGE_DAYS`), for the same reason - a figure that stopped
- * moving must not look current.
+ * One window for every guarded source. A value whose own date is older than
+ * this is stale: the tile is showing an old number as the newest one. The
+ * warning never fails a run - the figure is still the newest published one,
+ * the publisher is just late (item 157).
  */
-const DEBT_FALLBACK_MAX_DAYS = 45;
+const FALLBACK_MAX_DAYS = 45;
 
-/** Whole days since the debt fallback was captured, or NaN without a date. */
-function debtFallbackAgeDays(payload, now = new Date()) {
-  const anchor = payload && (payload.fallback_saved_at || payload.worldbank_lastupdated);
-  if (!anchor) return NaN;
-  const then = new Date(`${String(anchor).slice(0, 10)}T00:00:00Z`).getTime();
+/** The last day of a YYYY-MM month, so a monthly figure ages from its month end. */
+function lastDayOfMonth(month) {
+  const [y, m] = String(month).split("-").map(Number);
+  if (!y || !m) return null;
+  return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+}
+
+/**
+ * Whole days from a saved date to now, or NaN without a usable date. A plain
+ * YYYY-MM counts from the last day of that month: a monthly figure describes
+ * the month, so it ages from the month's end, not from its first day.
+ */
+function savedAgeDays(saved, now = new Date()) {
+  const raw = String(saved || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}(-\d{2})?$/.test(raw)) return NaN;
+  const iso = raw.length === 7 ? lastDayOfMonth(raw) : raw;
+  if (!iso) return NaN;
+  const then = new Date(`${iso}T00:00:00Z`).getTime();
   if (!Number.isFinite(then)) return NaN;
   return Math.floor((now.getTime() - then) / 86400000);
 }
 
-/** A one-line warning when the debt tile is a saved fallback past the window. */
-function debtFallbackWarning(sources, now = new Date()) {
-  const entry = (sources && sources.debt) || null;
-  const payload = entry && entry.payload;
-  if (!payload) return null;
-  const isFallback = entry.status === "fallback" || payload.status === "static fallback" || payload.fallback === true;
-  if (!isFallback) return null;
-  const days = debtFallbackAgeDays(payload, now);
-  const age = Number.isFinite(days) ? `${days} days old` : "of unknown age";
-  const over = !Number.isFinite(days) || days > DEBT_FALLBACK_MAX_DAYS;
-  if (!over) return null;
-  return `World Bank debt: the tile is showing the saved fallback of ${payload.fallback_saved_at || payload.worldbank_lastupdated || "an unknown date"} ` +
-    `(${age}), past the ${DEBT_FALLBACK_MAX_DAYS}-day window. The live QEDS call has not answered since.`;
+/** The one stale rule: past FALLBACK_MAX_DAYS, or undated, is stale. */
+function isStaleAge(days) {
+  return !Number.isFinite(days) || days > FALLBACK_MAX_DAYS;
+}
+
+/**
+ * The one warning line for a saved value past the window. `what` says which
+ * value the tile shows and how old it is, in that source's own words; the
+ * window and the advice are added here, so every source reads the same.
+ */
+function staleValueWarning(name, what, advice, days) {
+  if (!isStaleAge(days)) return null;
+  return `${name}: ${what}, past the ${FALLBACK_MAX_DAYS}-day window. ${advice}`;
 }
 
 /**
@@ -268,42 +281,7 @@ function sourceProblems(doc) {
   return problems;
 }
 
-/**
- * GST receipts are monthly, and GSTN posts the newest month about a month after
- * it ends - the workbook a little later than the PDF release. Past 45 days the
- * tile is showing an old month as "latest", which is the quiet rot item 114 was
- * about: nobody sees a stopped series. This is a warning, never a failure - the
- * figure is still the newest published one, the publisher is just late.
- */
-const TAX_MAX_AGE_DAYS = 45;
 
-/** The day a month's figure is published: the first of the next month. */
-function taxPublishedAt(month) {
-  const [y, m] = String(month || "").split("-").map(Number);
-  if (!y || !m) return null;
-  const d = new Date(Date.UTC(m === 12 ? y + 1 : y, m === 12 ? 0 : m, 1));
-  return d.toISOString().slice(0, 10);
-}
-
-/** Whole days since the newest GST point was published, or NaN without a date. */
-function taxAgeDays(payload, now = new Date()) {
-  const anchor = payload && (payload.published_at || taxPublishedAt(payload.month));
-  if (!anchor) return NaN;
-  const then = new Date(`${anchor}T00:00:00Z`).getTime();
-  if (!Number.isFinite(then)) return NaN;
-  return Math.floor((now.getTime() - then) / 86400000);
-}
-
-/** A one-line warning when the newest GST point is past TAX_MAX_AGE_DAYS. */
-function taxAgeWarning(sources, now = new Date()) {
-  const payload = (sources && sources.tax && sources.tax.payload) || null;
-  if (!payload || payload.gst_cr == null || !payload.month) return null;
-  const days = taxAgeDays(payload, now);
-  if (!Number.isFinite(days) || days <= TAX_MAX_AGE_DAYS) return null;
-  const how = payload.manual ? "manual entry" : "GSTN workbook";
-  return `GST receipts: the newest point is ${payload.month} (${how}), published ${days} days ago - ` +
-    `past the ${TAX_MAX_AGE_DAYS}-day window. Read the latest GSTN release or add the month by hand (see CLAUDE.md).`;
-}
 
 async function main() {
   const arg = name => {
@@ -336,7 +314,7 @@ async function main() {
   console.log(`Wrote ${OUT}`);
 }
 
-module.exports = { buildMacroSnapshot, sourceProblems, taxAgeWarning, taxAgeDays, TAX_MAX_AGE_DAYS, debtFallbackWarning, debtFallbackAgeDays, DEBT_FALLBACK_MAX_DAYS, SOURCES, GUARDED, EM_RANGES };
+module.exports = { buildMacroSnapshot, sourceProblems, FALLBACK_MAX_DAYS, savedAgeDays, isStaleAge, staleValueWarning, SOURCES, GUARDED, EM_RANGES };
 
 if (require.main === module) {
   main().catch(e => {

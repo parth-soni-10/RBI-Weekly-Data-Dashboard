@@ -39,6 +39,8 @@ require.cache[httpPath] = { id: httpPath, filename: httpPath, loaded: true, expo
 
 const tax = require("../netlify/functions/fetch-tax.js");
 const snapshot = require("../scripts/snapshot-macro.js");
+const guards = require("../scripts/verify-live.js");
+const taxSource = guards.STALE_SOURCES.find((s) => s.id === "tax");
 
 /** A workbook shaped like GSTN's: one sheet per month, gross total in column C. */
 function workbook(sheets) {
@@ -136,17 +138,15 @@ test("a failed fetch keeps the last good GST value in the snapshot", async () =>
 });
 
 test("a GST point older than 45 days warns, and one inside the window does not", () => {
-  const sources = {
-    tax: { status: "ok", payload: { month: "2026-11", gst_cr: 216548, manual: true, published_at: "2026-12-01" } },
-  };
-  assert.equal(snapshot.taxAgeWarning(sources, new Date("2027-01-10T00:00:00Z")), null, "40 days: quiet");
-  const late = snapshot.taxAgeWarning(sources, new Date("2027-01-20T00:00:00Z"));
+  const entry = { status: "ok", payload: { month: "2026-11", gst_cr: 216548, manual: true, published_at: "2026-12-01" } };
+  assert.equal(guards.staleSourceWarning(taxSource, entry, new Date("2027-01-10T00:00:00Z")), null, "40 days: quiet");
+  const late = guards.staleSourceWarning(taxSource, entry, new Date("2027-01-20T00:00:00Z"));
   assert.match(late, /2026-11/);
   assert.match(late, /manual entry/);
-  assert.match(late, /50 days/);
-  // An automated point with no published_at is aged from the first of the next month.
-  const auto = { tax: { payload: { month: "2026-09", gst_cr: 203520.76 } } };
-  assert.match(snapshot.taxAgeWarning(auto, new Date("2026-12-12T00:00:00Z")), /2026-09/);
+  assert.match(late, /50 days ago/);
+  // An automated point with no published_at is aged from the last day of its month.
+  const auto = { payload: { month: "2026-09", gst_cr: 203520.76 } };
+  assert.match(guards.staleSourceWarning(taxSource, auto, new Date("2026-12-12T00:00:00Z")), /2026-09/);
 });
 
 test("the committed snapshot carries a dated GST point inside the window", () => {
@@ -156,6 +156,6 @@ test("the committed snapshot carries a dated GST point inside the window", () =>
   assert.match(String(payload.month), /^\d{4}-\d{2}$/, "the point carries its month");
   assert.equal(typeof payload.gst_cr, "number");
   assert.match(payload.source_url, /gst\.gov\.in/);
-  assert.equal(snapshot.taxAgeWarning(doc.sources, new Date("2026-12-12T00:00:00Z")), null);
+  assert.equal(guards.staleSourceWarning(taxSource, doc.sources.tax, new Date("2026-12-12T00:00:00Z")), null);
   assert.deepEqual(snapshot.sourceProblems(doc), [], "the manual point is not a fallback and not an unexplained stop");
 });

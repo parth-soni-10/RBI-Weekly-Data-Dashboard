@@ -24,7 +24,7 @@
 
 const fs = require("fs");
 const path = require("path");
-const { taxAgeWarning, debtFallbackWarning } = require("./snapshot-macro.js");
+const { FALLBACK_MAX_DAYS, savedAgeDays, staleValueWarning } = require("./snapshot-macro.js");
 
 // Days after the newest week's PUBLICATION Friday. A healthy pipeline is 0-7
 // days past the newest publication whatever day the guard runs (the weekly job
@@ -145,65 +145,114 @@ async function checkNoFunctionCalls() {
 }
 
 /**
- * GST receipts are monthly and one point may be a manual entry, so a stale
- * month never trips the weekly freshness guard. It gets its own warning: a
- * `::warning::` annotation on the run, never a red job - the figure shown is
- * still the newest published one, and only the publisher's calendar moved.
+ * The six guarded sources, each with the date its own value carries. One rule
+ * turns that date into a warning for every one of them (`savedAgeDays` and
+ * `FALLBACK_MAX_DAYS` through `staleValueWarning`); the table only says where
+ * a source keeps its date and how its value is described, so the window is
+ * never copied per source. A source with `applies` only warns in one state:
+ * the debt tile warns only while it stands on a saved fallback, and the GST
+ * tile only with a dated figure.
  */
-function checkGstAge(now = new Date()) {
-  let sources = null;
-  try {
-    sources = JSON.parse(fs.readFileSync(MACRO_FILE, "utf8")).sources;
-  } catch (_) {
-    return { ok: true, warning: null, message: "macro-snapshot.json is not readable, GST age not checked" };
-  }
-  const warning = taxAgeWarning(sources, now);
-  const payload = (sources && sources.tax && sources.tax.payload) || {};
-  return {
-    ok: true,
-    warning,
-    message: warning
-      ? warning
-      : `newest GST point ${payload.month || "-"}${payload.manual ? " (manual entry)" : ""} is inside the ${45}-day window`,
-  };
+const newestPhrase = (noun) => (payload, saved, age) => `the newest ${noun} is ${saved} (${age})`;
+
+const STALE_SOURCES = [
+  {
+    id: "fii",
+    name: "FPI flows",
+    saved: (p) => p.as_of_date,
+    what: newestPhrase("NSDL reading"),
+    advice: "Read the latest NSDL flows table.",
+  },
+  {
+    id: "fxintv",
+    name: "RBI forward book",
+    saved: (p) => p.as_of,
+    what: newestPhrase("Bulletin month"),
+    advice: "Read the latest RBI Bulletin Table 4A.",
+  },
+  {
+    id: "gsec",
+    name: "10-year G-Sec",
+    saved: (p) => p.gsec_10y_date || ((p.yield_series || []).slice(-1)[0] || {}).date,
+    what: newestPhrase("FBIL yield point"),
+    advice: "Read the latest RBI Current Statistics page.",
+  },
+  {
+    id: "tax",
+    name: "GST receipts",
+    applies: (p) => p.gst_cr != null && !!p.month,
+    saved: (p) => p.published_at || p.month,
+    what: (p, saved, age, days) => `the newest point is ${p.month} (${p.manual ? "manual entry" : "GSTN workbook"}), ` +
+      (Number.isFinite(days) ? `published ${days} days ago` : "of unknown age"),
+    advice: "Read the latest GSTN release or add the month by hand (see CLAUDE.md).",
+  },
+  {
+    id: "reer",
+    name: "Rupee REER",
+    saved: (p) => p.latest_date,
+    what: newestPhrase("BIS reading"),
+    advice: "Read the latest BIS WS_EER release.",
+  },
+  {
+    id: "debt",
+    name: "World Bank debt",
+    applies: (payload, entry) => entry.status === "fallback" || payload.status === "static fallback" || payload.fallback === true,
+    saved: (p) => p.fallback_saved_at || p.worldbank_lastupdated,
+    what: (p, saved, age) => `the tile is showing the saved fallback of ${saved} (${age})`,
+    advice: "The live QEDS call has not answered since.",
+  },
+];
+
+/** The warning for one source, or null when its value is inside the window. */
+function staleSourceWarning(source, entry, now = new Date()) {
+  const payload = entry && entry.payload;
+  if (!payload) return null;
+  if (source.applies && !source.applies(payload, entry)) return null;
+  const saved = source.saved(payload);
+  const days = savedAgeDays(saved, now);
+  const age = Number.isFinite(days) ? `${days} days old` : "of unknown age";
+  return staleValueWarning(source.name, source.what(payload, saved || "an unknown date", age, days), source.advice, days);
 }
 
 /**
- * The World Bank debt tile can stand on its saved fallback while the API is
- * unreachable, and `sourceProblems()` already fails the run when such a
- * payload is about to be committed. This adds the audible part: when the
- * fallback has been standing past the 45-day window, the run carries a
- * `::warning::` annotation instead of passing quietly.
+ * One warning per guarded source whose value is past the window, so a number
+ * two months old cannot sit on the page looking current. These are warnings,
+ * never failures: the figure shown is still the newest published one, and only
+ * the publisher's calendar moved.
  */
-function checkDebtFallback(now = new Date()) {
+function staleValueWarnings(sources, now = new Date()) {
+  const warnings = [];
+  for (const source of STALE_SOURCES) {
+    const warning = staleSourceWarning(source, sources && sources[source.id], now);
+    if (warning) warnings.push(warning);
+  }
+  return {
+    warnings,
+    message: warnings.length
+      ? `${warnings.length} of ${STALE_SOURCES.length} guarded sources are past the ${FALLBACK_MAX_DAYS}-day window`
+      : `all ${STALE_SOURCES.length} guarded sources are inside the ${FALLBACK_MAX_DAYS}-day window`,
+  };
+}
+
+/** Read the committed snapshot and age every guarded source in it. */
+function checkStaleValues(now = new Date()) {
   let sources = null;
   try {
     sources = JSON.parse(fs.readFileSync(MACRO_FILE, "utf8")).sources;
   } catch (_) {
-    return { warning: null, message: "macro-snapshot.json is not readable, debt fallback not checked" };
+    return { warnings: [], message: "macro-snapshot.json is not readable, value ages not checked" };
   }
-  const warning = debtFallbackWarning(sources, now);
-  const entry = (sources && sources.debt) || {};
-  const payload = entry.payload || {};
-  return {
-    warning,
-    message: entry.status === "fallback"
-      ? `saved fallback of ${payload.fallback_saved_at || "an unknown date"} is inside the 45-day window`
-      : "live QEDS payload, no fallback in use",
-  };
+  return staleValueWarnings(sources, now);
 }
 
 async function main() {
   const fresh = checkFreshness();
   console.log(`${fresh.ok ? "✓" : "✗"} freshness: ${fresh.message}`);
 
-  const gst = checkGstAge();
-  if (gst.warning) console.log(`::warning::${gst.warning}`);
-  else console.log(`✓ GST receipts: ${gst.message}`);
-
-  const debt = checkDebtFallback();
-  if (debt.warning) console.log(`::warning::${debt.warning}`);
-  else console.log(`✓ World Bank debt: ${debt.message}`);
+  const stale = checkStaleValues();
+  if (stale.warnings.length) {
+    for (const warning of stale.warnings) console.log(`::warning::${warning}`);
+  } else console.log(`✓ value ages: ${stale.message}`);
 
   let live = { ok: false, url: "-", message: "skipped - no committed week to anchor on" };
   if (fresh.newest) {
@@ -230,7 +279,7 @@ async function main() {
   console.log("✓ data path healthy");
 }
 
-module.exports = { MAX_AGE_DAYS, newestWeek, ageDays, publicationOf, judgeLive, checkDeployedData, checkNoFunctionCalls, checkGstAge, checkDebtFallback };
+module.exports = { MAX_AGE_DAYS, newestWeek, ageDays, publicationOf, judgeLive, checkDeployedData, checkNoFunctionCalls, checkStaleValues, staleValueWarnings, staleSourceWarning, STALE_SOURCES };
 
 if (require.main === module) {
   main().catch(e => {
