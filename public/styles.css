@@ -257,7 +257,6 @@ header.header-scrolled{box-shadow:var(--shadow);border-bottom-color:var(--border
    the button, so it is read before the Reload control. */
 .data-vintage{flex:1 1 100%;font-size:11.5px;line-height:1.7;color:var(--ink2);font-family:var(--mono);letter-spacing:-.01em;min-height:3.4em}
 .data-vintage.stale{color:var(--warn-fg)}
-.data-vintage .v-stale{color:var(--warn-fg);font-weight:600}
 #log-box{
   background:var(--console-bg);border:1px solid var(--border);border-radius:var(--r2);
   padding:.6rem .85rem;height:118px;overflow-y:auto;flex:1 1 300px;
