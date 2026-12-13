@@ -29,11 +29,7 @@ compatibility_flags = ["nodejs_compat"]
 binding = "SYNC_KV"
 id = "722040ed409f423ca8d6ed9c8ca81153"
 
-[vars]
-# Non-secret coordinates: the repository the refresh workflow commits into, how
-# far back the forward-book walker may look, and the site's own address for the
-# RSS feed's channel link.
-GH_REPO = "parth-soni-10/RBI-Weekly-Data-Dashboard"
-GH_BRANCH = "main"
-REFRESH_WEEK_LIMIT = "8"
-RSS_SITE_URL = "https://rbiweeklydashboard.pages.dev/"
+# No [vars]. The refresh runs on a GitHub runner and its scripts read their
+# settings from the workflow's own environment, so a Pages var here would never
+# reach the process that uses it. The three the old Worker read (GH_REPO,
+# GH_BRANCH, REFRESH_WEEK_LIMIT) went with the Worker; nothing reads them now.

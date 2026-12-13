@@ -81,18 +81,13 @@ test("the page says a fallback is a saved copy, never a live reading", () => {
   assert.doesNotMatch(APP, /\+ \(fallback \? ' · fallback' : ''\)/, "the old quiet tail is gone");
 });
 
-test("a fallback past 45 days warns, and one inside the window does not", () => {
+// The 29-day / 92-day arithmetic is pinned once, for all six sources, in
+// tests/stale-value-warnings.test.mjs. What only this source can show is that
+// its warning names the day the curated copy was captured.
+test("a past-window debt warning names the day the saved copy was captured", () => {
   const entry = { status: "fallback", stale: true, payload: savedFallback };
-  assert.equal(
-    guards.staleSourceWarning(debtSource, entry, new Date("2026-10-10T00:00:00Z")),
-    null,
-    "29 days after capture is inside the window",
-  );
   const late = guards.staleSourceWarning(debtSource, entry, new Date("2026-12-12T00:00:00Z"));
   assert.match(late, /saved fallback of 2026-09-11/);
-  assert.match(late, /92 days old/);
-  assert.match(late, /past the 45-day window/);
-  assert.equal(snapshot.FALLBACK_MAX_DAYS, 45, "one constant for every guarded source");
 });
 
 test("the committed snapshot is live today, so the page keeps its current look", () => {

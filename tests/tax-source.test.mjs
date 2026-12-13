@@ -137,16 +137,14 @@ test("a failed fetch keeps the last good GST value in the snapshot", async () =>
   assert.equal(built.failed.length, 1);
 });
 
-test("a GST point older than 45 days warns, and one inside the window does not", () => {
+// The 45-day window and the month-age rule are pinned once, for all six
+// sources, in tests/stale-value-warnings.test.mjs. Only a manual GST point can
+// show which month it names and that it says so.
+test("a past-window manual GST point names its month and says it is a manual entry", () => {
   const entry = { status: "ok", payload: { month: "2026-11", gst_cr: 216548, manual: true, published_at: "2026-12-01" } };
-  assert.equal(guards.staleSourceWarning(taxSource, entry, new Date("2027-01-10T00:00:00Z")), null, "40 days: quiet");
   const late = guards.staleSourceWarning(taxSource, entry, new Date("2027-01-20T00:00:00Z"));
   assert.match(late, /2026-11/);
   assert.match(late, /manual entry/);
-  assert.match(late, /50 days ago/);
-  // An automated point with no published_at is aged from the last day of its month.
-  const auto = { payload: { month: "2026-09", gst_cr: 203520.76 } };
-  assert.match(guards.staleSourceWarning(taxSource, auto, new Date("2026-12-12T00:00:00Z")), /2026-09/);
 });
 
 test("the committed snapshot carries a dated GST point inside the window", () => {
