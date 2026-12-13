@@ -141,15 +141,17 @@ const STEPS = [
     path: INDEX,
     label: "Static SEO snapshot",
     run: ({ priorText, texts }) => {
-      // The crawlable snapshot baked into index.html (head meta + the hidden
-      // #snapshot-metrics block + the Dataset JSON-LD) is a function of
-      // rbi-data.json. Rebuild it from the text this run produced so a crawler
-      // that runs no JS sees the same newest week the dashboard renders.
+      // The crawlable snapshot baked into index.html (head meta, the hidden
+      // #snapshot-metrics block and the #seo-data-snapshot JSON) is a function
+      // of rbi-data.json. Rebuild it from the text this run produced so a
+      // crawler that runs no JS sees the same newest week the dashboard
+      // renders. There is no Dataset JSON-LD here to rebuild: that markup was
+      // removed, and CLAUDE.md ("Structured data") says why.
       if (priorText == null) return { text: null, detail: `skipped - ${INDEX} unavailable this run` };
       const source = texts.get(RBI);
       if (source == null) return { text: null, detail: `skipped - ${RBI} unavailable this run` };
       const text = injectSnapshot(priorText, source);
-      return { text, detail: "latest WSS figures + Dataset JSON-LD synchronized" };
+      return { text, detail: "latest WSS figures + crawlable snapshot synchronized" };
     },
   },
   {
