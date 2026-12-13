@@ -633,6 +633,10 @@
   <div id="cmp-body" hidden>
     <p id="cmp-summary" class="cmp-summary" aria-live="polite"></p>
     <div class="cmp-grid" id="cmp-grid"></div>
+    <div class="chart-card mt1">
+      <div class="chart-hdr"><div><h3 class="chart-title">Change between the two weeks</h3><div class="chart-note">Percent change, one bar per metric in the table below · a rise in USD/INR or EUR/INR means a weaker rupee</div></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(cmpChange,compare-change)" title="Download this chart as a PNG image" aria-label="Download the compare change chart as a PNG image"><i data-lucide="image-down"></i></button></span></div>
+      <div class="chart-wrap compact"><canvas id="cmpChange" role="img" aria-label="Bar chart of the percent change of each headline metric between the two selected weeks"></canvas></div>
+    </div>
     <div class="tbl-wrap mt1">
       <div class="tbl-header"><h2>Every metric, side by side</h2>
         <div class="hdr-actions"><button class="dl" data-click="dlCompareCSV"><i data-lucide="download"></i> Download as CSV</button></div>

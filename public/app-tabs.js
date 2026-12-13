@@ -238,19 +238,80 @@ async function renderCrudeSection() {
 }
 
 const CMP_METRICS = [
-  { key:'total_usd', label:'Forex reserves', unit:' USD mn', dec:0, pct:true },
-  { key:'total_inr', label:'Reserves (₹)',   unit:' ₹ cr',   dec:0, pct:true },
-  { key:'gold_usd',  label:'Gold reserves',  unit:' USD mn', dec:0, pct:true },
-  { key:'gold_inr',  label:'Gold (₹)',       unit:' ₹ cr',   dec:0, pct:true },
-  { key:'usd_inr',   label:'USD/INR',        unit:'',        dec:2, pct:'fx' },
-  { key:'eur_inr',   label:'EUR/INR',        unit:'',        dec:2, pct:'fx' },
-  { key:'nifty',     label:'Nifty 50',       unit:'',        dec:1, pct:true },
-  { key:'sensex',    label:'Sensex',         unit:'',        dec:1, pct:true },
+  { key:'total_usd', label:'Forex reserves', short:'Reserves $', unit:' USD mn', dec:0, pct:true },
+  { key:'total_inr', label:'Reserves (₹)',   short:'Reserves ₹', unit:' ₹ cr',   dec:0, pct:true },
+  { key:'gold_usd',  label:'Gold reserves',  short:'Gold $',     unit:' USD mn', dec:0, pct:true },
+  { key:'gold_inr',  label:'Gold (₹)',       short:'Gold ₹',     unit:' ₹ cr',   dec:0, pct:true },
+  { key:'usd_inr',   label:'USD/INR',        short:'USD/INR',    unit:'',        dec:2, pct:'fx' },
+  { key:'eur_inr',   label:'EUR/INR',        short:'EUR/INR',    unit:'',        dec:2, pct:'fx' },
+  { key:'nifty',     label:'Nifty 50',       short:'Nifty 50',   unit:'',        dec:1, pct:true },
+  { key:'sensex',    label:'Sensex',         short:'Sensex',     unit:'',        dec:1, pct:true },
 ];
 
 const cmpWeeks = () => records.filter(r => CMP_METRICS.some(m => r[m.key] != null));
 const cmpDelta = (b, a) => (a != null && b != null) ? b - a : null;
 const cmpPct   = (b, a) => (a != null && b != null && a !== 0) ? (b - a) / Math.abs(a) * 100 : null;
+
+/* The Compare tab's one chart: the percent change the table already lists, one
+   bar per metric, in the table's own order and with a short name each. No new
+   figure is computed here - `pct` is the same cmpPct() the table uses, so the
+   two can never disagree. */
+function cmpChartRows(){
+  const A = (cmpFrom && records.find(r => r.date === cmpFrom)) || null;
+  const B = (cmpTo && records.find(r => r.date === cmpTo)) || null;
+  if(!A || !B) return [];
+  return CMP_METRICS.map(m => ({
+    label: m.short, abs: cmpDelta(B[m.key], A[m.key]),
+    pct: cmpPct(B[m.key], A[m.key]), unit: m.unit.trim(), dec: m.dec,
+  })).filter(r => r.pct != null);
+}
+
+function renderCompareChart(){
+  const canvas = document.getElementById('cmpChange');
+  if(!canvas) return;
+  const rows = cmpChartRows();
+  if(!rows.length) return;
+  if(!chartGate('compare-change', canvas, () => renderCompareChart())) return;
+  if(charts['cmpChange']) charts['cmpChange'].destroy();
+  charts['cmpChange'] = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels: rows.map(r => r.label),
+      datasets: [{
+        label: 'Change %',
+        data: rows.map(r => Number(r.pct.toFixed(2))),
+        backgroundColor: rows.map(r => r.pct >= 0 ? G : R),
+        borderRadius: 3, borderSkipped: false,
+      }],
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: CH.tbg, titleColor: CH.tt, bodyColor: CH.tb,
+          borderColor: CH.up, borderWidth: 1,
+          callbacks: {
+            label: ctx => {
+              const r = rows[ctx.dataIndex];
+              const abs = r.abs == null ? '-' : `${r.abs >= 0 ? '+' : '−'}${Math.abs(r.abs).toLocaleString('en-IN', { maximumFractionDigits: r.dec })}${r.unit ? ' ' + r.unit : ''}`;
+              return `${r.pct >= 0 ? '+' : ''}${r.pct.toFixed(2)}% · ${abs}`;
+            },
+          },
+        },
+      },
+      scales: {
+        x: {
+          ticks: { color: tickC, font: { size: 10.5, family: 'Inter', weight: '500' },
+            callback: v => `${v > 0 ? '+' : ''}${v}%` },
+          grid: { color: gridC },
+        },
+        y: { ticks: { color: tickC, font: { size: 11, family: 'Inter', weight: '500' } }, grid: { display: false } },
+      },
+    },
+  });
+}
 
 function cmpEnsureDefaults(){
   const weeks = cmpWeeks();
@@ -320,6 +381,7 @@ function renderCompare(){
       <td class="${cls}">${p == null ? '-' : `${p >= 0 ? '+' : ''}${p.toFixed(2)}%`}</td>
     </tr>`;
   }).join('');
+  renderCompareChart();
 }
 
 function onCompareChange(which){
