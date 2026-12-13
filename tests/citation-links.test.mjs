@@ -10,11 +10,13 @@
 //     saved status in tests/fixtures/pmcares-links.json;
 //   - no saved status is a 404, and no page link is missing from the saved list
 //     (a new link must be checked and added, so a dead one cannot slip in);
+//   - every HTML file under public/ is read, so a citation on a page other than
+//     the home page or /about is not invisible;
 //   - the old `/assets/donation/pdf/` path is gone from every page.
 //
 // The suite reads the saved snapshot, not the network: a live HTTP check in a
 // test is slow and can fail for reasons that are not the page's fault. The file
-// records that every link answered 200 on 2026-12-12. Re-run the check and
+// records the day every link answered 200 (`checked_at`). Re-run the check and
 // update the file when the Fund changes its folder.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -26,13 +28,26 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLIC = path.join(ROOT, "public");
 const saved = JSON.parse(readFileSync(path.join(ROOT, "tests", "fixtures", "pmcares-links.json"), "utf8"));
 const indexHtml = readFileSync(path.join(PUBLIC, "index.html"), "utf8");
-const aboutHtml = readFileSync(path.join(PUBLIC, "about.html"), "utf8");
-const pages = { "index.html": indexHtml, "about.html": aboutHtml };
+
+/** Every .html file under `dir`, subfolders too - the set scripts/check-citations.js reads. */
+function htmlPages(dir = PUBLIC) {
+  const found = {};
+  const walk = (folder) => {
+    for (const entry of readdirSync(folder, { withFileTypes: true })) {
+      const full = path.join(folder, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith(".html")) found[path.relative(PUBLIC, full)] = readFileSync(full, "utf8");
+    }
+  };
+  walk(dir);
+  return found;
+}
+const pages = htmlPages();
 
 /** Every unique pmcares.gov.in href in a page. */
 function pmcaresLinks(html) {
   return [...new Set(
-    [...String(html).matchAll(/href="(https:\/\/pmcares\.gov\.in\/[^"]+)"/g)].map((m) => m[1])
+    [...String(html).matchAll(/href=["'](https:\/\/pmcares\.gov\.in\/[^"']+)["']/g)].map((m) => m[1])
   )].sort();
 }
 
@@ -61,12 +76,13 @@ test("the six audited-account links are present and were live when checked", () 
   }
 });
 
-test("every PM CARES link on the page has a saved, live status", () => {
+test("every PM CARES link on every page has a saved, live status", () => {
   for (const [name, html] of Object.entries(pages)) {
     const links = pmcaresLinks(html);
-    assert.ok(links.length > 0, `${name} has a PM CARES citation`);
+    if (!links.length) continue;
     assert.deepEqual(linkProblems(links, saved), [], `${name} citations are live`);
   }
+  assert.ok(pmcaresLinks(indexHtml).length > 0, "index.html has a PM CARES citation");
   for (const [url, entry] of Object.entries(saved.links)) {
     assert.notEqual(entry.status, 404, `${url} is not a dead link`);
   }
@@ -81,6 +97,25 @@ test("a new or dead link fails the check", () => {
   const first = links[0];
   withDead.links[first] = { ...withDead.links[first], status: 404 };
   assert.ok(linkProblems([first], withDead).some((p) => /saved status is 404/.test(p)));
+});
+
+// The saved status must be the document the address promises: a 200 HTML page
+// saved against a PDF address would pass the status check and still leave the
+// page's "open the PDF for the year you need" claim resting on nothing.
+test("each saved entry records the document its address promises", () => {
+  for (const [url, entry] of Object.entries(saved.links)) {
+    const isPage = entry.kind === "official-page";
+    assert.equal(entry.type, isPage ? "text/html" : "application/pdf", `${url} is saved as ${isPage ? "a page" : "a PDF"}`);
+  }
+});
+
+// The live checker and this test must read the same files. When the checker
+// walked only public/*.html, a citation added to a dated page or an embed was
+// checked by nobody, and the two halves could disagree without a failure.
+test("the live checker reads every page this test reads", async () => {
+  const { collectLinks } = await import("../scripts/check-citations.js");
+  const fromPages = [...new Set(Object.values(pages).flatMap(pmcaresLinks))].sort();
+  assert.deepEqual(collectLinks(), fromPages, "both halves see every PM CARES link on every page");
 });
 
 // The snapshot above cannot notice a link that dies after it was taken, which
@@ -116,8 +151,7 @@ test("a schedule runs the live citation check", () => {
 });
 
 test("the removed /assets/donation/pdf/ path is gone from every page", () => {
-  for (const name of readdirSync(PUBLIC).filter((file) => file.endsWith(".html"))) {
-    const html = readFileSync(path.join(PUBLIC, name), "utf8");
+  for (const [name, html] of Object.entries(pages)) {
     assert.doesNotMatch(html, /pmcares\.gov\.in\/assets\/donation\/pdf\//, `${name} has no dead donation path`);
   }
 });
