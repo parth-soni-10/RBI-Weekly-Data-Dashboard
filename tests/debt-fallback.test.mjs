@@ -25,7 +25,9 @@ const read = (p) => readFileSync(path.join(ROOT, p), "utf8");
 const require = createRequire(import.meta.url);
 
 const snapshot = require("../scripts/snapshot-macro.js");
+const guards = require("../scripts/verify-live.js");
 const debt = require("../netlify/functions/fetch-external-debt.js");
+const debtSource = guards.STALE_SOURCES.find((s) => s.id === "debt");
 
 const APP = read("public/app.js");
 
@@ -49,7 +51,7 @@ const savedFallback = debt._fallbackPayload("HTTP 503 on api.worldbank.org");
 
 test("a live QEDS payload passes as live", () => {
   assert.deepEqual(snapshot.sourceProblems(liveDoc()), [], "nothing is flagged when the API answered");
-  assert.equal(snapshot.debtFallbackWarning(liveDoc().sources, new Date("2026-12-12T00:00:00Z")), null);
+  assert.equal(guards.staleSourceWarning(debtSource, liveDoc().sources.debt, new Date("2026-12-12T00:00:00Z")), null);
 });
 
 test("a saved fallback is caught by the same guard as the other five sources", () => {
@@ -80,17 +82,17 @@ test("the page says a fallback is a saved copy, never a live reading", () => {
 });
 
 test("a fallback past 45 days warns, and one inside the window does not", () => {
-  const sources = { debt: { status: "fallback", stale: true, payload: savedFallback } };
+  const entry = { status: "fallback", stale: true, payload: savedFallback };
   assert.equal(
-    snapshot.debtFallbackWarning(sources, new Date("2026-10-10T00:00:00Z")),
+    guards.staleSourceWarning(debtSource, entry, new Date("2026-10-10T00:00:00Z")),
     null,
     "29 days after capture is inside the window",
   );
-  const late = snapshot.debtFallbackWarning(sources, new Date("2026-12-12T00:00:00Z"));
+  const late = guards.staleSourceWarning(debtSource, entry, new Date("2026-12-12T00:00:00Z"));
   assert.match(late, /saved fallback of 2026-09-11/);
   assert.match(late, /92 days old/);
   assert.match(late, /past the 45-day window/);
-  assert.equal(snapshot.DEBT_FALLBACK_MAX_DAYS, 45);
+  assert.equal(snapshot.FALLBACK_MAX_DAYS, 45, "one constant for every guarded source");
 });
 
 test("the committed snapshot is live today, so the page keeps its current look", () => {
@@ -98,6 +100,6 @@ test("the committed snapshot is live today, so the page keeps its current look",
   const entry = doc.sources.debt;
   assert.equal(entry.status, "ok", "the committed debt entry is a live fetch");
   assert.notEqual(entry.payload.status, "static fallback");
-  assert.equal(snapshot.debtFallbackWarning(doc.sources, new Date("2026-12-12T00:00:00Z")), null);
+  assert.equal(guards.staleSourceWarning(debtSource, doc.sources.debt, new Date("2026-12-12T00:00:00Z")), null);
   assert.deepEqual(snapshot.sourceProblems(doc), [], "the weekly guard is clean on the committed file");
 });
