@@ -127,7 +127,10 @@ scripts/update-fwd-monthly.js → auto-appends the newest MONTHLY Bulletin Table
   Bulletin issue 2021→now to fill/verify all month-ends (one-off)
 .github/workflows/      → refresh-data.yml is the weekly schedule (Friday
   22:00 UTC) and carries the one-shot backfill-decomp step; lighthouse.yml is
-  the page budget gate; citation-links.yml checks the PM CARES links
+  the page budget gate; citation-links.yml checks the PM CARES links and the
+  /about World Bank indicator, whose host answers a 403 bot challenge to any
+  script - the checker reads that as "needs a browser", not as a dead link
+  (`BROWSER_ONLY` in scripts/check-citations.js)
 wrangler.toml           → the site's one config: its Pages project - name,
   output directory, compatibility flags, the SYNC_KV binding and the refresh
   vars. Read by the deploy and by `wrangler pages dev public` alike

@@ -18,6 +18,12 @@
  * (`.github/workflows/citation-links.yml`); the test suite stays offline so a
  * slow or blocked host cannot turn a pull request red for a reason that is not
  * the page's fault.
+ *
+ * One citation is behind a bot challenge: `/about` links the World Bank's
+ * external-debt indicator, and `data.worldbank.org` answers 403 with a
+ * Cloudflare "Just a moment..." page to every script while a real browser
+ * opens it normally. A 403 from a host in `BROWSER_ONLY` means "needs a
+ * browser", not "the page is gone" - only a 404 or a 5xx still fails.
  */
 const fs = require("fs");
 const path = require("path");
@@ -31,6 +37,30 @@ const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 /**
+ * Hosts that put a bot challenge in front of every client that is not a
+ * browser: curl, Node's fetch and headless Chrome all get a 403 "Just a
+ * moment..." page, while a person's browser loads the page. A 403 on one of
+ * these is the challenge, not a dead citation.
+ */
+const BROWSER_ONLY = new Map([
+  ["data.worldbank.org", "Cloudflare challenge: 403 to any script, opens in a browser"],
+]);
+
+/** Every .html file under `dir`, subfolders too (`forex-reserves/`, `embed/`). */
+function htmlFiles(dir = PUBLIC) {
+  const files = [];
+  const walk = (folder) => {
+    for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
+      const full = path.join(folder, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith(".html")) files.push(full);
+    }
+  };
+  walk(dir);
+  return files;
+}
+
+/**
  * Every unique pmcares.gov.in address linked from `dir` - every HTML file
  * under `public/`, subfolders too (`forex-reserves/`, `embed/`). A citation on
  * a page the checker does not read is a link nobody checks, so the walk is the
@@ -38,19 +68,31 @@ const UA =
  */
 function collectLinks(dir = PUBLIC) {
   const links = new Set();
-  const walk = (folder) => {
-    for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
-      const full = path.join(folder, entry.name);
-      if (entry.isDirectory()) {
-        walk(full);
+  for (const file of htmlFiles(dir)) {
+    const html = fs.readFileSync(file, "utf8");
+    for (const match of html.matchAll(/href=["'](https:\/\/pmcares\.gov\.in\/[^"']+)["']/g)) links.add(match[1]);
+  }
+  return [...links].sort();
+}
+
+/**
+ * Every link on a browser-only host. These are real citations, so they are
+ * checked, but their status alone cannot judge them - see BROWSER_ONLY.
+ */
+function collectBrowserOnlyLinks(dir = PUBLIC) {
+  const links = new Set();
+  for (const file of htmlFiles(dir)) {
+    const html = fs.readFileSync(file, "utf8");
+    for (const match of html.matchAll(/href=["'](https:\/\/[^"']+)["']/g)) {
+      let host;
+      try {
+        host = new URL(match[1]).host;
+      } catch {
         continue;
       }
-      if (!entry.name.endsWith(".html")) continue;
-      const html = fs.readFileSync(full, "utf8");
-      for (const match of html.matchAll(/href=["'](https:\/\/pmcares\.gov\.in\/[^"']+)["']/g)) links.add(match[1]);
+      if (BROWSER_ONLY.has(host)) links.add(match[1]);
     }
-  };
-  walk(dir);
+  }
   return [...links].sort();
 }
 
@@ -75,6 +117,22 @@ function problemsFor(urls, results) {
     } else if (/\.pdf$/i.test(url) && !/pdf/i.test(result.type || "")) {
       problems.push(`${url}: answered ${result.status} as ${result.type || "no type"}, not a PDF`);
     }
+  }
+  return problems;
+}
+
+/**
+ * What is wrong with a browser-only citation. A 403 is the host's challenge
+ * talking to a script, not a dead page; a 404, a 5xx or no answer still fails.
+ */
+function browserOnlyProblems(urls, results) {
+  const problems = [];
+  for (const url of urls) {
+    const result = results[url];
+    if (!result) problems.push(`${url}: no result`);
+    else if (result.error) problems.push(`${url}: ${result.error}`);
+    else if (result.status === 403) continue;
+    else if (!(result.status >= 200 && result.status < 400)) problems.push(`${url}: answered ${result.status}`);
   }
   return problems;
 }
@@ -119,7 +177,19 @@ async function main() {
     console.log(`${shown.padEnd(34)} ${url}`);
   }
 
+  // The browser-only citations are checked too: a 403 from their host is the
+  // challenge, a 404 is still a dead source.
+  const browserOnly = collectBrowserOnlyLinks();
+  for (const url of browserOnly) {
+    results[url] = await checkOne(url);
+    const result = results[url];
+    const shown = result.error ? result.error : `${result.status} ${result.type}`;
+    const note = result.status === 403 ? ` (needs a browser: ${BROWSER_ONLY.get(new URL(url).host)})` : "";
+    console.log(`${shown.padEnd(34)} ${url}${note}`);
+  }
+
   const problems = problemsFor(urls, results);
+  problems.push(...browserOnlyProblems(browserOnly, results));
   // A page link the snapshot never saw is a link nobody checked.
   for (const url of urls) {
     if (!saved.links[url] && !update) problems.push(`${url}: not in ${path.relative(ROOT, FIXTURE)} - check it and add it`);
@@ -160,9 +230,12 @@ async function main() {
     process.exit(1);
   }
   console.log(`\n\u2713 ${urls.length} citation link(s) answer and hold their document`);
+  if (browserOnly.length) {
+    console.log(`  ${browserOnly.length} browser-only link(s) checked; a 403 from the host's challenge is accepted`);
+  }
 }
 
-module.exports = { collectLinks, problemsFor, checkOne };
+module.exports = { collectLinks, collectBrowserOnlyLinks, problemsFor, browserOnlyProblems, checkOne };
 
 if (require.main === module) {
   main().catch((error) => {
