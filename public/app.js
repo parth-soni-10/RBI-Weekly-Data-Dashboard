@@ -2005,6 +2005,18 @@ async function drawCrudePNG(){
   if(typeof renderCrudeSection === 'function') await renderCrudeSection();
 }
 
+/* The renderer behind the Compare chart's Download PNG button. That chart is
+   drawn from app-tabs.js too, and it needs the two weeks the tab's selects
+   hold - so the click waits for the file, sets the defaults and renders the
+   comparison, which draws the chart from the same figures as the table. */
+async function drawComparePNG(){
+  await loadTabs();
+  if(typeof renderCompare !== 'function' || !records.length) return;
+  cmpEnsureDefaults();
+  fillCompareSelects();
+  renderCompare();
+}
+
 /* The renderer behind each Download PNG button, by canvas id. The gate only
    knows a renderer once the page has queued it, and a click can arrive first:
    the reader taps while the data is still landing, the feed failed and the
@@ -2024,6 +2036,7 @@ const PNG_RENDERERS = {
   crudePrices: drawCrudePNG,
   crudePorts: drawCrudePNG,
   crudeVessels: drawCrudePNG,
+  cmpChange: drawComparePNG,
 };
 
 function dlChartPNG(id, name){

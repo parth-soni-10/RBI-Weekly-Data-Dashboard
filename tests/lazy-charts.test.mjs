@@ -19,6 +19,7 @@ const require = createRequire(import.meta.url);
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const html = fs.readFileSync(path.join(ROOT, "public", "index.html"), "utf8");
 const app = fs.readFileSync(path.join(ROOT, "public", "app.js"), "utf8");
+const tabs = fs.readFileSync(path.join(ROOT, "public", "app-tabs.js"), "utf8");
 const GATE = path.join(ROOT, "public", "chart-gate.js");
 
 /* A fresh copy of the gate for each test: it caches its observer and promise
@@ -331,19 +332,28 @@ const CRUDE_PNG = [
   ["crudeVessels", "crude-vessels"],
 ];
 
-/* The real source of one function or const, with its braces balanced. */
-function grabBlock(source, head) {
+/* The real source of one function, const or array, with its brackets balanced. */
+function grabBlock(source, head, open = "{", close = "}") {
   const at = source.indexOf(head);
-  assert.ok(at > 0, head + " is in app.js");
+  assert.ok(at > 0, head + " is in the page's own source");
   let depth = 0;
-  for (let i = source.indexOf("{", at); i < source.length; i += 1) {
-    if (source[i] === "{") depth += 1;
-    else if (source[i] === "}") {
+  for (let i = source.indexOf(open, at); i < source.length; i += 1) {
+    if (source[i] === open) depth += 1;
+    else if (source[i] === close) {
       depth -= 1;
       if (!depth) return source.slice(at, i + 1);
     }
   }
-  assert.fail("unbalanced braces after " + head);
+  assert.fail("unbalanced " + open + " after " + head);
+}
+
+/* The real source of a one-line const, e.g. the arrow that computes a change. */
+function grabLine(source, head) {
+  const at = source.indexOf(head);
+  assert.ok(at > 0, head + " is in the page's own source");
+  const line = source.slice(at, source.indexOf("\n", at));
+  assert.match(line, /;\s*$/, head + " is a one-line const");
+  return line;
 }
 
 async function waitFor(check, ms = 1000) {
@@ -356,12 +366,14 @@ async function waitFor(check, ms = 1000) {
 
 /* A page with just enough of a DOM to run dlChartPNG(): a canvas per canvas
    id, an anchor that records its download name, and a gate that draws on
-   demand. The crude renderer fills `crudeCharts` and nothing else, exactly as
-   app-tabs.js does. */
-function crudeClickPage() {
+   demand. Each tab renderer fills its own registry and nothing else, exactly as
+   app-tabs.js does. `hooks` replaces what the late tab file would define, after
+   the page exists. */
+function clickPage(extra = {}) {
   const saved = [];
   const drawn = [];
   const warnings = [];
+  const hooks = {};
   let tabsAsked = 0;
   const context = { fillStyle: "", fillRect() {}, drawImage() {} };
   const document = {
@@ -391,41 +403,46 @@ function crudeClickPage() {
       return Promise.resolve().then(() => run()).then(() => true);
     },
   };
-  const loadTabs = () => { tabsAsked += 1; return Promise.resolve(); };
-  const renderCrudeSection = async () => {
-    for (const [id] of CRUDE_PNG) crudeCharts[id] = { canvas: { id: id, width: 800, height: 300 } };
+  const params = {
+    document,
+    getComputedStyle: () => ({ getPropertyValue: () => "#ffffff" }),
+    dublinDay: () => "2026-12-12",
+    URL: { createObjectURL: () => "blob:1", revokeObjectURL() {} },
+    console: { warn: (message) => warnings.push(String(message)) },
+    charts,
+    crudeCharts,
+    ChartGate,
+    showSection: () => {},
+    navLinkFor: () => null,
+    loadTabs: () => { tabsAsked += 1; return Promise.resolve(); },
+    renderCrudeSection: async () => {
+      for (const [id] of CRUDE_PNG) crudeCharts[id] = { canvas: { id: id, width: 800, height: 300 } };
+    },
+    rebuildResGold: () => {},
+    renderUsableForexChart: () => {},
+    rebuildFx: () => {},
+    rebuildIdxClose: () => {},
+    renderFngHistory: () => {},
+    records: [],
+    cmpEnsureDefaults: () => {},
+    fillCompareSelects: () => {},
+    renderCompare: () => { if (hooks.renderCompare) hooks.renderCompare(); },
+    ...extra,
   };
   const make = new Function(
-    "document", "getComputedStyle", "dublinDay", "URL", "console",
-    "charts", "crudeCharts", "ChartGate", "showSection", "navLinkFor",
-    "loadTabs", "renderCrudeSection",
-    "rebuildResGold", "renderUsableForexChart", "rebuildFx", "rebuildIdxClose",
-    "renderFngHistory",
+    ...Object.keys(params),
     [
       grabBlock(app, "function saveChartPNG("),
       grabBlock(app, "function chartInstance("),
       grabBlock(app, "async function drawCrudePNG("),
+      grabBlock(app, "async function drawComparePNG("),
       grabBlock(app, "const PNG_RENDERERS = {"),
       grabBlock(app, "function dlChartPNG("),
       "return { PNG_RENDERERS, dlChartPNG, chartInstance };",
     ].join("\n")
   );
-  const page = make(
-    document,
-    () => ({ getPropertyValue: () => "#ffffff" }),
-    () => "2026-12-12",
-    { createObjectURL: () => "blob:1", revokeObjectURL() {} },
-    { warn: (message) => warnings.push(String(message)) },
-    charts,
-    crudeCharts,
-    ChartGate,
-    () => {},
-    () => null,
-    loadTabs,
-    renderCrudeSection,
-    () => {}, () => {}, () => {}, () => {}, () => {}
-  );
-  return { page, charts, crudeCharts, saved, drawn, warnings, tabsAsked: () => tabsAsked };
+  const page = make(...Object.values(params));
+  return { page, charts, crudeCharts, saved, drawn, warnings, hooks, tabsAsked: () => tabsAsked };
 }
 
 test("each crude chart carries the same Download PNG button as the others", () => {
@@ -455,7 +472,7 @@ test("the crude buttons are registered behind the crude tab's own renderer", () 
 });
 
 test("a crude Download PNG click saves a PNG before any draw was queued", async () => {
-  const page = crudeClickPage();
+  const page = clickPage();
   for (const [id, name] of CRUDE_PNG) {
     for (const key of Object.keys(page.crudeCharts)) delete page.crudeCharts[key];
     page.drawn.length = 0;
@@ -471,4 +488,74 @@ test("a crude Download PNG click saves a PNG before any draw was queued", async 
     assert.ok(page.tabsAsked() > 0, "the click loaded the tab file");
     page.saved.length = 0;
   }
+});
+
+/* Item 161: the Compare tab's chart. It draws from app-tabs.js like the crude
+   charts, but stores its instance in the dashboard's own `charts` map and shows
+   the percent change the table already lists. */
+test("the Compare chart carries the same Download PNG button and a renderer", () => {
+  assert.match(
+    html,
+    /<button class="dl" data-click="return dlChartPNG\(cmpChange,compare-change\)" title="Download this chart as a PNG image" aria-label="Download the [^"]+ chart as a PNG image"><i data-lucide="image-down"><\/i><\/button>/,
+    "the Compare chart has the button, label and icon the other charts have"
+  );
+  assert.match(html, /<canvas id="cmpChange" role="img" aria-label="[^"]+"/, "the canvas sits in the compare pane");
+
+  const map = grabBlock(app, "const PNG_RENDERERS = {");
+  assert.match(map, /\bcmpChange: drawComparePNG,/, "the compare chart is in PNG_RENDERERS");
+
+  const wrapper = grabBlock(app, "async function drawComparePNG(");
+  assert.match(wrapper, /await loadTabs\(\)/, "it waits for the tab file that is not on the first paint");
+  assert.match(wrapper, /renderCompare\(\)/, "then renders the comparison, which draws the chart");
+
+  assert.match(
+    grabBlock(tabs, "function renderCompare("),
+    /renderCompareChart\(\)/,
+    "renderCompare draws the chart, so it can never disagree with the table"
+  );
+});
+
+test("a Compare Download PNG click saves a PNG before any draw was queued", async () => {
+  const page = clickPage({ records: [{ date: "2025-12-12" }, { date: "2026-12-12" }] });
+  page.hooks.renderCompare = () => { page.charts.cmpChange = { canvas: { id: "cmpChange", width: 800, height: 300 } }; };
+
+  assert.equal(page.page.chartInstance("cmpChange"), null, "the chart was never drawn");
+  assert.equal(page.page.dlChartPNG("cmpChange", "compare-change"), false, "the click answers at once");
+  await waitFor(() => page.saved.length > 0);
+
+  assert.deepEqual(page.saved, ["rbi-compare-change-2026-12-12.png"], "the click saved its PNG");
+  assert.deepEqual(page.drawn, ["cmpChange"], "the gate was asked to draw that canvas");
+  assert.deepEqual(page.warnings, [], "nothing was reported as missing");
+  assert.ok(page.tabsAsked() > 0, "the click loaded the tab file");
+});
+
+test("the Compare chart plots the same percent change as its table", () => {
+  const from = { date: "2025-12-12", total_usd: 700000, total_inr: 5800000, gold_usd: 60000, gold_inr: 500000, usd_inr: 90, eur_inr: 100, nifty: 25000, sensex: 82000 };
+  const to = { date: "2026-12-12", total_usd: 707000, total_inr: 5800000, gold_usd: 59400, gold_inr: 505000, usd_inr: 91.8, eur_inr: 99, nifty: 25500, sensex: 82000 };
+  const make = new Function(
+    "records", "cmpFrom", "cmpTo",
+    [
+      grabBlock(tabs, "const CMP_METRICS = [", "[", "]"),
+      grabLine(tabs, "const cmpDelta"),
+      grabLine(tabs, "const cmpPct"),
+      grabBlock(tabs, "function cmpChartRows("),
+      "return cmpChartRows();",
+    ].join("\n")
+  );
+  const rows = make([from, to], from.date, to.date);
+
+  assert.deepEqual(
+    rows.map((r) => r.label),
+    ["Reserves $", "Reserves ₹", "Gold $", "Gold ₹", "USD/INR", "EUR/INR", "Nifty 50", "Sensex"],
+    "one bar per metric, in the table's own order, with short names"
+  );
+  assert.deepEqual(rows.map((r) => Number(r.pct.toFixed(2))), [1, 0, -1, 1, 2, -1, 2, 0], "the bars are the table's percent change");
+  assert.deepEqual(
+    rows.map((r) => Number(r.abs.toFixed(4))),
+    [7000, 0, -600, 5000, 1.8, -1, 500, 0],
+    "and they carry the absolute change for the tooltip"
+  );
+
+  const partial = make([from, { date: "2026-12-12", total_usd: 700000 }], from.date, "2026-12-12");
+  assert.deepEqual(partial.map((r) => r.label), ["Reserves $"], "a metric with no reading on one side is left out, never drawn as zero");
 });
