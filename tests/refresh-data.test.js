@@ -154,9 +154,9 @@ test("commitMessage names the files and lists what each step did", () => {
 
 // ── The crawlable snapshot ──────────────────────────────────────────────────
 // The static HTML a crawler sees (head meta, the hidden #snapshot-metrics block,
-// the Dataset JSON-LD) is baked from rbi-data.json. These pin the two ways that
-// used to fall out of sync: the builder stripping the metadata the snapshot reads,
-// and the snapshot itself not being rebuilt by the plan.
+// the #seo-data-snapshot JSON) is baked from rbi-data.json. These pin the two
+// ways that used to fall out of sync: the builder stripping the metadata the
+// snapshot reads, and the snapshot itself not being rebuilt by the plan.
 test("an unchanged RBI run keeps the SEO metadata instead of stripping it", async () => {
   const prior = JSON.stringify({
     fetched_at: "2026-10-17T00:00:00.000Z",
