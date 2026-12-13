@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-13T00:30:43.622Z",
+  "fetched_at": "2026-12-13T03:17:28.883Z",
   "generated_by": "scripts/snapshot-macro.js",
   "note": "Committed by the weekly GitHub Action (refresh-data.yml). A source marked stale kept its last good copy; fetched_at says when that copy was taken.",
   "sources": {
@@ -7,10 +7,10 @@
       "label": "FPI equity and debt flows (NSDL)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-13T00:30:17.429Z",
+      "fetched_at": "2026-12-13T03:16:57.515Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-13T00:30:18.403Z",
+        "fetched_at": "2026-12-13T03:17:03.668Z",
         "source": "NSDL FPI daily flows",
         "status": "ok",
         "as_of_date": "2026-12-11",
@@ -22,10 +22,10 @@
       "label": "FII/DII daily flow history (NSDL + NSE)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-13T00:30:18.403Z",
+      "fetched_at": "2026-12-13T03:17:03.668Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-13T00:30:20.406Z",
+        "fetched_at": "2026-12-13T03:17:07.196Z",
         "source": "NSDL Monthly (FII split) + NSE fii-dii (DII)",
         "status": "ok",
         "as_of_date": "2026-12-11",
@@ -128,10 +128,10 @@
       "label": "RBI forward book (RBI Bulletin)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-13T00:30:20.406Z",
+      "fetched_at": "2026-12-13T03:17:07.196Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-13T00:30:24.476Z",
+        "fetched_at": "2026-12-13T03:17:11.769Z",
         "source": "RBI Bulletin Table 4A (monthly) - cross-checked to Half-Yearly FX Reserves Reports",
         "status": "ok",
         "month": "2026-09",
@@ -474,7 +474,7 @@
             "source": "RBI Bulletin Table 4A (Maturity Breakdown of Outstanding Forwards), as on September 30, 2026"
           }
         ],
-        "live_checked_at": "2026-12-13T00:30:24.476Z",
+        "live_checked_at": "2026-12-13T03:17:11.769Z",
         "updated_live": true,
         "stopped_reason": null,
         "note": "RBI's net forward position, month-end, USD bn (signed): net assets while long, net liabilities while short. Month-end figures come from the RBI Bulletin's Current Statistics table 4A (Maturity Breakdown of Outstanding Forwards); scripts/update-fwd-monthly.js folds new months into the committed series, and this endpoint also live-checks the newest table. Mar/Sep points are cross-checked to RBI's Half-Yearly FX Reserves Reports. RBI publishes no currency split, so there is no separate euro forward figure."
@@ -484,10 +484,10 @@
       "label": "10-year G-Sec yield (RBI/FBIL) and repo path",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-13T00:30:24.476Z",
+      "fetched_at": "2026-12-13T03:17:11.769Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-13T00:30:32.480Z",
+        "fetched_at": "2026-12-13T03:17:19.774Z",
         "source_yield": "RBI Current Statistics - 10-Year G-Sec Par Yield (FBIL)",
         "gsec_10y_yield_pct": 7.34,
         "gsec_10y_date": "2026-12-04",
@@ -671,10 +671,10 @@
       "label": "CBIC tax receipts (PIB)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-13T00:30:32.480Z",
+      "fetched_at": "2026-12-13T03:17:19.774Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-13T00:30:32.480Z",
+        "fetched_at": "2026-12-13T03:17:19.774Z",
         "status": "ok",
         "month": "2026-11",
         "gst_cr": 216548,
@@ -748,10 +748,10 @@
       "label": "Rupee REER (BIS broad basket)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-13T00:30:34.969Z",
+      "fetched_at": "2026-12-13T03:17:20.621Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-13T00:30:35.466Z",
+        "fetched_at": "2026-12-13T03:17:21.143Z",
         "source": "BIS broad REER, India (64 economies, CPI-based)",
         "basis": "BIS broad basket - not RBI's 36-country index",
         "status": "ok",
@@ -813,10 +813,10 @@
       "label": "Fear & Greed composite (Yahoo + NSDL)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-13T00:30:35.466Z",
+      "fetched_at": "2026-12-13T03:17:21.143Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-13T00:30:37.772Z",
+        "fetched_at": "2026-12-13T03:17:24.226Z",
         "source": "Yahoo Finance (^NSEI, ^INDIAVIX, NIFTYSMLCAP250.NS, USDINR=X) + NSDL FPI flows (server-side)",
         "score": 76,
         "label": "Extreme greed",
@@ -874,10 +874,10 @@
       "label": "World Bank QEDS borrower ranking",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-13T00:30:37.772Z",
+      "fetched_at": "2026-12-13T03:17:24.226Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-13T00:30:37.870Z",
+        "fetched_at": "2026-12-13T03:17:24.306Z",
         "source": "World Bank Quarterly External Debt Statistics, SDDS+GDDS (gross external debt position, all sectors, USD) + WDI reserves (FI.RES.TOTL.CD)",
         "source_url": "https://api.worldbank.org/v2/country/all/indicator/DT.DOD.DECT.CD.AR.US?format=json&source=22&mrnev=1",
         "indicator": "DT.DOD.DECT.CD.AR.US / DT.DOD.DECT.CD.TL.US + FI.RES.TOTL.CD",
@@ -2033,10 +2033,10 @@
       "label": "Crude imports and prices (PPAC + Yahoo)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-13T00:30:37.871Z",
+      "fetched_at": "2026-12-13T03:17:24.307Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-13T00:30:43.196Z",
+        "fetched_at": "2026-12-13T03:17:28.580Z",
         "live_prices": {
           "brent": 84.77,
           "brent_date": "2026-12-11",
@@ -3797,6 +3797,30 @@
         },
         "india_bound_tankers": [
           {
+            "name": "ATLAS CURRENT",
+            "imo": 9417452,
+            "mmsi": 636026561,
+            "dwt": 105187,
+            "vessel_class": "Aframax",
+            "destination": "SIKKA",
+            "origin": "",
+            "speed_knots": 13.6,
+            "nav_status": "Under way using engine",
+            "barrels_est": 693919
+          },
+          {
+            "name": "LEBRE",
+            "imo": 9255672,
+            "mmsi": 667001242,
+            "dwt": 105330,
+            "vessel_class": "Aframax",
+            "destination": "PARADIP ANCH",
+            "origin": "Russia / Baltic",
+            "speed_knots": 1.6,
+            "nav_status": "At anchor",
+            "barrels_est": 694862
+          },
+          {
             "name": "TORM EVELYN",
             "imo": 9456927,
             "mmsi": 219499000,
@@ -3807,6 +3831,42 @@
             "speed_knots": 0,
             "nav_status": "At anchor",
             "barrels_est": 492176
+          },
+          {
+            "name": "CAVELA",
+            "imo": 9259733,
+            "mmsi": 667001339,
+            "dwt": 159149,
+            "vessel_class": "Suezmax",
+            "destination": "MUMBAI",
+            "origin": "Mediterranean",
+            "speed_knots": 12,
+            "nav_status": "Under way",
+            "barrels_est": 1049906
+          },
+          {
+            "name": "PHOTINI",
+            "imo": 9753363,
+            "mmsi": 538013060,
+            "dwt": 157392,
+            "vessel_class": "Suezmax",
+            "destination": "MUMBAI",
+            "origin": "UAE / Abu Dhabi",
+            "speed_knots": 0,
+            "nav_status": "Moored",
+            "barrels_est": 1038315
+          },
+          {
+            "name": "AMAZON",
+            "imo": 9292204,
+            "mmsi": 461000219,
+            "dwt": 105926,
+            "vessel_class": "Aframax",
+            "destination": "MUMBAI",
+            "origin": "",
+            "speed_knots": 11.7,
+            "nav_status": "Under way",
+            "barrels_est": 698794
           },
           {
             "name": "LAZURIT",
@@ -3821,16 +3881,100 @@
             "barrels_est": 706031
           },
           {
-            "name": "ATLAS CURRENT",
-            "imo": 9417452,
-            "mmsi": 636026561,
-            "dwt": 105187,
+            "name": "BLACK MARLIN",
+            "imo": 9235725,
+            "mmsi": 631010177,
+            "dwt": 105166,
+            "vessel_class": "Aframax",
+            "destination": "CHENNAI",
+            "origin": "Mediterranean",
+            "speed_knots": 0,
+            "nav_status": "Under way using engine",
+            "barrels_est": 693780
+          },
+          {
+            "name": "MONTESTENA",
+            "imo": 9585883,
+            "mmsi": 255804740,
+            "dwt": 159372,
+            "vessel_class": "Suezmax",
+            "destination": "MUMBAI ANCH",
+            "origin": "",
+            "speed_knots": 0,
+            "nav_status": "Moored",
+            "barrels_est": 1051377
+          },
+          {
+            "name": "JAG LARA",
+            "imo": 9488023,
+            "mmsi": 419001562,
+            "dwt": 105258,
             "vessel_class": "Aframax",
             "destination": "SIKKA",
             "origin": "",
-            "speed_knots": 13.4,
-            "nav_status": "Under way using engine",
-            "barrels_est": 693919
+            "speed_knots": 12.3,
+            "nav_status": "Under way",
+            "barrels_est": 694387
+          },
+          {
+            "name": "HAFNIA DESPINA",
+            "imo": 9796494,
+            "mmsi": 563068400,
+            "dwt": 109990,
+            "vessel_class": "Aframax",
+            "destination": "VADINAR",
+            "origin": "",
+            "speed_knots": 12.1,
+            "nav_status": "Under way",
+            "barrels_est": 725604
+          },
+          {
+            "name": "STENA SUNRISE",
+            "imo": 9592214,
+            "mmsi": 265076170,
+            "dwt": 158886,
+            "vessel_class": "Suezmax",
+            "destination": "MUMBAI",
+            "origin": "",
+            "speed_knots": 0,
+            "nav_status": "Under way",
+            "barrels_est": 1048171
+          },
+          {
+            "name": "ASTRA MARIS",
+            "imo": 9330874,
+            "mmsi": 636021483,
+            "dwt": 158826,
+            "vessel_class": "Suezmax",
+            "destination": "SIKKA",
+            "origin": "",
+            "speed_knots": 12.4,
+            "nav_status": "Under way",
+            "barrels_est": 1047775
+          },
+          {
+            "name": "MONTE URBASA",
+            "imo": 9785835,
+            "mmsi": 255806023,
+            "dwt": 156400,
+            "vessel_class": "Suezmax",
+            "destination": "MUNDRA",
+            "origin": "West Africa",
+            "speed_knots": 13.1,
+            "nav_status": "Under way",
+            "barrels_est": 1031771
+          },
+          {
+            "name": "FEARLESS WARRIOR",
+            "imo": 1028736,
+            "mmsi": 636024894,
+            "dwt": 156885,
+            "vessel_class": "Suezmax",
+            "destination": "SIKKA",
+            "origin": "",
+            "speed_knots": 12.9,
+            "nav_status": "Under way",
+            "barrels_est": 1034970
           },
           {
             "name": "ABUNDANT WARRIOR",
@@ -3845,6 +3989,126 @@
             "barrels_est": 771684
           },
           {
+            "name": "MIGJORN",
+            "imo": 9438406,
+            "mmsi": 352005443,
+            "dwt": 158475,
+            "vessel_class": "Suezmax",
+            "destination": "VADINAR",
+            "origin": "",
+            "speed_knots": 13.1,
+            "nav_status": "Under way",
+            "barrels_est": 1045460
+          },
+          {
+            "name": "TRIDENT 9",
+            "imo": 9241607,
+            "mmsi": 538011311,
+            "dwt": 164262,
+            "vessel_class": "Suezmax",
+            "destination": "CHENNAI ANCH",
+            "origin": "Persian Gulf",
+            "speed_knots": 0,
+            "nav_status": "Under way",
+            "barrels_est": 1083636
+          },
+          {
+            "name": "MOTELE OLA",
+            "imo": 9399492,
+            "mmsi": 636025628,
+            "dwt": 156853,
+            "vessel_class": "Suezmax",
+            "destination": "MUMBAI ANCH",
+            "origin": "",
+            "speed_knots": 12.8,
+            "nav_status": "Under way",
+            "barrels_est": 1034759
+          },
+          {
+            "name": "EAGLE VENICE",
+            "imo": 9728710,
+            "mmsi": 563035900,
+            "dwt": 298991,
+            "vessel_class": "VLCC",
+            "destination": "SIKKA",
+            "origin": "",
+            "speed_knots": 12.7,
+            "nav_status": "Restricted",
+            "barrels_est": 1972444
+          },
+          {
+            "name": "STI ROSE",
+            "imo": 9696682,
+            "mmsi": 538006037,
+            "dwt": 109999,
+            "vessel_class": "Aframax",
+            "destination": "MUMBAI",
+            "origin": "US Gulf",
+            "speed_knots": 11.5,
+            "nav_status": "Under way using engine",
+            "barrels_est": 725663
+          },
+          {
+            "name": "SEAGRACE",
+            "imo": 9934826,
+            "mmsi": 256254000,
+            "dwt": 157747,
+            "vessel_class": "Suezmax",
+            "destination": "MUMBAI",
+            "origin": "Mediterranean",
+            "speed_knots": 1.6,
+            "nav_status": "Under way",
+            "barrels_est": 1040657
+          },
+          {
+            "name": "TASSOS",
+            "imo": 9408695,
+            "mmsi": 631010156,
+            "dwt": 156436,
+            "vessel_class": "Suezmax",
+            "destination": "VADINAR",
+            "origin": "Mediterranean",
+            "speed_knots": 0,
+            "nav_status": "Under way using engine",
+            "barrels_est": 1032008
+          },
+          {
+            "name": "C.GENUINE",
+            "imo": 9929663,
+            "mmsi": 636021562,
+            "dwt": 300419,
+            "vessel_class": "VLCC",
+            "destination": "SIKKA",
+            "origin": "",
+            "speed_knots": 10.9,
+            "nav_status": "Under way",
+            "barrels_est": 1981864
+          },
+          {
+            "name": "VIETNAM PROSPERITY",
+            "imo": 9709087,
+            "mmsi": 636026128,
+            "dwt": 299320,
+            "vessel_class": "VLCC",
+            "destination": "MUNDRA",
+            "origin": "",
+            "speed_knots": 14.7,
+            "nav_status": "Under way",
+            "barrels_est": 1974614
+          },
+          {
+            "name": "ALMI SKY",
+            "imo": 9579523,
+            "mmsi": 636015761,
+            "dwt": 157787,
+            "vessel_class": "Suezmax",
+            "destination": "MUMBAI",
+            "origin": "",
+            "speed_knots": 11,
+            "nav_status": "Restricted",
+            "barrels_est": 1040921
+          },
+          {
             "name": "TORM HERDIS",
             "imo": 9797981,
             "mmsi": 219029326,
@@ -3855,6 +4119,78 @@
             "speed_knots": 7.5,
             "nav_status": "Under way",
             "barrels_est": 759374
+          },
+          {
+            "name": "VLADIMIR VINOGRADOV",
+            "imo": 9842188,
+            "mmsi": 273295230,
+            "dwt": 112960,
+            "vessel_class": "Aframax",
+            "destination": "KOCHI",
+            "origin": "",
+            "speed_knots": 14.2,
+            "nav_status": "Under way",
+            "barrels_est": 745197
+          },
+          {
+            "name": "DESH RAKSHAK",
+            "imo": 9243021,
+            "mmsi": 419472000,
+            "dwt": 113918,
+            "vessel_class": "Aframax",
+            "destination": "MUMBAI ANCH",
+            "origin": "",
+            "speed_knots": 0.1,
+            "nav_status": "Under way",
+            "barrels_est": 751517
+          },
+          {
+            "name": "KASHIMASAN",
+            "imo": 9329863,
+            "mmsi": 419001728,
+            "dwt": 306033,
+            "vessel_class": "VLCC",
+            "destination": "SIKKA ANCH",
+            "origin": "",
+            "speed_knots": 9.5,
+            "nav_status": "Under way",
+            "barrels_est": 2018900
+          },
+          {
+            "name": "DESH PREM",
+            "imo": 9232917,
+            "mmsi": 419471000,
+            "dwt": 113976,
+            "vessel_class": "Aframax",
+            "destination": "MUMBAI ANCH",
+            "origin": "",
+            "speed_knots": 5.7,
+            "nav_status": "At anchor",
+            "barrels_est": 751900
+          },
+          {
+            "name": "DESH BHAKT",
+            "imo": 9232905,
+            "mmsi": 419474000,
+            "dwt": 113928,
+            "vessel_class": "Aframax",
+            "destination": "MUMBAI ANCH",
+            "origin": "",
+            "speed_knots": 11.5,
+            "nav_status": "Under way",
+            "barrels_est": 751583
+          },
+          {
+            "name": "COMPASS",
+            "imo": 9422366,
+            "mmsi": 419002059,
+            "dwt": 157985,
+            "vessel_class": "Suezmax",
+            "destination": "MUMBAI",
+            "origin": "",
+            "speed_knots": 1.1,
+            "nav_status": "Under way",
+            "barrels_est": 1042227
           },
           {
             "name": "ATHERINA",
@@ -3869,6 +4205,18 @@
             "barrels_est": 2107550
           },
           {
+            "name": "MT DESH GAURAV",
+            "imo": 9243033,
+            "mmsi": 419473000,
+            "dwt": 113913,
+            "vessel_class": "Aframax",
+            "destination": "MUMBAI",
+            "origin": "",
+            "speed_knots": 0.2,
+            "nav_status": "Under way",
+            "barrels_est": 751484
+          },
+          {
             "name": "DELTA APOLLONIA",
             "imo": 9516935,
             "mmsi": 636018934,
@@ -3881,16 +4229,76 @@
             "barrels_est": 2109226
           },
           {
-            "name": "HAFNIA DESPINA",
-            "imo": 9796494,
-            "mmsi": 563068400,
-            "dwt": 109990,
-            "vessel_class": "Aframax",
-            "destination": "VADINAR",
+            "name": "DESH SHAKTI",
+            "imo": 9263734,
+            "mmsi": 419505000,
+            "dwt": 157957,
+            "vessel_class": "Suezmax",
+            "destination": "MUMBAI ANCH",
             "origin": "",
-            "speed_knots": 12.3,
+            "speed_knots": 0,
             "nav_status": "Under way",
-            "barrels_est": 725604
+            "barrels_est": 1042042
+          },
+          {
+            "name": "SIKINOS I",
+            "imo": 9800269,
+            "mmsi": 636018307,
+            "dwt": 157007,
+            "vessel_class": "Suezmax",
+            "destination": "SIKKA",
+            "origin": "",
+            "speed_knots": 8.3,
+            "nav_status": "Under way",
+            "barrels_est": 1035775
+          },
+          {
+            "name": "ALTHEA",
+            "imo": 9930117,
+            "mmsi": 241808000,
+            "dwt": 115194,
+            "vessel_class": "Aframax",
+            "destination": "MUMBAI ANCH",
+            "origin": "",
+            "speed_knots": 13.7,
+            "nav_status": "Under way",
+            "barrels_est": 759935
+          },
+          {
+            "name": "BOBCAT",
+            "imo": 9422457,
+            "mmsi": 461000234,
+            "dwt": 158097,
+            "vessel_class": "Suezmax",
+            "destination": "PARADIP",
+            "origin": "",
+            "speed_knots": 0,
+            "nav_status": "At anchor",
+            "barrels_est": 1042966
+          },
+          {
+            "name": "LA BALENA",
+            "imo": 9230969,
+            "mmsi": 621819076,
+            "dwt": 298330,
+            "vessel_class": "VLCC",
+            "destination": "KOCHI",
+            "origin": "",
+            "speed_knots": 9.2,
+            "nav_status": "Under way",
+            "barrels_est": 1968083
+          },
+          {
+            "name": "DABA",
+            "imo": 9501162,
+            "mmsi": 538004575,
+            "dwt": 316373,
+            "vessel_class": "VLCC",
+            "destination": "SIKKA",
+            "origin": "",
+            "speed_knots": 15.4,
+            "nav_status": "Under way",
+            "barrels_est": 2087113
           },
           {
             "name": "AJWAD",
@@ -3917,52 +4325,64 @@
             "barrels_est": 1979027
           },
           {
-            "name": "DESH RAKSHAK",
-            "imo": 9243021,
-            "mmsi": 419472000,
-            "dwt": 113918,
-            "vessel_class": "Aframax",
-            "destination": "MUMBAI ANCH",
-            "origin": "",
-            "speed_knots": 0,
-            "nav_status": "Under way",
-            "barrels_est": 751517
-          },
-          {
-            "name": "LEBRE",
-            "imo": 9255672,
-            "mmsi": 667001242,
-            "dwt": 105330,
-            "vessel_class": "Aframax",
-            "destination": "PARADIP ANCH",
-            "origin": "Russia / Baltic",
-            "speed_knots": 0.5,
-            "nav_status": "At anchor",
-            "barrels_est": 694862
-          },
-          {
-            "name": "STI ROSE",
-            "imo": 9696682,
-            "mmsi": 538006037,
-            "dwt": 109999,
-            "vessel_class": "Aframax",
-            "destination": "MUMBAI",
-            "origin": "US Gulf",
-            "speed_knots": 0,
-            "nav_status": "Under way using engine",
-            "barrels_est": 725663
-          },
-          {
-            "name": "BOBCAT",
-            "imo": 9422457,
-            "mmsi": 461000234,
-            "dwt": 158097,
-            "vessel_class": "Suezmax",
+            "name": "DHT TAIGA",
+            "imo": 9590888,
+            "mmsi": 538011652,
+            "dwt": 318130,
+            "vessel_class": "VLCC",
             "destination": "PARADIP",
             "origin": "",
-            "speed_knots": 0,
-            "nav_status": "At anchor",
-            "barrels_est": 1042966
+            "speed_knots": 12.4,
+            "nav_status": "Under way using engine",
+            "barrels_est": 2098704
+          },
+          {
+            "name": "FPMC C JADE",
+            "imo": 9407316,
+            "mmsi": 636014592,
+            "dwt": 301785,
+            "vessel_class": "VLCC",
+            "destination": "VADINAR ANCH",
+            "origin": "",
+            "speed_knots": 1.4,
+            "nav_status": "Under way",
+            "barrels_est": 1990876
+          },
+          {
+            "name": "S.AFRICA PROSPERITY",
+            "imo": 9526461,
+            "mmsi": 636026143,
+            "dwt": 299992,
+            "vessel_class": "VLCC",
+            "destination": "SIKKA",
+            "origin": "",
+            "speed_knots": 11.3,
+            "nav_status": "Under way",
+            "barrels_est": 1979047
+          },
+          {
+            "name": "SEALEGEND",
+            "imo": 9906568,
+            "mmsi": 538009056,
+            "dwt": 115648,
+            "vessel_class": "Aframax",
+            "destination": "SIKKA",
+            "origin": "",
+            "speed_knots": 13.2,
+            "nav_status": "Under way",
+            "barrels_est": 762930
+          },
+          {
+            "name": "FIJI PROSPERITY",
+            "imo": 9740330,
+            "mmsi": 636026189,
+            "dwt": 297638,
+            "vessel_class": "VLCC",
+            "destination": "SIKKA",
+            "origin": "",
+            "speed_knots": 12.1,
+            "nav_status": "Under way",
+            "barrels_est": 1963518
           },
           {
             "name": "KESTREL",
@@ -3977,16 +4397,16 @@
             "barrels_est": 303455
           },
           {
-            "name": "KASHIMASAN",
-            "imo": 9329863,
-            "mmsi": 419001728,
-            "dwt": 306033,
-            "vessel_class": "VLCC",
-            "destination": "SIKKA ANCH",
-            "origin": "",
-            "speed_knots": 9.8,
-            "nav_status": "Under way",
-            "barrels_est": 2018900
+            "name": "AGAPY",
+            "imo": 9292979,
+            "mmsi": 538012984,
+            "dwt": 105200,
+            "vessel_class": "Aframax",
+            "destination": "VADINAR ANCH",
+            "origin": "Russia / Baltic",
+            "speed_knots": 2,
+            "nav_status": "At anchor",
+            "barrels_est": 694004
           },
           {
             "name": "TOP GRAND",
@@ -3999,210 +4419,6 @@
             "speed_knots": 0,
             "nav_status": "Under way",
             "barrels_est": 332489
-          },
-          {
-            "name": "AGAPY",
-            "imo": 9292979,
-            "mmsi": 538012984,
-            "dwt": 105200,
-            "vessel_class": "Aframax",
-            "destination": "VADINAR ANCH",
-            "origin": "Russia / Baltic",
-            "speed_knots": 1.5,
-            "nav_status": "At anchor",
-            "barrels_est": 694004
-          },
-          {
-            "name": "SEA BEAUTY",
-            "imo": 9806627,
-            "mmsi": 374007000,
-            "dwt": 156634,
-            "vessel_class": "Suezmax",
-            "destination": "SIKKA",
-            "origin": "Russia / Baltic",
-            "speed_knots": 0.1,
-            "nav_status": "At anchor",
-            "barrels_est": 1033314
-          },
-          {
-            "name": "TSIRKON",
-            "imo": 9337418,
-            "mmsi": 273128330,
-            "dwt": 105572,
-            "vessel_class": "Aframax",
-            "destination": "MUMBAI ANCH",
-            "origin": "Russia / Baltic",
-            "speed_knots": 1.6,
-            "nav_status": "Under way",
-            "barrels_est": 696458
-          },
-          {
-            "name": "HIMALAYASAN",
-            "imo": 1019539,
-            "mmsi": 352006577,
-            "dwt": 310026,
-            "vessel_class": "VLCC",
-            "destination": "VADINAR ANCH",
-            "origin": "",
-            "speed_knots": 13.4,
-            "nav_status": "Under way",
-            "barrels_est": 2045242
-          },
-          {
-            "name": "KARPATHOS",
-            "imo": 1024962,
-            "mmsi": 636025412,
-            "dwt": 115059,
-            "vessel_class": "Aframax",
-            "destination": "PARADIP",
-            "origin": "Persian Gulf",
-            "speed_knots": 0,
-            "nav_status": "At anchor",
-            "barrels_est": 759044
-          },
-          {
-            "name": "GENEVA STAR",
-            "imo": 1028528,
-            "mmsi": 538011663,
-            "dwt": 157993,
-            "vessel_class": "Suezmax",
-            "destination": "MUNDRA ANCH",
-            "origin": "",
-            "speed_knots": 14.8,
-            "nav_status": "Under way",
-            "barrels_est": 1042280
-          },
-          {
-            "name": "MARE VOYAGER",
-            "imo": 9274094,
-            "mmsi": 477979100,
-            "dwt": 72735,
-            "vessel_class": "Panamax",
-            "destination": "VADINAR ANCH",
-            "origin": "Mediterranean",
-            "speed_knots": 0.1,
-            "nav_status": "At anchor",
-            "barrels_est": 479833
-          },
-          {
-            "name": "HAFNIA PRECISION",
-            "imo": 9760213,
-            "mmsi": 563217300,
-            "dwt": 74997,
-            "vessel_class": "Panamax",
-            "destination": "VADINAR ANCH",
-            "origin": "",
-            "speed_knots": 14.6,
-            "nav_status": "Under way",
-            "barrels_est": 494755
-          },
-          {
-            "name": "STENA SUNRISE",
-            "imo": 9592214,
-            "mmsi": 265076170,
-            "dwt": 158886,
-            "vessel_class": "Suezmax",
-            "destination": "MUMBAI",
-            "origin": "",
-            "speed_knots": 13.3,
-            "nav_status": "Under way",
-            "barrels_est": 1048171
-          },
-          {
-            "name": "SAMOA PROSPERITY",
-            "imo": 9294575,
-            "mmsi": 636026819,
-            "dwt": 298997,
-            "vessel_class": "VLCC",
-            "destination": "VADINAR",
-            "origin": "",
-            "speed_knots": 13.2,
-            "nav_status": "Moored",
-            "barrels_est": 1972483
-          },
-          {
-            "name": "CAPE ERMOUPOLIS",
-            "imo": 1064376,
-            "mmsi": 538012572,
-            "dwt": 158141,
-            "vessel_class": "Suezmax",
-            "destination": "SIKKA",
-            "origin": "",
-            "speed_knots": 12.2,
-            "nav_status": "Moored",
-            "barrels_est": 1043256
-          },
-          {
-            "name": "MT SANMAR SRUTHI",
-            "imo": 9181869,
-            "mmsi": 419001441,
-            "dwt": 73980,
-            "vessel_class": "Panamax",
-            "destination": "MUMBAI",
-            "origin": "",
-            "speed_knots": 0,
-            "nav_status": "Under way",
-            "barrels_est": 488046
-          },
-          {
-            "name": "MELTEMI",
-            "imo": 9407823,
-            "mmsi": 636014042,
-            "dwt": 73289,
-            "vessel_class": "Panamax",
-            "destination": "SIKKA",
-            "origin": "",
-            "speed_knots": 12.6,
-            "nav_status": "Under way",
-            "barrels_est": 483488
-          },
-          {
-            "name": "TARA",
-            "imo": 1042500,
-            "mmsi": 636025675,
-            "dwt": 311624,
-            "vessel_class": "VLCC",
-            "destination": "SIKKA",
-            "origin": "",
-            "speed_knots": 15.1,
-            "nav_status": "At anchor",
-            "barrels_est": 2055784
-          },
-          {
-            "name": "DESH VIBHOR",
-            "imo": 9610298,
-            "mmsi": 419000479,
-            "dwt": 316635,
-            "vessel_class": "VLCC",
-            "destination": "KOCHI",
-            "origin": "",
-            "speed_knots": 0,
-            "nav_status": "Under way",
-            "barrels_est": 2088841
-          },
-          {
-            "name": "JAG LARA",
-            "imo": 9488023,
-            "mmsi": 419001562,
-            "dwt": 105258,
-            "vessel_class": "Aframax",
-            "destination": "SIKKA",
-            "origin": "",
-            "speed_knots": 12.2,
-            "nav_status": "Under way",
-            "barrels_est": 694387
-          },
-          {
-            "name": "BRIGHT PIONEER",
-            "imo": 9360233,
-            "mmsi": 354600000,
-            "dwt": 302403,
-            "vessel_class": "VLCC",
-            "destination": "PARADIP",
-            "origin": "",
-            "speed_knots": 12.4,
-            "nav_status": "Under way",
-            "barrels_est": 1994953
           }
         ],
         "ppac_monthly_barrels": {
@@ -5014,7 +5230,7 @@
             "2026-12-09",
             "2026-12-10",
             "2026-12-11",
-            "2026-12-12"
+            "2026-12-13"
           ]
         },
         {
@@ -5073,7 +5289,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-13T00:30:43.196Z",
+      "fetched_at": "2026-12-13T03:17:28.581Z",
       "stale": false,
       "stale_reason": null
     },
@@ -5630,7 +5846,7 @@
             "2026-12-09",
             "2026-12-10",
             "2026-12-11",
-            "2026-12-12"
+            "2026-12-13"
           ]
         },
         {
@@ -5773,7 +5989,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-13T00:30:43.319Z",
+      "fetched_at": "2026-12-13T03:17:28.652Z",
       "stale": false,
       "stale_reason": null
     },
@@ -6858,7 +7074,7 @@
             "2026-12-09",
             "2026-12-10",
             "2026-12-11",
-            "2026-12-12"
+            "2026-12-13"
           ]
         },
         {
@@ -7133,7 +7349,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-13T00:30:43.460Z",
+      "fetched_at": "2026-12-13T03:17:28.708Z",
       "stale": false,
       "stale_reason": null
     },
@@ -9258,7 +9474,7 @@
             "2026-12-09",
             "2026-12-10",
             "2026-12-11",
-            "2026-12-12"
+            "2026-12-13"
           ]
         },
         {
@@ -9793,7 +10009,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-13T00:30:43.539Z",
+      "fetched_at": "2026-12-13T03:17:28.767Z",
       "stale": false,
       "stale_reason": null
     }
