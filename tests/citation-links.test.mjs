@@ -141,6 +141,20 @@ test("the live citation check answers a dead link with a failure", async () => {
   assert.ok(silent.some((p) => /timed out/.test(p)), silent.join("; "));
 });
 
+// One cited source blocks every script with a bot challenge: `data.worldbank.org`
+// answers 403 "Just a moment..." to curl and to headless Chrome, while a real
+// browser opens the indicator page. That is a page a person can read, so the
+// checker must not fail the weekly run on it - and it must still fail on a 404.
+test("a 403 from a browser-only host means \"needs a browser\", not a dead link", async () => {
+  const { collectBrowserOnlyLinks, browserOnlyProblems } = await import("../scripts/check-citations.js");
+  const url = "https://data.worldbank.org/indicator/DT.DOD.DECT.CD";
+  assert.ok(collectBrowserOnlyLinks().includes(url), "/about still cites the World Bank indicator and the checker reads it");
+  assert.deepEqual(browserOnlyProblems([url], { [url]: { status: 403, type: "text/html" } }), [], "the challenge is accepted");
+  assert.deepEqual(browserOnlyProblems([url], { [url]: { status: 200, type: "text/html" } }), [], "a page that answers is fine");
+  const gone = browserOnlyProblems([url], { [url]: { status: 404, type: "text/html" } });
+  assert.ok(gone.some((p) => /answered 404/.test(p)), "a moved page still fails the run");
+});
+
 test("a schedule runs the live citation check", () => {
   const workflow = readFileSync(path.join(ROOT, ".github", "workflows", "citation-links.yml"), "utf8");
   assert.match(workflow, /cron:\s*"0 6 \* \* 1"/, "it runs every Monday morning");
