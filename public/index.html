@@ -726,24 +726,24 @@
 
   <!-- Daily BPD chart -->
   <div class="chart-card">
-    <div class="chart-hdr"><div><h3 class="chart-title">Daily Crude Import Estimates (Barrels per Day)</h3><div class="chart-note">Reconciled from PPAC + Tanker arrivals</div></div></div>
+    <div class="chart-hdr"><div><h3 class="chart-title">Daily Crude Import Estimates (Barrels per Day)</h3><div class="chart-note">Reconciled from PPAC + Tanker arrivals</div></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(crudeDaily,crude-daily-bpd)" title="Download this chart as a PNG image" aria-label="Download the daily crude import estimates chart as a PNG image"><i data-lucide="image-down"></i></button></span></div>
     <div class="chart-wrap wide"><canvas id="crudeDaily" role="img" aria-label="Line chart of daily crude import estimates in barrels per day"></canvas></div>
   </div>
 
   <!-- Crude Prices (standalone) -->
   <div class="chart-card mt1">
-    <div class="chart-hdr"><div><h3 class="chart-title">Crude Prices (USD/barrel)</h3></div></div>
+    <div class="chart-hdr"><div><h3 class="chart-title">Crude Prices (USD/barrel)</h3></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(crudePrices,crude-prices)" title="Download this chart as a PNG image" aria-label="Download the crude prices chart as a PNG image"><i data-lucide="image-down"></i></button></span></div>
     <div class="chart-wrap compact"><canvas id="crudePrices" role="img" aria-label="Line chart of crude prices in US dollars per barrel"></canvas></div>
   </div>
 
   <!-- Port and Vessel -->
   <div class="chart-pair">
     <div class="chart-card">
-      <div class="chart-hdr"><div><h3 class="chart-title">Port Arrivals (Crude Tankers)</h3></div></div>
+      <div class="chart-hdr"><div><h3 class="chart-title">Port Arrivals (Crude Tankers)</h3></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(crudePorts,crude-ports)" title="Download this chart as a PNG image" aria-label="Download the crude tanker arrivals chart as a PNG image"><i data-lucide="image-down"></i></button></span></div>
       <div class="chart-wrap compact"><canvas id="crudePorts" role="img" aria-label="Bar chart of crude tanker arrivals by port"></canvas></div>
     </div>
     <div class="chart-card">
-      <div class="chart-hdr"><div><h3 class="chart-title">India-Bound by Vessel Class</h3></div></div>
+      <div class="chart-hdr"><div><h3 class="chart-title">India-Bound by Vessel Class</h3></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(crudeVessels,crude-vessels)" title="Download this chart as a PNG image" aria-label="Download the India-bound tankers by vessel class chart as a PNG image"><i data-lucide="image-down"></i></button></span></div>
       <div class="chart-wrap compact"><canvas id="crudeVessels" role="img" aria-label="Pie chart of India-bound tankers by vessel class"></canvas></div>
     </div>
   </div>

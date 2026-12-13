@@ -1986,6 +1986,25 @@ function saveChartPNG(c, name){
   return false;
 }
 
+/* The chart instance behind a Download PNG button, by canvas id. The dashboard
+   keeps its own in `charts`; the Crude Oil Imports tab keeps its four in
+   `crudeCharts` (app-tabs.js), so a button there has to ask both. */
+function chartInstance(id){
+  const own = charts[id];
+  if(own && own.canvas) return own;
+  const crude = crudeCharts ? crudeCharts[id] : null;
+  return crude && crude.canvas ? crude : null;
+}
+
+/* The renderer behind the four crude Download PNG buttons. That tab draws from
+   app-tabs.js, which is not on the first paint, and one function draws all four
+   of its charts - so the click waits for the file and then runs it, the same
+   way the tab itself does when it opens. */
+async function drawCrudePNG(){
+  await loadTabs();
+  if(typeof renderCrudeSection === 'function') await renderCrudeSection();
+}
+
 /* The renderer behind each Download PNG button, by canvas id. The gate only
    knows a renderer once the page has queued it, and a click can arrive first:
    the reader taps while the data is still landing, the feed failed and the
@@ -2001,10 +2020,15 @@ const PNG_RENDERERS = {
   cSpread: () => renderSpreadChart(macroData.gsec || {}),
   cFng: () => renderFngGauge(macroData.fng),
   cFngHist: renderFngHistory,
+  crudeDaily: drawCrudePNG,
+  crudePrices: drawCrudePNG,
+  crudePorts: drawCrudePNG,
+  crudeVessels: drawCrudePNG,
 };
 
 function dlChartPNG(id, name){
-  if(charts[id] && charts[id].canvas) return saveChartPNG(charts[id], name);
+  const drawn = chartInstance(id);
+  if(drawn) return saveChartPNG(drawn, name);
   /* Nothing to save yet: the chart sits in a tab nobody opened, or the click
      came before its canvas reached the screen. Open its tab, draw that canvas
      now - through its own renderer when the page never queued it - and save it
@@ -2021,13 +2045,15 @@ function dlChartPNG(id, name){
     return false;
   }
   ChartGate.drawNow(canvas, PNG_RENDERERS[id]).then(drew => {
-    if(charts[id] && charts[id].canvas) return saveChartPNG(charts[id], name);
+    const done = chartInstance(id);
+    if(done) return saveChartPNG(done, name);
     if(!drew) return console.warn('Download PNG: ' + id + ' has no renderer to draw it');
     /* An async renderer (the rupee chart waits on a peer download) can finish a
        few frames after the gate resolves, so wait for the chart, not the call. */
     let tries = 0;
     const wait = () => {
-      if(charts[id] && charts[id].canvas) return saveChartPNG(charts[id], name);
+      const ready = chartInstance(id);
+      if(ready) return saveChartPNG(ready, name);
       if(++tries > 120) return console.warn('Download PNG: ' + id + ' did not finish drawing');
       setTimeout(wait, 50);
     };

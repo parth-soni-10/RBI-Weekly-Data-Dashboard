@@ -283,7 +283,7 @@ test("the page defers #resLevel and draws a missing chart before saving it", () 
   const body = app.slice(start, start + 2600);
   assert.match(body, /ChartGate\.drawNow\(canvas, PNG_RENDERERS\[id\]\)/, "a click draws the chart that is not there yet, through its own renderer");
   assert.match(body, /showSection\(tab, navLinkFor\(tab\)\)/, "and opens the tab that holds it");
-  assert.match(body, /saveChartPNG\(charts\[id\], name\)/, "then saves it");
+  assert.match(body, /saveChartPNG\(drawn, name\)/, "then saves it");
   assert.match(body, /did not finish drawing/, "a chart that never appears says so instead of failing silently");
 });
 
@@ -315,4 +315,160 @@ test("the events plugin registers when the library arrives", async () => {
   await gate.load();
   await tick();
   assert.deepEqual(seen, ["function"], "the hook ran once the library loaded");
+});
+
+/* Item 160: the Crude Oil Imports tab's four charts get the same Download PNG
+   button the other charts have. Two things differ from the rest of the page:
+   their renderer lives in app-tabs.js, which is not on the first paint, and
+   their instances sit in `crudeCharts`, not `charts`. A click must still save
+   a file when nothing was ever queued for its canvas - the tab was opened from
+   a link, the chart is below the fold, or the click lands while the late file
+   is still loading. These cases drive the real dlChartPNG(). */
+const CRUDE_PNG = [
+  ["crudeDaily", "crude-daily-bpd"],
+  ["crudePrices", "crude-prices"],
+  ["crudePorts", "crude-ports"],
+  ["crudeVessels", "crude-vessels"],
+];
+
+/* The real source of one function or const, with its braces balanced. */
+function grabBlock(source, head) {
+  const at = source.indexOf(head);
+  assert.ok(at > 0, head + " is in app.js");
+  let depth = 0;
+  for (let i = source.indexOf("{", at); i < source.length; i += 1) {
+    if (source[i] === "{") depth += 1;
+    else if (source[i] === "}") {
+      depth -= 1;
+      if (!depth) return source.slice(at, i + 1);
+    }
+  }
+  assert.fail("unbalanced braces after " + head);
+}
+
+async function waitFor(check, ms = 1000) {
+  const started = Date.now();
+  while (!check()) {
+    if (Date.now() - started > ms) assert.fail("the click never produced a file");
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}
+
+/* A page with just enough of a DOM to run dlChartPNG(): a canvas per canvas
+   id, an anchor that records its download name, and a gate that draws on
+   demand. The crude renderer fills `crudeCharts` and nothing else, exactly as
+   app-tabs.js does. */
+function crudeClickPage() {
+  const saved = [];
+  const drawn = [];
+  const warnings = [];
+  let tabsAsked = 0;
+  const context = { fillStyle: "", fillRect() {}, drawImage() {} };
+  const document = {
+    documentElement: {},
+    body: { appendChild() {}, removeChild() {} },
+    getElementById: (id) => ({ id, width: 800, height: 300, closest: () => null }),
+    createElement(tag) {
+      if (tag === "canvas") {
+        return {
+          width: 0,
+          height: 0,
+          getContext: () => context,
+          toBlob(callback) { callback({ size: 1 }); },
+        };
+      }
+      const anchor = { href: "", download: "" };
+      anchor.click = () => saved.push(anchor.download);
+      return anchor;
+    },
+  };
+  const charts = {};
+  const crudeCharts = {};
+  const ChartGate = {
+    drawNow(canvas, run) {
+      drawn.push(canvas.id);
+      if (typeof run !== "function") return Promise.resolve(false);
+      return Promise.resolve().then(() => run()).then(() => true);
+    },
+  };
+  const loadTabs = () => { tabsAsked += 1; return Promise.resolve(); };
+  const renderCrudeSection = async () => {
+    for (const [id] of CRUDE_PNG) crudeCharts[id] = { canvas: { id: id, width: 800, height: 300 } };
+  };
+  const make = new Function(
+    "document", "getComputedStyle", "dublinDay", "URL", "console",
+    "charts", "crudeCharts", "ChartGate", "showSection", "navLinkFor",
+    "loadTabs", "renderCrudeSection",
+    "rebuildResGold", "renderUsableForexChart", "rebuildFx", "rebuildIdxClose",
+    "renderFngHistory",
+    [
+      grabBlock(app, "function saveChartPNG("),
+      grabBlock(app, "function chartInstance("),
+      grabBlock(app, "async function drawCrudePNG("),
+      grabBlock(app, "const PNG_RENDERERS = {"),
+      grabBlock(app, "function dlChartPNG("),
+      "return { PNG_RENDERERS, dlChartPNG, chartInstance };",
+    ].join("\n")
+  );
+  const page = make(
+    document,
+    () => ({ getPropertyValue: () => "#ffffff" }),
+    () => "2026-12-12",
+    { createObjectURL: () => "blob:1", revokeObjectURL() {} },
+    { warn: (message) => warnings.push(String(message)) },
+    charts,
+    crudeCharts,
+    ChartGate,
+    () => {},
+    () => null,
+    loadTabs,
+    renderCrudeSection,
+    () => {}, () => {}, () => {}, () => {}, () => {}
+  );
+  return { page, charts, crudeCharts, saved, drawn, warnings, tabsAsked: () => tabsAsked };
+}
+
+test("each crude chart carries the same Download PNG button as the others", () => {
+  for (const [id, name] of CRUDE_PNG) {
+    const button = new RegExp(
+      '<button class="dl" data-click="return dlChartPNG\\(' + id + "," + name +
+      '\\)" title="Download this chart as a PNG image" aria-label="Download the [^"]+ chart as a PNG image"><i data-lucide="image-down"></i></button>'
+    );
+    assert.match(html, button, `${id} has the same button, label and icon as the other eight`);
+    assert.match(html, new RegExp(`<canvas id="${id}"`), `${id} is still the canvas in the crude tab`);
+  }
+});
+
+test("the crude buttons are registered behind the crude tab's own renderer", () => {
+  const map = grabBlock(app, "const PNG_RENDERERS = {");
+  for (const [id] of CRUDE_PNG) {
+    assert.match(map, new RegExp(`\\b${id}: drawCrudePNG,`), `${id} has a renderer in PNG_RENDERERS`);
+  }
+  const wrapper = grabBlock(app, "async function drawCrudePNG(");
+  assert.match(wrapper, /await loadTabs\(\)/, "it waits for the tab file that is not on the first paint");
+  assert.match(wrapper, /await renderCrudeSection\(\)/, "then runs that tab's own renderer");
+  assert.match(
+    grabBlock(app, "function chartInstance("),
+    /crudeCharts\[id\]/,
+    "a drawn crude chart is found in crudeCharts, not only in charts"
+  );
+});
+
+test("a crude Download PNG click saves a PNG before any draw was queued", async () => {
+  const page = crudeClickPage();
+  for (const [id, name] of CRUDE_PNG) {
+    for (const key of Object.keys(page.crudeCharts)) delete page.crudeCharts[key];
+    page.drawn.length = 0;
+    assert.equal(page.charts[id], undefined, `${id} was never queued in the dashboard's own registry`);
+    assert.equal(page.page.chartInstance(id), null, `${id} has not been drawn yet`);
+
+    assert.equal(page.page.dlChartPNG(id, name), false, "the click answers at once");
+    await waitFor(() => page.saved.length > 0);
+
+    assert.deepEqual(page.saved, [`rbi-${name}-2026-12-12.png`], `${id} saved its PNG`);
+    assert.deepEqual(page.drawn, [id], "the gate was asked to draw that canvas");
+    assert.deepEqual(page.warnings, [], "nothing was reported as missing");
+    assert.ok(page.tabsAsked() > 0, "the click loaded the tab file");
+    page.saved.length = 0;
+  }
 });
