@@ -30,13 +30,27 @@ const FIXTURE = path.join(ROOT, "tests", "fixtures", "pmcares-links.json");
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-/** Every unique pmcares.gov.in address an HTML page links to. */
+/**
+ * Every unique pmcares.gov.in address linked from `dir` - every HTML file
+ * under `public/`, subfolders too (`forex-reserves/`, `embed/`). A citation on
+ * a page the checker does not read is a link nobody checks, so the walk is the
+ * whole site and `tests/citation-links.test.mjs` reads the same set.
+ */
 function collectLinks(dir = PUBLIC) {
   const links = new Set();
-  for (const name of fs.readdirSync(dir).filter((file) => file.endsWith(".html"))) {
-    const html = fs.readFileSync(path.join(dir, name), "utf8");
-    for (const match of html.matchAll(/href="(https:\/\/pmcares\.gov\.in\/[^"]+)"/g)) links.add(match[1]);
-  }
+  const walk = (folder) => {
+    for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
+      const full = path.join(folder, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+        continue;
+      }
+      if (!entry.name.endsWith(".html")) continue;
+      const html = fs.readFileSync(full, "utf8");
+      for (const match of html.matchAll(/href=["'](https:\/\/pmcares\.gov\.in\/[^"']+)["']/g)) links.add(match[1]);
+    }
+  };
+  walk(dir);
   return [...links].sort();
 }
 
@@ -92,7 +106,7 @@ async function main() {
   const update = process.argv.includes("--update");
   const urls = collectLinks();
   if (!urls.length) {
-    console.error("check-citations: no pmcares.gov.in links found in public/*.html");
+    console.error("check-citations: no pmcares.gov.in links found in public/**/*.html");
     process.exit(1);
   }
 
