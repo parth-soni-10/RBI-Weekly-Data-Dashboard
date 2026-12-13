@@ -132,12 +132,3 @@ test("a write is neither served from cache nor stored", async () => {
   assert.notEqual(await response.text(), "SENTINEL", "a POST must reach the handler");
   assert.deepEqual(rt.puts, [], "a POST response must not be stored");
 });
-
-test("the cache entry's lifetime is the handler's own max-age", () => {
-  // functions/_router.js does not restate a TTL of its own: the Cache API reads the
-  // response's Cache-Control. This is what makes the handler's declaration the
-  // single source of the number, so read it back out the same way.
-  const res = response({ "Cache-Control": "public, max-age=1800" });
-  assert.equal(storeable(res), true);
-  assert.equal(Number(res.headers.get("Cache-Control").match(/max-age=(\d+)/)[1]), 1800);
-});

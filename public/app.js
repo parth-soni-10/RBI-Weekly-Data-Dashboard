@@ -2680,9 +2680,6 @@ function setTableRange(weeks){
   rebuildTable(); rebuildEqTable(); rebuildRupeeEqTable(); setRangeLabels();
   return false;
 }
-/* Kept for the window API and any old deep link that names a preset. */
-function swRange(el, weeks){ return setTableRange(weeks); }
-
 /* The length control lives in the table header: a stepper whose value is the
    number of Fridays the three weekly tables show. */
 function mountTableStepper(){
@@ -4396,7 +4393,7 @@ function dlPmCaresCSV(){
    name with no function yet does nothing - which is what a click on the
    Compare tab's buttons does while its file is still on the way. */
 const ACTIONS = new Set([
-  'sw', 'showSection', 'swRange', 'quickCompare', 'dlChartPNG', 'toggleRidge', 'toggleMacro',
+  'sw', 'showSection', 'quickCompare', 'dlChartPNG', 'toggleRidge', 'toggleMacro',
   'togglePeer', 'swapCompare', 'gotoNewWeek', 'copyDebtCSV', 'copyChartCSV',
   'reloadData', 'dlPmCaresCSV', 'dlCompareCSV', 'dlCSV', 'applyDateRange', 'onCompareChange',
 ]);

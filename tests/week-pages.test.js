@@ -87,8 +87,7 @@ test("the newest week's page leads with the words a weekly search asks for", () 
   assert.doesNotMatch(html, /\sstyle="/);
 });
 
-test("the week page is dated by the WSS release, and the oldest week invents no move", () => {
-  assert.equal(publicationOf(records[0].date), publicationOf(records[0].date));
+test("the oldest week invents no move", () => {
   const oldest = buildWeekPage(records[0], null, { records });
   assert.match(oldest, new RegExp(`stood at US\\$${num(records[0].total_usd)} million`));
   assert.doesNotMatch(oldest, /fell by US\\$|rose by US\\$/);
