@@ -56,6 +56,23 @@ test("the commit stages the files the plan writes", () => {
   assert.ok(!workflow.includes("public/data/"), "no path that does not exist in this repo");
 });
 
+test("a data commit that does not reach main fails the job", () => {
+  // The 13 Dec 2026 run hit a rebase conflict on macro-snapshot.json, its pull
+  // failed with unmerged files, the script still printed "Pushed refreshed
+  // data.", and the run went green while main kept an empty G-Sec series.
+  assert.match(workflow, /::error::the weekly data commit did not reach main/);
+  const push = workflow.indexOf("git push");
+  const fail = workflow.indexOf("the weekly data commit did not reach main");
+  assert.ok(push !== -1 && fail > push, "the failure line comes after the push attempts");
+  assert.match(workflow, /exit 1\n/, "and the step exits non-zero");
+});
+
+test("a conflict on a data file keeps this run's copy instead of aborting", () => {
+  assert.match(workflow, /git checkout --theirs -- "\$file"/, "the run's own regenerated copy wins");
+  assert.match(workflow, /git rebase --continue/, "the rebase is finished, not abandoned");
+  assert.match(workflow, /unexpected conflict in \$file/, "a conflict outside the data files still stops for a person");
+});
+
 test("the workflow carries the decomposition backfill as its own step", () => {
   assert.match(workflow, /node scripts\/backfill-decomp\.js/);
 });

@@ -131,11 +131,39 @@ jobs:
             echo "No new data - nothing to commit."
           else
             git commit -m "chore(data): weekly refresh"
-            # A manual push can land on main while this run is scraping, which
-            # would reject the push as non-fast-forward. Rebase our single data
-            # commit onto origin/main first; retry once on a fresh race.
-            git pull --rebase origin main && git push || \
-              { sleep 20; git pull --rebase origin main && git push; }
+            # A manual push or a second run can land on main while this run is
+            # scraping, which rejects the push as non-fast-forward. Rebase this
+            # run's single data commit onto origin/main, then push.
+            #
+            # A conflict here is always two runs writing the same data files.
+            # THIS run's copy is the newer read of the same sources, so keep it
+            # and finish the rebase. Never abort it quietly: on 13 December
+            # 2026 the rebase conflicted on macro-snapshot.json, the pull failed
+            # with unmerged files, the script still printed "Pushed refreshed
+            # data.", and the run stayed green while main kept an empty G-Sec
+            # series. A push that does not land now fails the job.
+            pushed=0
+            for attempt in 1 2 3; do
+              if git pull --rebase origin main; then
+                if git push; then pushed=1; break; fi
+              else
+                for file in $(git diff --name-only --diff-filter=U); do
+                  case "$file" in
+                    public/*|netlify/functions/fetch-fx-intervention.js) ;;
+                    *) echo "::error::unexpected conflict in $file - a person has to look at this"; git rebase --abort; exit 1 ;;
+                  esac
+                  git checkout --theirs -- "$file" || git checkout --ours -- "$file"
+                  git add -- "$file"
+                done
+                GIT_EDITOR=true git rebase --continue || git rebase --abort
+                if git push; then pushed=1; break; fi
+              fi
+              sleep 15
+            done
+            if [ "$pushed" != "1" ]; then
+              echo "::error::the weekly data commit did not reach main after 3 attempts"
+              exit 1
+            fi
             echo "Pushed refreshed data."
           fi
 

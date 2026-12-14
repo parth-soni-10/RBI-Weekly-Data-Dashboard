@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-13T18:17:41.465Z",
+  "fetched_at": "2026-12-14T15:36:16.145Z",
   "generated_by": "scripts/snapshot-macro.js",
   "note": "Committed by the weekly GitHub Action (refresh-data.yml). A source marked stale kept its last good copy; fetched_at says when that copy was taken.",
   "sources": {
@@ -482,19 +482,49 @@
     },
     "gsec": {
       "label": "10-year G-Sec yield (RBI/FBIL) and repo path",
-      "status": "stopped",
+      "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-13T18:17:25.373Z",
-      "stale_reason": "this series is stopped",
+      "fetched_at": "2026-12-14T15:36:08.096Z",
+      "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-13T18:17:33.378Z",
-        "source_yield": "unavailable - Yahoo retired the India 10-year tickers and RBI's statistics page could not be read",
-        "gsec_10y_yield_pct": null,
-        "gsec_10y_date": null,
-        "yield_series": [],
-        "repo_rate_pct": 5.5,
-        "repo_rate_date": "2026-10-07",
+        "fetched_at": "2026-12-14T15:36:16.144Z",
+        "source_yield": "RBI Current Statistics - 10-Year G-Sec Par Yield (FBIL)",
+        "gsec_10y_yield_pct": 7.34,
+        "gsec_10y_date": "2026-12-04",
+        "yield_series": [
+          {
+            "date": "2025-12-05",
+            "v": 6.55
+          },
+          {
+            "date": "2026-11-06",
+            "v": 7.21
+          },
+          {
+            "date": "2026-11-13",
+            "v": 7.34
+          },
+          {
+            "date": "2026-11-20",
+            "v": 7.28
+          },
+          {
+            "date": "2026-11-27",
+            "v": 7.32
+          },
+          {
+            "date": "2026-12-04",
+            "v": 7.34
+          }
+        ],
+        "repo_rate_pct": 6,
+        "repo_rate_date": "2026-12-04",
         "repo_history": [
+          {
+            "date": "2026-12-04",
+            "pct": 6,
+            "decision": "hike"
+          },
           {
             "date": "2026-10-07",
             "pct": 5.5,
@@ -571,7 +601,7 @@
             "decision": "hold"
           }
         ],
-        "repo_source": "curated REPO_HISTORY (RBI MPC decisions)",
+        "repo_source": "RBI Current Statistics, policy repo as of 2026-12-04",
         "mpc_schedule": [
           {
             "date": "2026-12-04",
@@ -633,8 +663,9 @@
             ]
           }
         },
-        "status": "stopped",
-        "yield_note": "No 10-year yield is shown: no readable source answered this run. The page does not show a guessed rate."
+        "status": "ok",
+        "stopped_reason": null,
+        "yield_note": null
       }
     },
     "tax": {

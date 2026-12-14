@@ -193,7 +193,11 @@ const STEPS = [
     label: "Macro snapshot (tiles, charts, crude)",
     run: async ({ priorText, log }) => {
       const built = await buildMacroSnapshot({ priorText, log });
-      return { text: built.text, detail: built.detail };
+      // A guarded source that came back stopped, empty or on an older copy is
+      // a failed step, even though the text is still worth committing: it
+      // keeps the last good series. The run goes red and names the source,
+      // which is the alarm the 13 December 2026 run did not have.
+      return { text: built.text, detail: built.detail, failed: built.problems || [] };
     },
   },
 ];
@@ -291,7 +295,18 @@ async function runRefresh({ io, steps = STEPS, options = {}, log = () => {} }) {
 
     const changed = comparable(out.text) !== comparable(handed);
     texts.set(step.path, out.text);
-    results.push({ id: step.id, path: step.path, status: changed ? "updated" : "unchanged", detail: out.detail || "" });
+    // A step may report problems and still hand back usable text (the macro
+    // snapshot keeps the last good copy of a source that did not answer). The
+    // text is committed, and the step is recorded as failed so the run is red.
+    const problems = Array.isArray(out.failed) ? out.failed.filter(Boolean) : [];
+    results.push({
+      id: step.id,
+      path: step.path,
+      status: problems.length ? "failed" : changed ? "updated" : "unchanged",
+      detail: problems.length
+        ? [out.detail || "", ...problems].filter(Boolean).join(" \u00b7 ")
+        : out.detail || "",
+    });
   }
 
   // What to commit is decided once, on the finished text: a step that changed a
