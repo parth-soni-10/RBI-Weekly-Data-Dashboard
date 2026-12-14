@@ -10,12 +10,65 @@ function formatNumber(value, decimals = 0) {
   });
 }
 
+function escAttr(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 function formatDate(value) {
   if (!DATE_ONLY.test(String(value || ""))) throw new Error(`invalid snapshot date: ${value}`);
   const [year, month, day] = value.split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-IN", {
     day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
   });
+}
+
+/** "2026-12-04" → "4 Dec 2026": the short date a search result shows. */
+function shortDate(value) {
+  if (!DATE_ONLY.test(String(value || ""))) throw new Error(`invalid snapshot date: ${value}`);
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-GB", {
+    day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+  });
+}
+
+/* The home page's <title> and description, built from the newest committed
+   record. Search Console (14 Nov - 11 Dec 2026) shows 153 home-page
+   impressions at position 7.6 and 2 clicks, and the real queries are "rbi
+   wss", "rbi wss data", "wss rbi", "rbi weekly report" and "rbi dashboard" -
+   none of which the old title said. So the search term leads, then the newest
+   total in ₹ crore and the week it belongs to. Both strings are rebuilt by
+   this same step on every run: a new week rewrites them, and no figure is
+   typed into the file where it could go stale. */
+function seoCopy(records) {
+  const latest = records.at(-1);
+  const previous = records.slice(0, -1).reverse().find((row) => row && row.total_usd != null);
+  const week = shortDate(latest.date);
+  const crore = latest.total_inr != null && Number.isFinite(Number(latest.total_inr))
+    ? `₹${formatNumber(latest.total_inr)} crore`
+    : `US$${formatNumber(latest.total_usd)} million`;
+
+  const now = Number(latest.total_usd);
+  const before = previous ? Number(previous.total_usd) : NaN;
+  const move = Number.isFinite(now) && Number.isFinite(before) && now !== before
+    ? `, ${now < before ? "down" : "up"} US$${formatNumber(Math.abs(now - before))} million on the week`
+    : "";
+
+  return {
+    title: `RBI WSS Data: Reserves ${crore}, week ended ${week}`,
+    description: `RBI WSS data: India's forex reserves at ${crore} in the week ended ${week}${move}. Week-on-week change on the dashboard.`,
+  };
+}
+
+/** Rewrite a <meta> tag's content, so the tag keeps its place in the head. */
+function replaceMeta(html, attr, key, text) {
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(`(<meta\\s+${attr}="${escaped}"\\s+content=")[^"]*(")`);
+  if (!pattern.test(html)) throw new Error(`the ${key} meta tag is missing from index.html`);
+  return html.replace(pattern, (_, open, close) => `${open}${escAttr(text)}${close}`);
 }
 
 // Blocks that are generated wholesale (the change lines) live between a
@@ -65,6 +118,20 @@ function injectSnapshot(html, rbiDataText) {
   if (!jsonPattern.test(output)) throw new Error("#seo-data-snapshot script is missing");
   output = output.replace(jsonPattern, (_, open, close) => `${open}${JSON.stringify(snapshot)}${close}`);
 
+  // The one figure a search result should show, in the words people search
+  // for: the title and the description are a function of the newest record.
+  const copy = seoCopy(records);
+  const titlePattern = /(<title>)[\s\S]*?(<\/title>)/;
+  if (!titlePattern.test(output)) throw new Error("the <title> element is missing from index.html");
+  output = output.replace(titlePattern, (_, open, close) => `${open}${escAttr(copy.title)}${close}`);
+  for (const [attr, key, text] of [
+    ["name", "description", copy.description],
+    ["property", "og:title", copy.title],
+    ["property", "og:description", copy.description],
+    ["name", "twitter:title", copy.title],
+    ["name", "twitter:description", copy.description],
+  ]) output = replaceMeta(output, attr, key, text);
+
   // No Dataset JSON-LD to refresh any more: Google Search stopped using that
   // type on 5 November 2025 and the site cannot assert a redistribution
   // licence, so the block was removed (see CLAUDE.md, "Structured data"). The
@@ -100,4 +167,4 @@ function injectSnapshot(html, rbiDataText) {
   return output;
 }
 
-module.exports = { injectSnapshot, formatDate, formatNumber };
+module.exports = { injectSnapshot, seoCopy, formatDate, formatNumber, shortDate };

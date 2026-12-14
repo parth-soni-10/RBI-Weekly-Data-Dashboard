@@ -307,7 +307,7 @@ test("the homepage carries the metadata an agent resolves the entity from", asyn
   assert.match(html, /<meta property="og:image:width" content="1200">/);
   assert.match(html, /<meta property="og:image:height" content="630">/);
   assert.match(html, /<meta name="twitter:card" content="summary_large_image">/);
-  assert.match(html, /RBI Weekly Dashboard - India Forex Reserves/);
+  assert.match(html, /<title>RBI WSS Data: Reserves ₹[\d,]+ crore, week ended \d/);
 });
 
 test("the JSON-LD is valid, complete and internally linked", async () => {
