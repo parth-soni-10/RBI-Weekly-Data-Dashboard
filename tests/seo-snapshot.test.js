@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { injectSnapshot, formatDate } = require("../scripts/inject-snapshot.js");
+const { injectSnapshot, seoCopy, formatDate } = require("../scripts/inject-snapshot.js");
 
 const root = path.join(__dirname, "..");
 const template = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
@@ -31,6 +31,60 @@ test("static snapshot injection synchronizes latest RBI figures, temporal covera
   const snapshot = JSON.parse(match[1]);
   assert.equal(snapshot.date_modified, data.date_modified || data.fetched_at.slice(0, 10));
   assert.equal(snapshot.temporal_coverage, data.temporal_coverage || `${data.records[0].date}/${latest.date}`);
+});
+
+test("the home title and description lead with the search term, the stored crore total and its week", () => {
+  const latest = data.records.at(-1);
+  const crore = latest.total_inr.toLocaleString("en-IN");
+  const { title, description } = seoCopy(data.records);
+  assert.match(title, /^RBI WSS Data: Reserves ₹[\d,]+ crore, week ended \d/);
+  assert.ok(title.includes(`₹${crore} crore`), `the title must quote the stored total: ${title}`);
+  assert.ok(description.startsWith("RBI WSS data:"), `the description must carry the search term: ${description}`);
+  assert.ok(description.includes(`₹${crore} crore`), `the description must quote the stored total: ${description}`);
+  assert.ok(description.includes(shortWeek(latest.date)), `the description must name the week: ${description}`);
+  assert.match(description, /week-on-week change/i);
+  assert.ok(title.length <= 65, `the title is ${title.length} characters, too long for a search result`);
+  assert.ok(description.length >= 120 && description.length <= 165, `the description is ${description.length} characters`);
+});
+
+// "2026-12-04" → "4 Dec 2026", the short week label both strings use.
+function shortWeek(iso) {
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-GB", {
+    day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+  });
+}
+
+test("a new week rewrites the title and description, so neither can keep an old figure", () => {
+  const latest = data.records.at(-1);
+  const moved = {
+    ...data,
+    records: [
+      ...data.records.slice(0, -1),
+      { ...latest, date: "2026-12-11", total_usd: latest.total_usd + 1000, total_inr: latest.total_inr + 9000 },
+    ],
+  };
+  const before = injectSnapshot(template, JSON.stringify(data));
+  const after = injectSnapshot(template, JSON.stringify(moved));
+  const titleOf = (html) => html.match(/<title>([\s\S]*?)<\/title>/)[1];
+  assert.ok(titleOf(after).includes(`₹${(latest.total_inr + 9000).toLocaleString("en-IN")} crore`), titleOf(after));
+  assert.ok(titleOf(after).includes("week ended 11 Dec 2026"), titleOf(after));
+  assert.notEqual(titleOf(after), titleOf(before));
+});
+
+test("the committed home page already carries the newest stored week in title and description", () => {
+  const copy = seoCopy(data.records);
+  const title = template.match(/<title>([\s\S]*?)<\/title>/)[1];
+  assert.equal(title, copy.title, "index.html is stale: run npm run refresh -- --only=seo");
+  for (const pattern of [
+    /<meta name="description" content="([^"]*)">/,
+    /<meta property="og:description" content="([^"]*)">/,
+    /<meta name="twitter:description" content="([^"]*)">/,
+  ]) assert.equal(template.match(pattern)[1], copy.description);
+  for (const pattern of [
+    /<meta property="og:title" content="([^"]*)">/,
+    /<meta name="twitter:title" content="([^"]*)">/,
+  ]) assert.equal(template.match(pattern)[1], copy.title);
 });
 
 test("no-data or malformed data cannot silently clear the crawlable snapshot", () => {

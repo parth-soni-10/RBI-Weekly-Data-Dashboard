@@ -2703,13 +2703,20 @@ function setRangeLabels(){
 }
 
 /* ─── Living title + auto-refresh + quick actions + PWA ────────────── */
-// Brand first, figures after. Google reads the *rendered* <title> as one of
-// its site-name signals, so the name it is asked to show has to lead the line;
-// the same numbers the tab used to open with are still in it.
+// The same shape the weekly build bakes into the served <title> and
+// description (scripts/inject-snapshot.js, seoCopy): the term people search
+// for, then the newest total and its week. Search Console shows 153 home-page
+// impressions for "rbi wss" / "rbi wss data" with 2 clicks, so the rendered
+// title must not swap those words for a different one after load - a week the
+// live check merges early just rewrites the figure.
 function updateDocTitle(){
   if(!records.length) return;
   const L = records[records.length - 1];
-  if(L.total_usd != null) document.title = `RBI Weekly Dashboard · Reserves $${(L.total_usd/1000).toFixed(1)}B · USD/INR ${fmt(L.usd_inr,2)}`;
+  if(L.total_usd == null) return;
+  const figure = L.total_inr != null
+    ? `₹${fmt(L.total_inr)} crore`
+    : `US$${fmt(L.total_usd)} million`;
+  document.title = `RBI WSS Data: Reserves ${figure}, week ended ${fmtDate(L.date)}`;
 }
 
 // Timestamp of the last completed data load (initial, button, or auto).
