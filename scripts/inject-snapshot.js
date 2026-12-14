@@ -1,14 +1,7 @@
 const { build: buildChanges, render: renderChanges } = require("../public/week-changes.js");
+const { formatNumber, formatDay } = require("../netlify/functions/_utils/common");
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
-
-function formatNumber(value, decimals = 0) {
-  if (value == null || !Number.isFinite(Number(value))) return "-";
-  return Number(value).toLocaleString("en-IN", {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  });
-}
 
 function escAttr(value) {
   return String(value)
@@ -20,19 +13,13 @@ function escAttr(value) {
 
 function formatDate(value) {
   if (!DATE_ONLY.test(String(value || ""))) throw new Error(`invalid snapshot date: ${value}`);
-  const [year, month, day] = value.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-IN", {
-    day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
-  });
+  return formatDay(value);
 }
 
 /** "2026-12-04" → "4 Dec 2026": the short date a search result shows. */
 function shortDate(value) {
   if (!DATE_ONLY.test(String(value || ""))) throw new Error(`invalid snapshot date: ${value}`);
-  const [year, month, day] = value.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-GB", {
-    day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
-  });
+  return formatDay(value, { month: "short" });
 }
 
 /* The home page's <title> and description, built from the newest committed

@@ -43,6 +43,7 @@
 
 const { get, parseNum } = require("./_utils/http");
 const { withCache } = require("./_utils/cache");
+const { yahooChartUrl } = require("./_utils/common");
 
 const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=900" };
 
@@ -52,8 +53,7 @@ const TTL_MS = 30 * 60 * 1000;
 // percentiles + 125d MA). Tickers verified live: ^NSEI = Nifty 50,
 // ^INDIAVIX = India VIX, NIFTYSMLCAP250.NS = Nifty Smallcap 250, USDINR=X = spot.
 // (^CNXSC, the old Smallcap-100 code, still resolves but serves a dead series.)
-const CHART = "https://query1.finance.yahoo.com/v8/finance/chart/";
-const Q = "?interval=1d&range=1y";
+
 
 function clamp01(x){ return Math.min(100, Math.max(0, x)); }
 
@@ -72,7 +72,7 @@ function sma(closes, n){
 }
 
 async function chart(ticker){
-  const url = CHART + encodeURIComponent(ticker) + Q;
+  const url = yahooChartUrl(ticker, { range: "1y" });
   const res = await get(url, { timeoutMs: 9000 });
   if(!res.ok) throw new Error("Yahoo HTTP " + res.status + " for " + ticker);
   const json = await res.json();

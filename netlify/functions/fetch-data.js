@@ -2,6 +2,7 @@ const XLSX  = require("node-xlsx");
 // Shared HTTP client (UA + timeout) and numeric parser from _utils/http - one
 // place for every scraper instead of a private copy here.
 const { get: httpGet, extractHtmlTables, parseNum: toNum, UA } = require("./_utils/http");
+const { yahooChartUrl } = require("./_utils/common");
 
 // NOTE: Crude-oil import data is fetched LIVE by the dashboard from
 // /.netlify/functions/fetch-crude (PPAC + TankerMap AIS + Yahoo). No static
@@ -319,8 +320,7 @@ async function getYahooClose(symbol, targetDate) {
   // of the runtime timezone / DST.
   const from = new Date(targetDate); from.setUTCDate(from.getUTCDate() - 4);
   const to   = new Date(targetDate); to.setUTCDate(to.getUTCDate() + 1);
-  const url  = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}`
-             + `?period1=${Math.floor(from/1000)}&period2=${Math.floor(to/1000)}&interval=1d`;
+  const url  = yahooChartUrl(symbol, { from, to, interval: "1d" });
   try {
     const res = await get(url, 6000);
     const json = await res.json();

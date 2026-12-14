@@ -1,5 +1,6 @@
 const { get: httpGet, UA } = require("./_utils/http");
 const { withCache } = require("./_utils/cache");
+const { yahooChartUrl } = require("./_utils/common");
 const { datePart } = require("../../scripts/dublin-date");
 
 // ─── CONFIG ───────────────────────────────────────────────────
@@ -530,7 +531,7 @@ function buildDailyEstimates(arrivalsByDate, marketData, monthlyBarrels) {
 
 // ─── YAHOO FINANCE (Brent + WTI spot) ────────────────────────
 async function fetchYahooPrice(symbol) {
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=15d`;
+  const url = yahooChartUrl(symbol, { range: "15d" });
   try {
     const res    = await get(url, 8000);
     const json   = await res.json();
