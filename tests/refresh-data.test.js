@@ -95,6 +95,25 @@ test("every changed file lands in one commit, and a failed step does not stop it
   assert.match(io.commits[0].message, /- public\/rbi-data\.json: 41 weeks/);
 });
 
+test("a step may keep usable text and still be reported as failed", async () => {
+  // The macro snapshot does exactly this: a guarded source that did not answer
+  // keeps the copy already in the file, so the text is worth committing - and
+  // the step must be red all the same (13 December 2026, empty G-Sec series).
+  const io = fakeIo({ "public/macro-snapshot.json": "old" });
+  const summary = await runRefresh({
+    io,
+    steps: [step("macro", "public/macro-snapshot.json", async () => ({
+      text: "new",
+      detail: "1/1 source refreshed",
+      failed: ["gsec (10-year G-Sec yield): the source answered with no series - kept the copy fetched 2026-12-06"],
+    }))],
+  });
+  assert.equal(summary.steps[0].status, "failed");
+  assert.equal(summary.ok, false, "the run goes red");
+  assert.deepEqual(io.commits[0].files.map((f) => f.path), ["public/macro-snapshot.json"], "the kept text still ships");
+  assert.match(summary.failed[0], /^macro: .*gsec \(10-year G-Sec yield\): the source answered with no series/);
+});
+
 test("a read that failed skips the step instead of emptying its file", async () => {
   const io = fakeIo({ [RBI]: "the committed 40 weeks" }, { unreadable: [RBI] });
   let ran = false;

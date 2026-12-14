@@ -120,11 +120,30 @@ async function fetchYahooYield() {
 // "Dec. 4"), then one row per rate. The last label belongs to the page's year;
 // earlier labels step back a year when the month wraps (Dec. 5 2025 before the
 // five 2026 weeks). Nothing is assumed: a missing row returns null.
-async function fetchRbiStats() {
-  try {
-    const res = await get(RBI_STATS_URL, { timeoutMs: 10000 });
-    return parseRbiStats(await res.text());
-  } catch (_) { return null; }
+// RBI's page answers in a second or two most days, but it does drop a request
+// now and then. On 13 December 2026 a single failed read turned the whole G-Sec
+// series into an empty payload, and that empty series replaced a good one on
+// main - so a read is retried, and a read that still fails comes back with the
+// reason instead of a bare null.
+const STATS_ATTEMPTS = 3;
+const STATS_RETRY_MS = 750;
+
+async function fetchRbiStats(attempts = STATS_ATTEMPTS) {
+  let reason = "no attempt was made";
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      const res = await get(RBI_STATS_URL, { timeoutMs: 10000 });
+      const parsed = parseRbiStats(await res.text());
+      if (parsed && Array.isArray(parsed.series) && parsed.series.length) return { ...parsed, attempts: attempt };
+      reason = parsed
+        ? "the page carried no 10-year yield row this time"
+        : "the page shape was not recognised (no 10-Year G-Sec Par Yield table)";
+    } catch (error) {
+      reason = `read failed: ${(error && error.message) || error}`;
+    }
+    if (attempt < attempts) await new Promise((resolve) => setTimeout(resolve, STATS_RETRY_MS * attempt));
+  }
+  return { error: `${reason} (${attempts} attempt${attempts === 1 ? "" : "s"})` };
 }
 
 function parseRbiStats(html) {
@@ -285,15 +304,21 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() =
 // Exported for tests/gsec-repo.test.js (same pattern as fetch-data.js sharing
 // helpers with data-latest.js) - Netlify ignores module.exports on deploy.
 exports.handler = async () => {
-  const [yahoo, stats, live, [fedSteps, ecbSteps]] = await Promise.all([
+  const [yahoo, statsRead, live, [fedSteps, ecbSteps]] = await Promise.all([
     fetchYahooYield(),
-    withTimeoutNull(fetchRbiStats(), 11000),
+    // Room for every retry: each read gets 10s, so three attempts plus the
+    // backoff must fit inside this race, or the retry never happens.
+    withTimeoutNull(fetchRbiStats(), 40000),
     withTimeoutNull(fetchLiveRepoDecision(), 9000),
     Promise.all([
       withTimeout(fetchFredSteps("DFEDTARU"), 9000),
       withTimeout(fetchEcbSteps(), 12000),
     ]),
   ]);
+  const stats = statsRead && Array.isArray(statsRead.series) && statsRead.series.length ? statsRead : null;
+  const statsError = stats
+    ? null
+    : (statsRead && statsRead.error) || "the read did not answer in time";
   // The curated table is history + fallback; a live decision newer than its
   // head wins, so the page updates on refresh with no redeploy.
   let history = REPO_HISTORY.slice();
@@ -340,6 +365,11 @@ exports.handler = async () => {
         ecb: { name: "ECB main refinancing rate",    steps: ecbSteps },
       },
       status,
+      // Why the read failed, in words the weekly run can print. The snapshot
+      // keeps the last good series when this says the source did not answer.
+      stopped_reason: status === "stopped"
+        ? `RBI Current Statistics (${RBI_STATS_URL}) could not be read: ${statsError}. Yahoo's India 10-year tickers answer 404, so there was no second source. The series was not replaced with an empty one.`
+        : null,
       yield_note: status === "stopped"
         ? "No 10-year yield is shown: no readable source answered this run. The page does not show a guessed rate."
         : null,

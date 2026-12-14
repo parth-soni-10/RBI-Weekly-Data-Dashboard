@@ -155,7 +155,59 @@ test("no readable yield source returns null with a stopped status, not 6.85", as
   assert.equal(body.gsec_10y_yield_pct, null);
   assert.equal(body.gsec_10y_date, null);
   assert.match(body.yield_note, /guessed/);
+  assert.match(body.stopped_reason, /RBI Current Statistics/, "the payload says which source failed and why");
+  assert.match(body.stopped_reason, /did not answer in time|read failed/);
 });
+
+// The 13 December 2026 failure, both ways: a source that answers fills the
+// week-end series, and a source that comes back stopped leaves the stored
+// series alone and fails the step by name.
+const GOOD_SERIES = [
+  { date: "2025-12-05", v: 6.55 },
+  { date: "2026-11-06", v: 7.21 },
+  { date: "2026-11-13", v: 7.34 },
+  { date: "2026-11-20", v: 7.28 },
+  { date: "2026-11-27", v: 7.32 },
+  { date: "2026-12-04", v: 7.34 },
+];
+const PRIOR_WITH_SERIES = JSON.stringify({
+  sources: {
+    gsec: {
+      label: "10-year G-Sec yield (RBI/FBIL) and repo path",
+      status: "ok",
+      stale: false,
+      fetched_at: "2026-12-06T00:00:00.000Z",
+      stale_reason: null,
+      payload: { status: "ok", gsec_10y_yield_pct: 7.34, gsec_10y_date: "2026-12-04", yield_series: GOOD_SERIES },
+    },
+  },
+});
+
+test("a source that returns data fills the week-end series", async () => {
+  serve({ "https://www.rbi.org.in/Scripts/BS_NSDPDisplay.aspx?param=4": RBI_STATS });
+  const built = await snapshot.buildMacroSnapshot({ priorText: JSON.stringify({ sources: {} }), only: ["gsec"] });
+  const doc = JSON.parse(built.text);
+  assert.equal(doc.sources.gsec.status, "ok");
+  assert.equal(doc.sources.gsec.stale, false);
+  assert.equal(doc.sources.gsec.payload.yield_series.length, 6, "all six week-end points are stored");
+  assert.deepEqual(built.failed, [], "nothing failed");
+  assert.ok(!built.problems.some((p) => p.startsWith("gsec")), built.problems.join("; "));
+});
+
+test("a stopped source keeps the stored series and fails the step by name", async () => {
+  // The page answers, but with no table a scraper can read - the state RBI's
+  // own page was in for that one minute on 13 December 2026.
+  serve({ "https://www.rbi.org.in/Scripts/BS_NSDPDisplay.aspx?param=4": "<html><body>maintenance</body></html>" });
+  const built = await snapshot.buildMacroSnapshot({ priorText: PRIOR_WITH_SERIES, only: ["gsec"] });
+  const doc = JSON.parse(built.text);
+  assert.deepEqual(doc.sources.gsec.payload.yield_series, GOOD_SERIES, "the stored series is unchanged, never emptied");
+  assert.equal(doc.sources.gsec.stale, true, "the kept copy is marked stale");
+  assert.equal(built.failed.length, 1, "and the run must go red");
+  assert.match(built.failed[0], /^gsec \(10-year G-Sec/);
+  assert.ok(built.problems.some((p) => /^gsec: kept an older copy/.test(p)), built.problems.join("; "));
+});
+
+
 
 // The tax series moved to tests/tax-source.test.mjs: it reads GSTN's monthly
 // workbook now, so it needs a spreadsheet reply, not the HTML pages this stub
@@ -177,16 +229,17 @@ test("sourceProblems names a fallback and an empty payload", () => {
       fii: { status: "fallback", payload: { equity_net_cr: 1 } },
       fxintv: { status: "ok", payload: null },
       gsec: { status: "stopped", payload: {}, stale_reason: "" },
-      tax: { status: "stopped", payload: { month: "2026-11" }, stale_reason: "series stopped" },
-      reer: { status: "ok", payload: { latest: 91.28 } },
+      tax: { status: "stopped", payload: { month: "2026-11", series: [] }, stale_reason: "series stopped" },
+      reer: { status: "ok", payload: { latest: 91.28, reer_36: [{ date: "2026-10", value: 91.28 }] } },
       debt: { status: "fallback", payload: { status: "static fallback", fallback_saved_at: "2026-09-11" } },
     },
   });
   assert.ok(problems.some((p) => /fii: returned a fallback/.test(p)), problems.join("; "));
   assert.ok(problems.some((p) => /fxintv: empty payload/.test(p)), problems.join("; "));
-  assert.ok(problems.some((p) => /gsec: stopped without a reason/.test(p)), problems.join("; "));
+  assert.ok(problems.some((p) => /gsec: came back stopped/.test(p)), problems.join("; "));
+  assert.ok(problems.some((p) => /^tax: came back stopped/.test(p)), "a stopped guarded source is a failed run, not a labelled tile");
   assert.ok(problems.some((p) => /^debt: returned a fallback/.test(p)), "the World Bank fallback is guarded like the rest");
-  assert.ok(!problems.some((p) => /^tax|^reer/.test(p)), problems.join("; "));
+  assert.ok(!problems.some((p) => /^reer/.test(p)), problems.join("; "));
 });
 
 test("the service worker caches the macro snapshot", () => {

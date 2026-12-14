@@ -131,6 +131,33 @@ async function buildMacroSnapshot({ priorText = null, timeoutMs = SOURCE_TIMEOUT
       // source that says "stopped" is different - it carries a real last value
       // and its own date, and the page says so.
       const stopped = payload && payload.status === "stopped";
+      // A GUARDED source that comes back stopped, or with no series at all, is
+      // not a fresh reading: it is a failed read. On 13 December 2026 one such
+      // read wrote an empty G-Sec series over six good week-end points and the
+      // run stayed green, so the guard is now explicit: keep the copy the file
+      // already had, and fail the step by name.
+      if (GUARDED.includes(source.id) && (stopped || !hasSeries(source.id, payload))) {
+        const kept = priorSources[source.id] || null;
+        const reason = stopped
+          ? String(payload.stopped_reason || payload.note || "the source reported its series stopped")
+          : "the source answered with no series";
+        sources[source.id] = kept
+          ? Object.assign({}, kept, { stale: true, stale_reason: reason })
+          : {
+              label: source.label,
+              status: stopped ? "stopped" : "error",
+              stale: true,
+              fetched_at: now,
+              stale_reason: reason,
+              payload: stopped ? payload : null,
+            };
+        failed.push(
+          `${source.id} (${source.label}): ${reason}` +
+            (kept ? ` - kept the copy fetched ${kept.fetched_at || "earlier"}` : " - no earlier copy to keep"),
+        );
+        log(`\u2717 ${source.id} (${source.label}) - ${reason}${kept ? ` \u00b7 keeping the copy fetched ${kept.fetched_at || "earlier"}` : " \u00b7 no earlier copy"}`);
+        continue;
+      }
       const fallback = !stopped && !!(payload && (payload.error || payload.status === "static fallback"));
       sources[source.id] = {
         label: source.label,
@@ -196,6 +223,7 @@ async function buildMacroSnapshot({ priorText = null, timeoutMs = SOURCE_TIMEOUT
     text: JSON.stringify(doc, null, 2) + "\n",
     fresh,
     failed,
+    problems: sourceProblems(doc),
     stale,
     stopped,
     detail: `${fresh}/${wanted.length} source${wanted.length === 1 ? "" : "s"} refreshed` +
@@ -274,11 +302,34 @@ function sourceProblems(doc) {
     if (entry.status === "fallback") {
       problems.push(`${source.id}: returned a fallback, not published data`);
     }
-    if (entry.status === "stopped" && !entry.stale_reason) {
-      problems.push(`${source.id}: stopped without a reason`);
+    if (entry.status === "stopped") {
+      problems.push(`${source.id}: came back stopped (${entry.stale_reason || "no reason given"}) - the last good copy was kept`);
+    } else if (entry.stale) {
+      problems.push(`${source.id}: kept an older copy (${entry.stale_reason || "no reason given"})`);
     }
   }
   return problems;
+}
+
+/**
+ * Does a guarded payload carry the points the dashboard draws? A payload of
+ * nulls is not a reading: it is a failed read that says so. `fii` has one
+ * day's net figures rather than a series, so it is checked by its payload.
+ */
+const SERIES_OF = {
+  fiih: (p) => p.series,
+  fxintv: (p) => p.history,
+  gsec: (p) => p.yield_series,
+  tax: (p) => p.series,
+  reer: (p) => p.reer_36,
+  debt: (p) => p.top_borrowers,
+};
+
+function hasSeries(id, payload) {
+  if (!payload) return false;
+  const read = SERIES_OF[id];
+  if (!read) return true;
+  return Array.isArray(read(payload)) && read(payload).length > 0;
 }
 
 
