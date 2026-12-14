@@ -90,11 +90,24 @@ test("a monthly value ages from the last day of its month", () => {
   assert.ok(Number.isNaN(snapshot.savedAgeDays(undefined, NOW)), "no date is not a date");
 });
 
-test("a stale value never fails the run", () => {
+test("a stale value warns, and a value-age check that cannot run fails", () => {
   const src = readFileSync(path.join(ROOT, "scripts", "verify-live.js"), "utf8");
-  assert.match(src, /if \(!fresh\.ok \|\| !live\.ok \|\| !statics\.ok\)/, "only the three data-path checks fail a run");
-  assert.doesNotMatch(src, /!stale\.ok|stale\.ok/, "a stale value is not in the failure condition");
+  assert.match(
+    src,
+    /if \(!fresh\.ok \|\| !stale\.ok \|\| !live\.ok \|\| !statics\.ok\)/,
+    "the four data-path checks fail a run; a stale value sets no ok:false",
+  );
   assert.match(src, /console\.log\(`::warning::\$\{warning\}`\)/, "each stale source prints a warning annotation");
+});
+
+test("a snapshot that cannot be read is a failed check, not a quiet pass", () => {
+  const missing = path.join(ROOT, "public", "no-such-macro-snapshot.json");
+  const out = guards.checkStaleValues(NOW, missing);
+  assert.equal(out.ok, false, "a check that did not run must not read as a pass");
+  assert.deepEqual(out.warnings, [], "and it names no source as healthy either");
+  assert.match(out.message, /could not be read/);
+  assert.match(out.message, /not checked/);
+  assert.equal(guards.checkStaleValues(NOW).ok, true, "the committed file reads, so the check itself passes");
 });
 
 test("the committed snapshot carries a date for every guarded source", () => {

@@ -24,6 +24,7 @@
  */
 const fs = require("fs");
 const path = require("path");
+const { formatNumber } = require("../netlify/functions/_utils/common");
 
 const ROOT = path.join(__dirname, "..");
 const OUT = path.join(ROOT, "public/reserves-peers.json");
@@ -45,10 +46,7 @@ function apiUrl(iso3) {
     `?format=json&per_page=200&date=${FROM_YEAR}:2100`;
 }
 
-const fmt = (value, dp = 1) => Number(value).toLocaleString("en-IN", {
-  minimumFractionDigits: dp,
-  maximumFractionDigits: dp,
-});
+const fmt = (value) => formatNumber(value, 1);
 
 /** World Bank rows -> [{ date: "2025", usd_bn: 700.1 }], oldest first. */
 function seriesFrom(rows) {

@@ -26,6 +26,7 @@
 //   }
 
 const { get } = require("./_utils/http");
+const { yahooChartUrl } = require("./_utils/common");
 
 const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=600" };
 
@@ -41,7 +42,7 @@ const INTERVALS = { "1d": "1d", "1wk": "1wk" };
 
 // One currency → { points (indexed to 100), dates } or null if unusable.
 async function fetchPeer(sym, range, interval) {
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym.ticker)}?interval=${interval}&range=${range}`;
+  const url = yahooChartUrl(sym.ticker, { range, interval });
   const res = await get(url, { timeoutMs: 8000 });
   const json = await res.json();
   const r = json?.chart?.result?.[0];

@@ -14,6 +14,7 @@
 // so the embed can render a "no data" state without a thrown error.
 
 const { get } = require("./_utils/http");
+const { yahooChartUrl } = require("./_utils/common");
 
 const CORS = {
   "Access-Control-Allow-Origin":  "*",
@@ -24,7 +25,7 @@ const CORS = {
 
 async function yahooPrice(symbol) {
   try {
-    const url  = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=15d`;
+    const url  = yahooChartUrl(symbol, { range: "15d" });
     const res  = await get(url, { timeoutMs: 6000 });
     const json   = await res.json();
     const result = json?.chart?.result?.[0];

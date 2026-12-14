@@ -30,6 +30,9 @@
  *   node scripts/snapshot-macro.js                 # write public/macro-snapshot.json
  *   node scripts/snapshot-macro.js --check         # report, write nothing
  *   node scripts/snapshot-macro.js --only=gsec,crude
+ *
+ * `--check` exits 1 on a problem, including a builder that throws. A plain run
+ * always exits 0: it feeds the deploy and must keep the site up.
  */
 
 const fs = require("fs");
@@ -334,15 +337,37 @@ function hasSeries(id, payload) {
 
 
 
-async function main() {
+/** The command line, read once so a failure can report the same mode. */
+function parseArgs(argv = process.argv) {
   const arg = name => {
-    const hit = process.argv.find(a => a === `--${name}` || a.startsWith(`--${name}=`));
+    const hit = argv.find(a => a === `--${name}` || a.startsWith(`--${name}=`));
     if (!hit) return null;
     return hit.includes("=") ? hit.split("=").slice(1).join("=") : true;
   };
-  const check = !!arg("check");
-  const only = String(arg("only") || "").split(",").map(s => s.trim()).filter(Boolean);
+  return {
+    check: !!arg("check"),
+    only: String(arg("only") || "").split(",").map(s => s.trim()).filter(Boolean),
+  };
+}
 
+/**
+ * What a failed run does, by mode. `--check` is a test, so it exits 1: a green
+ * check over a builder that threw is the shape of the 13 December 2026 run that
+ * printed "Pushed refreshed data." while nothing landed. A plain run feeds a
+ * deploy and keeps its old behaviour - it logs and exits 0, because the page
+ * must keep serving the snapshot already on disk.
+ */
+function reportFailure(error, { check = false } = {}) {
+  const message = String((error && error.message) || error);
+  if (check) {
+    console.error(`\u2717 macro snapshot check failed: ${message}`);
+    return 1;
+  }
+  console.error(`\u26a0 macro snapshot failed: ${message} - the deploy keeps the snapshot already on disk`);
+  return 0;
+}
+
+async function main({ check = false, only = [] } = parseArgs()) {
   let priorText = null;
   try { priorText = fs.readFileSync(path.join(ROOT, OUT), "utf8"); } catch (_) { /* first run */ }
 
@@ -365,11 +390,12 @@ async function main() {
   console.log(`Wrote ${OUT}`);
 }
 
-module.exports = { buildMacroSnapshot, sourceProblems, FALLBACK_MAX_DAYS, savedAgeDays, isStaleAge, staleValueWarning, SOURCES, GUARDED, EM_RANGES };
+module.exports = { buildMacroSnapshot, sourceProblems, parseArgs, reportFailure, FALLBACK_MAX_DAYS, savedAgeDays, isStaleAge, staleValueWarning, SOURCES, GUARDED, EM_RANGES };
 
 if (require.main === module) {
-  main().catch(e => {
-    // A snapshot run must never break a deploy: log and exit 0.
-    console.error(`⚠ macro snapshot failed: ${(e && e.message) || e}`);
+  const options = parseArgs();
+  main(options).catch(e => {
+    // --check is a test and exits 1; a plain run must never break a deploy.
+    process.exitCode = reportFailure(e, options);
   });
 }

@@ -25,6 +25,7 @@
 const fs = require("fs");
 const path = require("path");
 const { FALLBACK_MAX_DAYS, savedAgeDays, staleValueWarning } = require("./snapshot-macro.js");
+const { publicationOf } = require("../netlify/functions/_utils/common.js");
 
 // Days after the newest week's PUBLICATION Friday. A healthy pipeline is 0-7
 // days past the newest publication whatever day the guard runs (the weekly job
@@ -41,7 +42,6 @@ const MACRO_FILE = path.join(__dirname, "..", "public", "macro-snapshot.json");
 // guard would report the previous deployment's code whenever it ships a fix.
 const RETRY_DELAY_MS = 60 * 1000;
 
-const isoDay = d => d.toISOString().slice(0, 10);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /** The newest dated record in the committed file. */
@@ -57,13 +57,6 @@ function ageDays(isoDate, now = new Date()) {
   const then = new Date(`${isoDate}T00:00:00Z`).getTime();
   if (!Number.isFinite(then)) return NaN;
   return Math.floor((now.getTime() - then) / 86400000);
-}
-
-/** The Friday RBI publishes a week's supplement: seven days after the as-on date. */
-function publicationOf(isoDate) {
-  const d = new Date(`${isoDate}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + 7);
-  return isoDay(d);
 }
 
 /** What the live check is allowed to answer. */
@@ -234,15 +227,26 @@ function staleValueWarnings(sources, now = new Date()) {
   };
 }
 
-/** Read the committed snapshot and age every guarded source in it. */
-function checkStaleValues(now = new Date()) {
-  let sources = null;
+/**
+ * Read the committed snapshot and age every guarded source in it. A check that
+ * cannot read its input has not passed: it says so and fails the run, because
+ * a tick printed over a check that did not run is worse than a red run.
+ */
+function checkStaleValues(now = new Date(), file = MACRO_FILE) {
+  let doc = null;
   try {
-    sources = JSON.parse(fs.readFileSync(MACRO_FILE, "utf8")).sources;
-  } catch (_) {
-    return { warnings: [], message: "macro-snapshot.json is not readable, value ages not checked" };
+    doc = JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch (error) {
+    return {
+      ok: false,
+      warnings: [],
+      message: `macro-snapshot.json could not be read (${(error && error.message) || error}) - value ages were not checked`,
+    };
   }
-  return staleValueWarnings(sources, now);
+  if (!doc || !doc.sources) {
+    return { ok: false, warnings: [], message: "macro-snapshot.json holds no sources - value ages were not checked" };
+  }
+  return { ok: true, ...staleValueWarnings(doc.sources, now) };
 }
 
 async function main() {
@@ -250,7 +254,9 @@ async function main() {
   console.log(`${fresh.ok ? "✓" : "✗"} freshness: ${fresh.message}`);
 
   const stale = checkStaleValues();
-  if (stale.warnings.length) {
+  if (!stale.ok) {
+    console.log(`✗ value ages: ${stale.message}`);
+  } else if (stale.warnings.length) {
     for (const warning of stale.warnings) console.log(`::warning::${warning}`);
   } else console.log(`✓ value ages: ${stale.message}`);
 
@@ -268,8 +274,8 @@ async function main() {
   const statics = await checkNoFunctionCalls();
   console.log(`${statics.ok ? "✓" : "✗"} committed-only: ${statics.message}`);
 
-  if (!fresh.ok || !live.ok || !statics.ok) {
-    console.error("::error::the data path is broken - see the two checks above");
+  if (!fresh.ok || !stale.ok || !live.ok || !statics.ok) {
+    console.error("::error::the data path is broken - see the checks above");
     // exitCode, not process.exit(): tearing the process down with fetch's
     // sockets still open aborts libuv on Windows (exit 127, no clean step
     // annotation), and this has to be a legible red run on any runner.

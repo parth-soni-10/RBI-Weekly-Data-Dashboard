@@ -29,6 +29,7 @@
 const fs = require("fs");
 const path = require("path");
 const { datePart } = require("./dublin-date");
+const { publicationOf } = require("../netlify/functions/_utils/common");
 const { _getFridays, _processOne } = require("../netlify/functions/fetch-data");
 
 // Where the CLI writes. The weekly refresh imports the builder below and reads
@@ -83,9 +84,7 @@ async function buildRbiDataFile({ priorText = null, startYear = null, limit = nu
   //    (i.e. publication Friday strictly after the newest publication we have).
   let todo = fridays;
   if (newestDate) {
-    const nextPub = new Date(newestDate + "T00:00:00Z");
-    nextPub.setUTCDate(nextPub.getUTCDate() + 7); // = newest publication Friday
-    const nextIso = iso(nextPub);
+    const nextIso = publicationOf(newestDate); // = newest publication Friday
     todo = fridays.filter(f => iso(f) > nextIso);
   }
   const pending = todo.length;

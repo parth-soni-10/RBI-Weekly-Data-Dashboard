@@ -30,6 +30,7 @@ const {
   resolveHomeDate,
   datePart,
 } = require("./sitemap-dates.js");
+const { publicationOf, formatNumber, formatDay } = require("../netlify/functions/_utils/common");
 
 const DEFAULT_SITE = "https://rbiweeklydashboard.pages.dev";
 const WEEK_DIR = "public/forex-reserves";
@@ -78,13 +79,7 @@ const esc = (value) =>
     .replace(/"/g, "&quot;");
 
 /** 705342 → "705,342". US grouping: these pages quote US$ million, as RBI does. */
-function num(value, decimals = 0) {
-  if (value == null || !Number.isFinite(Number(value))) return "—";
-  return Number(value).toLocaleString("en-US", {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  });
-}
+const num = (value, decimals = 0) => formatNumber(value, decimals, { locale: "en-US", empty: "—" });
 
 function utc(iso) {
   const [year, month, day] = String(iso).split("-").map(Number);
@@ -93,29 +88,10 @@ function utc(iso) {
 }
 
 /** "2026-11-13" → "13 November 2026" (UTC, so no local-time drift). */
-const longDate = (iso) =>
-  utc(iso).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+const longDate = (iso) => formatDay(iso);
 
 /** "2026-11-13" → "13 Nov 2026", for the <title> a search result shows. */
-const shortDate = (iso) =>
-  utc(iso).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-
-/** RBI publishes the WSS the Friday AFTER the week it describes. */
-function publicationOf(iso) {
-  const date = utc(iso);
-  date.setUTCDate(date.getUTCDate() + 7);
-  return date.toISOString().slice(0, 10);
-}
+const shortDate = (iso) => formatDay(iso, { month: "short" });
 
 const weekPath = (iso) => `${WEEK_DIR}/${iso}.html`;
 

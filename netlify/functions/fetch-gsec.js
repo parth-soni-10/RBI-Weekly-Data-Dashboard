@@ -25,6 +25,7 @@
 //   }
 
 const { get, extractHtmlTables } = require("./_utils/http");
+const { yahooChartUrl } = require("./_utils/common");
 const { datePart } = require("../../scripts/dublin-date");
 
 const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=900" };
@@ -77,7 +78,7 @@ const MPC_SCHEDULE = [
 async function fetchYahooYield() {
   for (const symbol of YIELD_TICKERS) {
     try {
-      const url  = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=1y`;
+      const url  = yahooChartUrl(symbol, { range: "1y" });
       const res  = await get(url, { timeoutMs: 6000 });
       const json = await res.json();
       const r    = json?.chart?.result?.[0];
