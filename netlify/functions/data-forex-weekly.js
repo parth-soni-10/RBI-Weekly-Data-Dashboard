@@ -11,7 +11,7 @@
 // The snapshot is refreshed every Friday by the pipeline and shipped by the
 // deploy, so this is both faster and no staler.
 
-const { setAssets, readRbiData, datedRecords } = require("./_utils/committed");
+const { setAssets, readRbiData, datedRecords } = require("./_data/committed");
 
 const CORS = {
   "Access-Control-Allow-Origin":  "*",

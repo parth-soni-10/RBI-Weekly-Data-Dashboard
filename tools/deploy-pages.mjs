@@ -32,7 +32,7 @@
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import sitemapDates from "../scripts/sitemap-dates.js";
+import sitemapDates from "../scripts/lib/sitemap-dates.js";
 import { packDirectory } from "./pack-assets.mjs";
 
 const flags = { assets: null, out: null, pack: true };
@@ -59,7 +59,7 @@ const assets = resolve(flags.assets);
 const out = resolve(flags.out);
 
 // The sitemap's dates for /about, /contact and /privacy come from each page's
-// own last commit, never from a typed date (scripts/sitemap-dates.js). Applying
+// own last commit, never from a typed date (scripts/lib/sitemap-dates.js). Applying
 // them here, in the build command itself, is what stops the deployed sitemap
 // from drifting: a page's date is true because the repository says so, not
 // because someone remembered to edit it. A shallow build clone has no history

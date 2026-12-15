@@ -14,7 +14,7 @@
 //
 // Live sources only ever hold a short window (NSDL = current month to date,
 // NSE = latest session), so the dashboard accumulates rows day by day into
-// public/fii-dii-history.json via scripts/snapshot-fii-dii.js (daily cron +
+// public/fii-dii-history.json via scripts/snapshot/snapshot-fii-dii.js (daily cron +
 // deploy build); the frontend merges that file with this function's live rows.
 //
 // Always returns 200: if both sources fail we serve a curated ~30-day series
@@ -24,7 +24,7 @@
 // CORS: open.
 
 const { get, extractHtmlTables } = require("./_utils/http");
-const { datePart } = require("../../scripts/dublin-date");
+const { datePart } = require("../../scripts/lib/dublin-date");
 
 const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=1800" };
 
@@ -176,7 +176,7 @@ function mergeByDate(target, add) {
 // 2dp on the way out - summed floats carry noise (1054.9299999999998).
 const r2 = v => (Number.isFinite(v) ? Math.round(v * 100) / 100 : v);
 
-// Build the response payload (also consumed by scripts/snapshot-fii-dii.js,
+// Build the response payload (also consumed by scripts/snapshot/snapshot-fii-dii.js,
 // which accumulates these rows into public/fii-dii-history.json).
 async function _buildPayload() {
   const [nsdl, nse] = await Promise.allSettled([fetchNsdlMonth(), fetchNseDii()]);

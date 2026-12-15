@@ -1,8 +1,9 @@
 const XLSX  = require("node-xlsx");
 // Shared HTTP client (UA + timeout) and numeric parser from _utils/http - one
 // place for every scraper instead of a private copy here.
-const { get: httpGet, extractHtmlTables, parseNum: toNum, UA } = require("./_utils/http");
+const { parseNum: toNum, UA } = require("./_utils/http");
 const { yahooChartUrl } = require("./_utils/common");
+const { rbiGet: get, parseWssHtml, reservesFromHtmlView } = require("./_utils/wss-html");
 
 // NOTE: Crude-oil import data is fetched LIVE by the dashboard from
 // /.netlify/functions/fetch-crude (PPAC + TankerMap AIS + Yahoo). No static
@@ -49,7 +50,7 @@ function isoDate(d) {
 
 // Real spreadsheets start with PK\x03\x04 (xlsx) or D0 CF 11 E0 (legacy xls).
 // Anything else (notably "<!DOCTYPE html>") is F5's challenge interstitial
-// from RBI's rbidocs doc CDN. See scripts/backfill-decomp.js for the same check.
+// from RBI's rbidocs doc CDN. See scripts/fetch/backfill-decomp.js for the same check.
 function isSpreadsheet(buf) {
   if (!buf || buf.length < 8) return false;
   const pk = buf[0] === 0x50 && buf[1] === 0x4b;
@@ -59,10 +60,9 @@ function isSpreadsheet(buf) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ─── HTTP ────────────────────────────────────────────────────
-// Same shared client every other scraper uses, pinned to the RBI referer the
-// upstream expects - with accept:false: RBI's doc CDN (rbidocs, behind an F5
-// bot check) serves an .xlsx challenge page whenever Accept names text/html.
-const get = (url, timeoutMs) => httpGet(url, { timeoutMs, referer: "https://www.rbi.org.in/", accept: false });
+// The detail page and the document download share one wrapper, pinned to the
+// RBI referer the upstream expects - the same one _utils/wss-html.js reads the
+// HTML view with.
 
 // ─── FIND EXCEL LINKS ON RBI PAGE ────────────────────────────
 // Matches the Python logic: look for tr containing "Foreign Exchange Reserves", take its .XLSX link
@@ -430,134 +430,6 @@ const DOC_CDN_UNREACHABLE = (() => {
   }
 })();
 
-const MONTHS = ["january","february","march","april","may","june","july","august","september","october","november","december"];
-const two = n => String(n).padStart(2, "0");
-
-// Parse one issue's HTML view into the field names the Excel parser produces.
-// `as_on` is the page's own "As on <date>" line, so the caller can prove the
-// page is the week it asked for before a single figure is used.
-function parseWssHtml(html) {
-  const out = {
-    as_on: null,
-    total_usd: null, total_inr: null,
-    gold_usd: null, gold_inr: null,
-    fca_usd: null, fca_inr: null,
-    sdr_usd: null, sdr_inr: null,
-    imf_reserve_usd: null, imf_reserve_inr: null,
-  };
-  const text = String(html || "");
-  const asOn = text.match(/As on\s+([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})/i);
-  if (asOn) {
-    const mi = MONTHS.indexOf(asOn[1].toLowerCase());
-    if (mi >= 0) out.as_on = `${asOn[3]}-${two(mi + 1)}-${two(Number(asOn[2]))}`;
-  }
-  const rows = [];
-  for (const table of extractHtmlTables(text)) for (const row of table) rows.push(row);
-  // [label | ₹ cr | US$ mn | ...variations] - read only the first two numerics,
-  // and only from a row whose ₹cr-per-$mn ratio passes the same 4-25 gate the
-  // Excel decomposition uses, so a variations-first layout or a decoy row can
-  // never be mistaken for a level.
-  const read = (labelRe) => {
-    for (const row of rows) {
-      const label = String(row[0] || "");
-      if (!labelRe.test(label)) continue;
-      const inr = toNum(row[1]);
-      const usd = toNum(row[2]);
-      if (!isFinite(inr) || !isFinite(usd) || inr <= 0 || usd <= 0) continue;
-      if (inr / usd < 4 || inr / usd > 25) continue;
-      return { inr, usd };
-    }
-    return null;
-  };
-  const total = read(/total reserves/i);
-  if (total) { out.total_inr = total.inr; out.total_usd = total.usd; }
-  const fca = read(/foreign currency assets/i);
-  if (fca) { out.fca_inr = fca.inr; out.fca_usd = fca.usd; }
-  const gold = read(/^\s*\d+(?:\.\d+)?\s*gold\b/i);
-  if (gold) { out.gold_inr = gold.inr; out.gold_usd = gold.usd; }
-  const sdr = read(/^\s*\d+(?:\.\d+)?\s*sdrs?\b/i);
-  if (sdr) { out.sdr_inr = sdr.inr; out.sdr_usd = sdr.usd; }
-  const imf = read(/reserve position in the imf/i);
-  if (imf) { out.imf_reserve_inr = imf.inr; out.imf_reserve_usd = imf.usd; }
-  return out;
-}
-
-// The WSSView.aspx?Id= of an issue, taken from any page that links it.
-function findHtmlViewId(html) {
-  const rows = String(html || "").match(/<tr[\s\S]*?<\/tr>/gi) || [];
-  for (const row of rows) {
-    if (!/foreign exchange reserves/i.test(row.replace(/<[^>]+>/g, " "))) continue;
-    const id = row.match(/WSSView\.aspx\?Id=(\d+)/i);
-    if (id) return id[1];
-  }
-  const any = String(html || "").match(/WSSView\.aspx\?Id=(\d+)/i);
-  return any ? any[1] : null;
-}
-
-// The monthly archive, mapping publication Friday → HTML-view id. Megabytes of
-// markup, so it is fetched at most once per month per isolate, and only when
-// the cheap lookup above came up empty.
-let archiveCache = null;
-async function archiveViewIds(pubFriday) {
-  const key = `${pubFriday.getUTCFullYear()}-${two(pubFriday.getUTCMonth() + 1)}`;
-  if (archiveCache && archiveCache.key === key && Date.now() - archiveCache.at < 30 * 60 * 1000) return archiveCache.map;
-  const form = await (await get("https://www.rbi.org.in/Scripts/BS_ViewWss.aspx", 12000)).text();
-  const body = new URLSearchParams();
-  for (const m of form.matchAll(/<input[^>]*type="hidden"[^>]*name="([^"]+)"[^>]*value="([^"]*)"/gi)) {
-    body.set(m[1], m[2].replace(/&amp;/gi, "&"));
-  }
-  if (!body.get("__VIEWSTATE")) return {}; // a bot-challenge page, not the form
-  body.set("ddlYear", String(pubFriday.getUTCFullYear()));
-  body.set("ddlMonth", String(pubFriday.getUTCMonth() + 1));
-  body.set("ddlSection", "2"); // Foreign Exchange Reserves
-  body.set("btnGo", "Go");
-  const res = await fetch("https://www.rbi.org.in/Scripts/BS_ViewWss.aspx", {
-    method: "POST",
-    headers: {
-      "User-Agent": UA,
-      "Referer": "https://www.rbi.org.in/",
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: body.toString(),
-  });
-  const listing = await res.text();
-  // Each issue is a date heading followed by one row per section; the row whose
-  // link text is "Foreign Exchange Reserves" carries the HTML view's id.
-  const map = {};
-  const heads = [...listing.matchAll(/<th[^>]*>\s*(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})\s*<\/th>/gi)];
-  for (let i = 0; i < heads.length; i++) {
-    const start = heads[i].index + heads[i][0].length;
-    const end = i + 1 < heads.length ? heads[i + 1].index : listing.length;
-    const id = listing.slice(start, end).match(/WSSView\.aspx\?Id=(\d+)[^>]*>\s*Foreign Exchange Reserves/i);
-    const token = heads[i][2].toLowerCase();
-    const mi = MONTHS.findIndex(m => m.slice(0, 3) === token.slice(0, 3));
-    if (!id || mi < 0) continue;
-    map[`${heads[i][3]}-${two(mi + 1)}-${two(Number(heads[i][1]))}`] = id[1];
-  }
-  archiveCache = { key, at: Date.now(), map };
-  return map;
-}
-
-// One issue's fields, read from its HTML view. Null when the page is
-// unreachable, or when it turns out to be a different week than the one asked
-// for - the guard that keeps a stale or adjacent issue out of the series.
-async function reservesFromHtmlView(detailHtml, pubFriday, asOnIso) {
-  try {
-    let id = findHtmlViewId(detailHtml);
-    if (!id) {
-      const map = await archiveViewIds(pubFriday);
-      id = map[isoDate(pubFriday)] || null;
-    }
-    if (!id) return null;
-    const page = await get(`https://www.rbi.org.in/Scripts/WSSView.aspx?Id=${id}`, 12000);
-    const parsed = parseWssHtml(await page.text());
-    if (parsed.as_on !== asOnIso || parsed.total_usd == null) return null;
-    return parsed;
-  } catch (_) {
-    return null; // a bonus path: any failure leaves the committed snapshot in charge
-  }
-}
-
 // The market quotes every record carries (the WSS table has none of them).
 function marketQuotes(asOn) {
   return Promise.all([
@@ -584,6 +456,16 @@ async function recordFromHtmlView(view, iso, asOn) {
 }
 
 // ─── PROCESS ONE FRIDAY ───────────────────────────────────────
+// ONE result shape. Every path out of processOneFriday used to answer a
+// different object - { iso, code, error, hint }, { iso, record },
+// { iso, via, record } - so a caller had to know which branch had run before it
+// could read a field. Now every path returns the same keys, and `ok` says
+// whether a record came back.
+function resultOf({ iso, record = null, via = null, code = null, error = null, hint = null }) {
+  return { iso, ok: Boolean(record), record, via, code, error, hint };
+}
+const failure = (iso, code, error, hint) => resultOf({ iso, code, error, hint });
+
 async function processOneFriday(pubFriday) {
   // The publication Friday's WSS shows reserves/gold data "as on" the *previous* Friday
   const asOn = new Date(pubFriday);
@@ -596,12 +478,7 @@ async function processOneFriday(pubFriday) {
     const res = await get(`https://www.rbi.org.in/Scripts/WSSViewDetail.aspx?TYPE=Basic&PARAM1=${fmtRbi(pubFriday)}`, 10000);
     html = await res.text();
   } catch(e) {
-    return {
-      iso,
-      code: "page_unreachable",
-      error: `RBI's WSS page could not be reached from this runtime (${e.message})`,
-      hint: "This network cannot reach RBI - the committed Friday snapshot is the current data",
-    };
+    return failure(iso, "page_unreachable", `RBI's WSS page could not be reached from this runtime (${e.message})`, "This network cannot reach RBI - the committed Friday snapshot is the current data");
   }
 
   // 2. Find Excel links (now matches Python "Foreign Exchange Reserves" row logic primarily)
@@ -610,12 +487,7 @@ async function processOneFriday(pubFriday) {
     // Not an error: the publication Friday in question simply has no
     // supplement yet (RBI publishes later in the day), so the dashboard's
     // newest committed week is still the current one.
-    return {
-      iso,
-      code: "not_published",
-      error: "RBI has not published this week's supplement yet",
-      hint: "Nothing to merge - the committed Friday snapshot is current",
-    };
+    return failure(iso, "not_published", "RBI has not published this week's supplement yet", "Nothing to merge - the committed Friday snapshot is current");
   }
 
   // 3. Download the reserves Excel with F5-limiter validation + retries.
@@ -627,18 +499,18 @@ async function processOneFriday(pubFriday) {
     // The file host refused this network (Cloudflare's egress, always) - read
     // the same issue from its HTML view rather than giving up on the week.
     const view = await reservesFromHtmlView(html, pubFriday, iso);
-    if (view) return { iso, via: "html", record: await recordFromHtmlView(view, iso, asOn) };
+    if (view) return resultOf({ iso, via: "html", record: await recordFromHtmlView(view, iso, asOn) });
     const blocked = dl.reason === "timeout" || dl.reason === "network";
-    return {
+    return failure(
       iso,
-      code: blocked ? "source_unreachable" : "download_blocked",
-      error: blocked
+      blocked ? "source_unreachable" : "download_blocked",
+      blocked
         ? "RBI's document CDN is unreachable from this runtime (the request timed out)"
         : "RBI's document CDN served a bot-challenge page instead of the file",
-      hint: blocked
+      blocked
         ? "This network cannot reach RBI's file host - the committed Friday snapshot is the current data"
         : "RBI's limiter is serving a challenge page - the next attempt usually gets the file",
-    };
+    );
   }
   const resBuf = dl.buf;
 
@@ -653,18 +525,13 @@ async function processOneFriday(pubFriday) {
   const reserves = parseReservesExcel(resBuf);
   if (reserves.total_usd == null) {
     const view = await reservesFromHtmlView(html, pubFriday, iso);
-    if (view) return { iso, via: "html", record: await recordFromHtmlView(view, iso, asOn) };
-    return {
-      iso,
-      code: "parse_failed",
-      error: "could not parse total_usd from Excel - retry on next request",
-      hint: "The file arrived but did not carry the expected reserves row",
-    };
+    if (view) return resultOf({ iso, via: "html", record: await recordFromHtmlView(view, iso, asOn) });
+    return failure(iso, "parse_failed", "could not parse total_usd from Excel - retry on next request", "The file arrived but did not carry the expected reserves row");
   }
 
   const spot = spotDl && spotDl.buf ? parseSpotRateExcel(spotDl.buf) : { usd_inr: null, eur_inr: null };
 
-  return {
+  return resultOf({
     iso,
     record: {
       date:      iso,
@@ -683,8 +550,8 @@ async function processOneFriday(pubFriday) {
       eur_inr:   eurInr || spot.eur_inr,
       nifty,
       sensex,
-    }
-  };
+    },
+  });
 }
 
 // ─── HANDLER ─────────────────────────────────────────────────
@@ -695,7 +562,7 @@ async function processOneFriday(pubFriday) {
 // underlying scrape without duplicating the parser.
 exports._getFridays    = getAllFridaysUntilToday;
 exports._processOne    = processOneFriday;
-// Parser internals, reused by scripts/backfill-decomp.js so the WSS
+// Parser internals, reused by scripts/fetch/backfill-decomp.js so the WSS
 // decomposition fields can be filled into the historical record set without
 // duplicating parsing logic (same pattern as fetch-all.js).
 exports._findExcelUrls = findExcelUrls;

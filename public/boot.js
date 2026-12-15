@@ -1,6 +1,6 @@
 /* boot.js - start the dashboard's scripts after the first screen has painted.
  *
- * The first screen is complete without them: scripts/inject-snapshot.js bakes
+ * The first screen is complete without them: scripts/build/inject-snapshot.js bakes
  * the numbers, the dates and the change lines into index.html, and the
  * stylesheet carries the layout. What these files add is the live refresh, the
  * tabs, the charts and the component behaviour - work that used to compete with

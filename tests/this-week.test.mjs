@@ -11,8 +11,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import weekPages from "../scripts/make-week-pages.js";
-import dates from "../scripts/sitemap-dates.js";
+import weekPages from "../scripts/build/make-week-pages.js";
+import dates from "../scripts/lib/sitemap-dates.js";
 
 const { buildThisWeekPage, buildWeekEmbed, buildSitemap, publicationOf, iframeSnippet, EMBED_SIZE, THIS_WEEK, EMBED_WEEK } = weekPages;
 

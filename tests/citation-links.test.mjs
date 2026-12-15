@@ -29,7 +29,7 @@ const PUBLIC = path.join(ROOT, "public");
 const saved = JSON.parse(readFileSync(path.join(ROOT, "tests", "fixtures", "pmcares-links.json"), "utf8"));
 const indexHtml = readFileSync(path.join(PUBLIC, "index.html"), "utf8");
 
-/** Every .html file under `dir`, subfolders too - the set scripts/check-citations.js reads. */
+/** Every .html file under `dir`, subfolders too - the set scripts/check/check-citations.js reads. */
 function htmlPages(dir = PUBLIC) {
   const found = {};
   const walk = (folder) => {
@@ -113,18 +113,18 @@ test("each saved entry records the document its address promises", () => {
 // walked only public/*.html, a citation added to a dated page or an embed was
 // checked by nobody, and the two halves could disagree without a failure.
 test("the live checker reads every page this test reads", async () => {
-  const { collectLinks } = await import("../scripts/check-citations.js");
+  const { collectLinks } = await import("../scripts/check/check-citations.js");
   const fromPages = [...new Set(Object.values(pages).flatMap(pmcaresLinks))].sort();
   assert.deepEqual(collectLinks(), fromPages, "both halves see every PM CARES link on every page");
 });
 
 // The snapshot above cannot notice a link that dies after it was taken, which
-// is how the six accounts broke the first time. scripts/check-citations.js is
+// is how the six accounts broke the first time. scripts/check/check-citations.js is
 // the live half: a scheduled run that fetches every address and fails the run
 // on a dead one. These checks pin that it exists, that it judges a result
 // correctly, and that a schedule runs it.
 test("the live citation check answers a dead link with a failure", async () => {
-  const { problemsFor } = await import("../scripts/check-citations.js");
+  const { problemsFor } = await import("../scripts/check/check-citations.js");
   const live = { status: 200, type: "application/pdf" };
   assert.deepEqual(problemsFor(["https://pmcares.gov.in/assets/pdf/A.pdf"], { "https://pmcares.gov.in/assets/pdf/A.pdf": live }), []);
   const dead = problemsFor(["https://pmcares.gov.in/assets/pdf/A.pdf"], {
@@ -146,7 +146,7 @@ test("the live citation check answers a dead link with a failure", async () => {
 // browser opens the indicator page. That is a page a person can read, so the
 // checker must not fail the weekly run on it - and it must still fail on a 404.
 test("a 403 from a browser-only host means \"needs a browser\", not a dead link", async () => {
-  const { collectBrowserOnlyLinks, browserOnlyProblems } = await import("../scripts/check-citations.js");
+  const { collectBrowserOnlyLinks, browserOnlyProblems } = await import("../scripts/check/check-citations.js");
   const url = "https://data.worldbank.org/indicator/DT.DOD.DECT.CD";
   assert.ok(collectBrowserOnlyLinks().includes(url), "/about still cites the World Bank indicator and the checker reads it");
   assert.deepEqual(browserOnlyProblems([url], { [url]: { status: 403, type: "text/html" } }), [], "the challenge is accepted");
@@ -158,10 +158,10 @@ test("a 403 from a browser-only host means \"needs a browser\", not a dead link"
 test("a schedule runs the live citation check", () => {
   const workflow = readFileSync(path.join(ROOT, ".github", "workflows", "citation-links.yml"), "utf8");
   assert.match(workflow, /cron:\s*"0 6 \* \* 1"/, "it runs every Monday morning");
-  assert.match(workflow, /run: node scripts\/check-citations\.js/, "it runs the checker");
+  assert.match(workflow, /run: node scripts\/check\/check-citations\.js/, "it runs the checker");
   assert.doesNotMatch(workflow, /pull_request/, "a slow host must not turn a pull request red");
   const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
-  assert.equal(pkg.scripts.citations, "node scripts/check-citations.js", "npm run citations checks it by hand");
+  assert.equal(pkg.scripts.citations, "node scripts/check/check-citations.js", "npm run citations checks it by hand");
 });
 
 test("the removed /assets/donation/pdf/ path is gone from every page", () => {

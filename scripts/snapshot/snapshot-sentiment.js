@@ -24,16 +24,16 @@
 // Fail-open: any error exits 0 with a note on stderr and leaves the existing
 // file untouched, so a blocked Yahoo never breaks a refresh.
 //
-// Run: node scripts/snapshot-sentiment.js
+// Run: node scripts/snapshot/snapshot-sentiment.js
 const fs = require("fs");
 const path = require("path");
-const { _buildPayload } = require("../netlify/functions/fetch-sentiment");
-const { datePart } = require("./dublin-date");
+const { _buildPayload } = require("../../netlify/functions/fetch-sentiment");
+const { datePart } = require("../lib/dublin-date");
 
 // CLI path only - the weekly refresh commits the text the builder returns.
 // `__dirname` does not exist in a Worker, hence the guard (see
-// scripts/update-fwd-monthly.js for the same trap).
-const OUT = typeof __dirname === "string" ? path.join(__dirname, "..", "public", "sentiment-history.json") : "";
+// scripts/fetch/update-fwd-monthly.js for the same trap).
+const OUT = typeof __dirname === "string" ? path.join(__dirname, "..", "..", "public", "sentiment-history.json") : "";
 const MAX_POINTS = 400;
 
 /** prevText + a live payload → { text, changed, points, row }. */

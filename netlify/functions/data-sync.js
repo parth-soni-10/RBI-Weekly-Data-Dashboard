@@ -95,7 +95,7 @@ const isIsoDay = (v) => typeof v === "string" && ISO_DAY.test(v) && !Number.isNa
 
 // The forward book is published MONTHLY (RBI Bulletin Table 4A) and every
 // consumer keys it by month: the deployed series is `{ date: "2026-07", net_fwd }`
-// (scripts/update-fwd-monthly.js), fetch-fx-intervention answers `month: "2026-07"`,
+// (scripts/fetch/update-fwd-monthly.js), fetch-fx-intervention answers `month: "2026-07"`,
 // and fetch-fwd-latest - the endpoint the dashboard persists this figure from -
 // answers `date: "2026-07"` with the day itself in `asOn`.
 //

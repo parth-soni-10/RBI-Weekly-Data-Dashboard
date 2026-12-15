@@ -6,14 +6,19 @@ const cp = require('child_process');
 
 // `functions/` is the Pages Function Pages compiles at deploy time: a syntax
 // error in it is a failed deploy rather than a failing test, so it is checked
-// here with everything else.
-const dirs = ['functions', 'netlify/functions', 'netlify/functions/_utils', 'scripts'];
+// here with everything else. The walk is recursive because the scripts and the
+// function helpers are grouped by purpose in subdirectories (_data/, _utils/,
+// scripts/build, scripts/fetch, scripts/snapshot, scripts/check, scripts/lib).
+const dirs = ['functions', 'netlify/functions', 'scripts'];
 const files = [];
-for (const dir of dirs) {
-  for (const name of fs.readdirSync(dir)) {
-    if (name.endsWith('.js')) files.push(path.join(dir, name));
+function walk(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walk(full);
+    else if (entry.name.endsWith('.js')) files.push(full);
   }
 }
+for (const dir of dirs) walk(dir);
 
 // Frontend JS served verbatim from public/ (app.js, sw.js, theme-init.js).
 // A syntax error here blanks the entire page in the browser rather than

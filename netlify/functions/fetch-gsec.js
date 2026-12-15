@@ -26,7 +26,7 @@
 
 const { get, extractHtmlTables } = require("./_utils/http");
 const { yahooChartUrl } = require("./_utils/common");
-const { datePart } = require("../../scripts/dublin-date");
+const { datePart } = require("../../scripts/lib/dublin-date");
 
 const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=900" };
 

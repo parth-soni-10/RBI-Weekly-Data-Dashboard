@@ -4,7 +4,7 @@
   "date_modified": "2026-12-11",
   "temporal_coverage": "2025-12-26/2026-12-04",
   "source": "RBI Weekly Statistical Supplement (Excel) + Yahoo Finance",
-  "generated_by": "scripts/fetch-all.js",
+  "generated_by": "scripts/fetch/fetch-all.js",
   "count": 50,
   "records": [
     {

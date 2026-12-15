@@ -1,4 +1,4 @@
-// scripts/sitemap-dates.js - the sitemap <lastmod> of the home page and the
+// scripts/lib/sitemap-dates.js - the sitemap <lastmod> of the home page and the
 // three written pages: the home page's from the data snapshot's timestamp (its
 // Dublin calendar day), the others from each page's own last commit instead of
 // a typed date.
@@ -23,7 +23,7 @@
 //     clone), the date already in the sitemap is kept rather than inventing
 //     one.
 //
-// `scripts/make-week-pages.js` calls this when it writes the sitemap,
+// `scripts/build/make-week-pages.js` calls this when it writes the sitemap,
 // `tools/build-sitemap-dates.mjs` runs it with --check/--print, and
 // `tools/deploy-pages.mjs` (the Pages build command) applies it before staging.
 const { execFileSync } = require("child_process");
@@ -31,7 +31,7 @@ const fs = require("fs");
 const path = require("path");
 const { dublinDate, isIsoDate, datePart } = require("./dublin-date");
 
-const ROOT = path.join(__dirname, "..");
+const ROOT = path.join(__dirname, "..", "..");
 const SITEMAP = "public/sitemap.xml";
 
 // The home page is the one entry dated by the data snapshot, not by a commit;
@@ -46,7 +46,7 @@ const PAGES = [
   { path: "/privacy", file: "public/privacy.html", priority: "0.5" },
 ];
 
-// The Dublin day itself lives in scripts/dublin-date.js: the same rule dates
+// The Dublin day itself lives in scripts/lib/dublin-date.js: the same rule dates
 // data_modified, the sitemap and every other "today" the site writes.
 
 /** Today as YYYY-MM-DD in Dublin - the clamp, so no sitemap date is in the future. */

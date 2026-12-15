@@ -79,7 +79,7 @@ const iconsJs = read("public/icons.js");
 const subset = JSON.parse(iconsJs.match(/var ICONS = (\{[\s\S]*?\});\n/)[1]);
 
 test("the icon subset is generated, current, and small", () => {
-  execFileSync(process.execPath, [path.join(ROOT, "scripts", "make-icons.js"), "--check"], {
+  execFileSync(process.execPath, [path.join(ROOT, "scripts", "build", "make-icons.js"), "--check"], {
     cwd: ROOT,
     stdio: "pipe",
   });

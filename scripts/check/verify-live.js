@@ -1,4 +1,4 @@
-// scripts/verify-live.js - the two guards that make a broken data path loud.
+// scripts/check/verify-live.js - the two guards that make a broken data path loud.
 //
 // Run by the weekly workflow AFTER it commits, so a partial run still ships
 // whatever did change while the job reports red. Both questions a silent
@@ -19,13 +19,19 @@
 //      /.netlify/functions call, because a page that depends on a function
 //      path is exactly the rot this pipeline was rebuilt to remove.
 //
-// Both checks run and the exit status is non-zero if either fails, so one red
+//   3. The deployed live check itself. The workflow comment says an edge that
+//      answers `not_published` is a quiet Friday and an edge that answers
+//      `source_unreachable` is a broken path. That rule is judgeLive(), and
+//      this run now calls it on the deployed function: before, the comment
+//      described a rule no code ran.
+//
+// Every check runs and the exit status is non-zero if any fails, so one red
 // run tells the whole story. No dependencies - global fetch (Node 18+).
 
 const fs = require("fs");
 const path = require("path");
-const { FALLBACK_MAX_DAYS, savedAgeDays, staleValueWarning } = require("./snapshot-macro.js");
-const { publicationOf } = require("../netlify/functions/_utils/common.js");
+const { FALLBACK_MAX_DAYS, savedAgeDays, staleValueWarning } = require("../snapshot/snapshot-macro.js");
+const { publicationOf } = require("../../netlify/functions/_utils/common.js");
 
 // Days after the newest week's PUBLICATION Friday. A healthy pipeline is 0-7
 // days past the newest publication whatever day the guard runs (the weekly job
@@ -35,8 +41,8 @@ const { publicationOf } = require("../netlify/functions/_utils/common.js");
 // this is measured on the publication date, not the as-on date.
 const MAX_AGE_DAYS = 8;
 const SITE = process.env.LIVE_SITE_URL || "https://rbiweeklydashboard.pages.dev";
-const DATA_FILE = path.join(__dirname, "..", "public", "rbi-data.json");
-const MACRO_FILE = path.join(__dirname, "..", "public", "macro-snapshot.json");
+const DATA_FILE = path.join(__dirname, "..", "..", "public", "rbi-data.json");
+const MACRO_FILE = path.join(__dirname, "..", "..", "public", "macro-snapshot.json");
 // A fresh push is deployed a minute or two after it lands, so a first answer
 // that looks broken is retried once before it fails the run - otherwise the
 // guard would report the previous deployment's code whenever it ships a fix.
@@ -116,6 +122,25 @@ async function checkDeployedData(newest) {
     if (!live) return { ok: false, url, message: "deployed rbi-data.json holds no dated week" };
     if (live !== newest) return { ok: false, url, message: `deployed snapshot is ${live}, committed is ${newest} - the deploy has not shipped this commit` };
     return { ok: true, url, message: `deployed snapshot holds the newest week, ${live}` };
+  } catch (e) {
+    return { ok: false, url, message: `could not reach ${url} (${e.message})` };
+  }
+}
+
+/**
+ * The deployed live check, asked about the week after the newest committed one.
+ * RBI being late is a quiet Friday (`not_published` is a pass); an edge that
+ * can reach neither the file nor the HTML view is a broken path, and that is
+ * what `judgeLive()` decides.
+ */
+async function checkLiveWeek(newest) {
+  const url = `${SITE}/.netlify/functions/fetch-data?after=${encodeURIComponent(newest)}&weekOffset=0&cb=${Date.now()}`;
+  try {
+    const res = await getText(url);
+    let body = null;
+    try { body = JSON.parse(res.text); } catch (_) { body = null; }
+    const judged = judgeLive(res.status, body);
+    return { ok: judged.ok, url, message: judged.message };
   } catch (e) {
     return { ok: false, url, message: `could not reach ${url} (${e.message})` };
   }
@@ -271,10 +296,16 @@ async function main() {
   }
   console.log(`${live.ok ? "✓" : "✗"} deployed data (${live.url}): ${live.message}`);
 
+  let week = { ok: false, url: "-", message: "skipped - no committed week to anchor on" };
+  if (fresh.newest) {
+    week = await checkLiveWeek(fresh.newest);
+    console.log(`${week.ok ? "✓" : "✗"} live week check (${week.url}): ${week.message}`);
+  }
+
   const statics = await checkNoFunctionCalls();
   console.log(`${statics.ok ? "✓" : "✗"} committed-only: ${statics.message}`);
 
-  if (!fresh.ok || !stale.ok || !live.ok || !statics.ok) {
+  if (!fresh.ok || !stale.ok || !live.ok || !week.ok || !statics.ok) {
     console.error("::error::the data path is broken - see the checks above");
     // exitCode, not process.exit(): tearing the process down with fetch's
     // sockets still open aborts libuv on Windows (exit 127, no clean step
@@ -285,7 +316,7 @@ async function main() {
   console.log("✓ data path healthy");
 }
 
-module.exports = { MAX_AGE_DAYS, newestWeek, ageDays, publicationOf, judgeLive, checkDeployedData, checkNoFunctionCalls, checkStaleValues, staleValueWarnings, staleSourceWarning, STALE_SOURCES };
+module.exports = { MAX_AGE_DAYS, newestWeek, ageDays, publicationOf, judgeLive, checkLiveWeek, checkDeployedData, checkNoFunctionCalls, checkStaleValues, staleValueWarnings, staleSourceWarning, STALE_SOURCES };
 
 if (require.main === module) {
   main().catch(e => {

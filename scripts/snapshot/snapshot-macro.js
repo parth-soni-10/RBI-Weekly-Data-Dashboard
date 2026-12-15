@@ -27,9 +27,9 @@
  *     page can show the last real value and its date.
  *
  * Usage:
- *   node scripts/snapshot-macro.js                 # write public/macro-snapshot.json
- *   node scripts/snapshot-macro.js --check         # report, write nothing
- *   node scripts/snapshot-macro.js --only=gsec,crude
+ *   node scripts/snapshot/snapshot-macro.js                 # write public/macro-snapshot.json
+ *   node scripts/snapshot/snapshot-macro.js --check         # report, write nothing
+ *   node scripts/snapshot/snapshot-macro.js --only=gsec,crude
  *
  * `--check` exits 1 on a problem, including a builder that throws. A plain run
  * always exits 0: it feeds the deploy and must keep the site up.
@@ -37,20 +37,27 @@
 
 const fs = require("fs");
 const path = require("path");
+const { STATUS, statusOfPayload, sourceEntry, keptEntry } = require("../../netlify/functions/_utils/status.js");
 
-const ROOT = path.join(__dirname, "..");
+const ROOT = path.join(__dirname, "..", "..");
 const OUT = "public/macro-snapshot.json";
 
-/** Each entry: the module under netlify/functions/, and the query it needs. */
+/**
+ * The ONE macro source list: the module under netlify/functions/, the query it
+ * needs, whether a fallback or an empty read must fail the check (`guarded`),
+ * and how to read the points the dashboard draws (`series`, when the source has
+ * a series rather than one day's figures). Every other list in this file is
+ * derived from this one, so an id cannot exist in one place and not another.
+ */
 const SOURCES = [
-  { id: "fii",    mod: "fetch-fii",            label: "FPI equity and debt flows (NSDL)" },
-  { id: "fiih",   mod: "fetch-fii-history",    label: "FII/DII daily flow history (NSDL + NSE)" },
-  { id: "fxintv", mod: "fetch-fx-intervention", label: "RBI forward book (RBI Bulletin)" },
-  { id: "gsec",   mod: "fetch-gsec",           label: "10-year G-Sec yield (RBI/FBIL) and repo path" },
-  { id: "tax",    mod: "fetch-tax",            label: "CBIC tax receipts (PIB)" },
-  { id: "reer",   mod: "fetch-reer",           label: "Rupee REER (BIS broad basket)" },
+  { id: "fii",    mod: "fetch-fii",            label: "FPI equity and debt flows (NSDL)", guarded: true },
+  { id: "fiih",   mod: "fetch-fii-history",    label: "FII/DII daily flow history (NSDL + NSE)", series: (p) => p.series },
+  { id: "fxintv", mod: "fetch-fx-intervention", label: "RBI forward book (RBI Bulletin)", guarded: true, series: (p) => p.history },
+  { id: "gsec",   mod: "fetch-gsec",           label: "10-year G-Sec yield (RBI/FBIL) and repo path", guarded: true, series: (p) => p.yield_series },
+  { id: "tax",    mod: "fetch-tax",            label: "CBIC tax receipts (PIB)", guarded: true, series: (p) => p.series },
+  { id: "reer",   mod: "fetch-reer",           label: "Rupee REER (BIS broad basket)", guarded: true, series: (p) => p.reer_36 },
   { id: "fng",    mod: "fetch-sentiment",      label: "Fear & Greed composite (Yahoo + NSDL)" },
-  { id: "debt",   mod: "fetch-external-debt",  label: "World Bank QEDS borrower ranking" },
+  { id: "debt",   mod: "fetch-external-debt",  label: "World Bank QEDS borrower ranking", guarded: true, series: (p) => p.top_borrowers },
   { id: "crude",  mod: "fetch-crude",          label: "Crude imports and prices (PPAC + Yahoo)", query: { action: "all" } },
 ];
 
@@ -145,15 +152,14 @@ async function buildMacroSnapshot({ priorText = null, timeoutMs = SOURCE_TIMEOUT
           ? String(payload.stopped_reason || payload.note || "the source reported its series stopped")
           : "the source answered with no series";
         sources[source.id] = kept
-          ? Object.assign({}, kept, { stale: true, stale_reason: reason })
-          : {
+          ? keptEntry(kept, { status: stopped ? STATUS.STOPPED : STATUS.ERROR, reason, fetchedAt: now })
+          : sourceEntry({
               label: source.label,
-              status: stopped ? "stopped" : "error",
-              stale: true,
-              fetched_at: now,
-              stale_reason: reason,
+              status: stopped ? STATUS.STOPPED : STATUS.ERROR,
+              fetchedAt: now,
+              reason,
               payload: stopped ? payload : null,
-            };
+            });
         failed.push(
           `${source.id} (${source.label}): ${reason}` +
             (kept ? ` - kept the copy fetched ${kept.fetched_at || "earlier"}` : " - no earlier copy to keep"),
@@ -161,27 +167,27 @@ async function buildMacroSnapshot({ priorText = null, timeoutMs = SOURCE_TIMEOUT
         log(`\u2717 ${source.id} (${source.label}) - ${reason}${kept ? ` \u00b7 keeping the copy fetched ${kept.fetched_at || "earlier"}` : " \u00b7 no earlier copy"}`);
         continue;
       }
-      const fallback = !stopped && !!(payload && (payload.error || payload.status === "static fallback"));
-      sources[source.id] = {
+      const status = statusOfPayload(payload);
+      const fallback = status === STATUS.FALLBACK;
+      sources[source.id] = sourceEntry({
         label: source.label,
-        status: stopped ? "stopped" : fallback ? "fallback" : "ok",
-        stale: fallback,
-        fetched_at: now,
-        stale_reason: stopped
+        status,
+        fetchedAt: now,
+        reason: stopped
           ? String(payload.stopped_reason || payload.note || "this series is stopped")
           : fallback
             ? String(payload.error || "the source answered with its curated fallback")
             : null,
         payload,
-      };
-      if (!fallback && !stopped) fresh++;
+      });
+      if (status === STATUS.OK || status === STATUS.PARTIAL) fresh++;
       log(`${stopped ? "⏹" : fallback ? "⚠" : "✓"} ${source.id} (${source.label})${stopped ? " - stopped" : fallback ? " - curated fallback" : ""}`);
     } catch (error) {
       const kept = priorSources[source.id] || null;
       const reason = String((error && error.message) || error);
       sources[source.id] = kept
-        ? Object.assign({}, kept, { stale: true, stale_reason: reason })
-        : { label: source.label, status: "error", stale: true, fetched_at: null, stale_reason: reason, payload: null };
+        ? keptEntry(kept, { status: STATUS.ERROR, reason, fetchedAt: now })
+        : sourceEntry({ label: source.label, status: STATUS.ERROR, reason });
       failed.push(`${source.id}: ${reason}`);
       log(`⚠ ${source.id} - ${reason}${kept ? ` (keeping the copy fetched ${kept.fetched_at || "earlier"})` : " (no earlier copy)"}`);
     }
@@ -214,14 +220,14 @@ async function buildMacroSnapshot({ priorText = null, timeoutMs = SOURCE_TIMEOUT
 
   const doc = {
     fetched_at: iso(),
-    generated_by: "scripts/snapshot-macro.js",
+    generated_by: "scripts/snapshot/snapshot-macro.js",
     note: "Committed by the weekly GitHub Action (refresh-data.yml). A source marked stale kept its last good copy; fetched_at says when that copy was taken.",
     sources,
     em,
   };
 
   const stale = Object.keys(sources).filter(k => sources[k] && sources[k].stale);
-  const stopped = Object.keys(sources).filter(k => sources[k] && sources[k].status === "stopped");
+  const stopped = Object.keys(sources).filter(k => sources[k] && sources[k].status === STATUS.STOPPED);
   return {
     text: JSON.stringify(doc, null, 2) + "\n",
     fresh,
@@ -243,7 +249,7 @@ async function buildMacroSnapshot({ priorText = null, timeoutMs = SOURCE_TIMEOUT
  * fallback or an empty body fails `npm run snapshot:check`. The other sources
  * keep their documented fail-open behaviour and are labelled on the page.
  */
-const GUARDED = ["fii", "fxintv", "gsec", "tax", "reer", "debt"];
+const GUARDED = SOURCES.filter((source) => source.guarded).map((source) => source.id);
 
 /**
  * One window for every guarded source. A value whose own date is older than
@@ -298,14 +304,14 @@ function staleValueWarning(name, what, advice, days) {
 function sourceProblems(doc) {
   const problems = [];
   const sources = (doc && doc.sources) || {};
-  for (const source of SOURCES.filter((s) => GUARDED.includes(s.id))) {
+  for (const source of SOURCES.filter((s) => s.guarded)) {
     const entry = sources[source.id];
     if (!entry) { problems.push(`${source.id}: missing from the snapshot`); continue; }
     if (!entry.payload) { problems.push(`${source.id}: empty payload`); continue; }
-    if (entry.status === "fallback") {
+    if (entry.status === STATUS.FALLBACK) {
       problems.push(`${source.id}: returned a fallback, not published data`);
     }
-    if (entry.status === "stopped") {
+    if (entry.status === STATUS.STOPPED) {
       problems.push(`${source.id}: came back stopped (${entry.stale_reason || "no reason given"}) - the last good copy was kept`);
     } else if (entry.stale) {
       problems.push(`${source.id}: kept an older copy (${entry.stale_reason || "no reason given"})`);
@@ -315,24 +321,20 @@ function sourceProblems(doc) {
 }
 
 /**
- * Does a guarded payload carry the points the dashboard draws? A payload of
- * nulls is not a reading: it is a failed read that says so. `fii` has one
- * day's net figures rather than a series, so it is checked by its payload.
+ * Does a payload carry the points the dashboard draws? A payload of nulls is
+ * not a reading: it is a failed read that says so. `fii` has one day's net
+ * figures rather than a series, so it is checked by its payload alone.
+ *
+ * An id that is not in SOURCES throws. The last version answered `true` for
+ * any id it did not know, so a typo passed the guard that exists to catch a
+ * missing series.
  */
-const SERIES_OF = {
-  fiih: (p) => p.series,
-  fxintv: (p) => p.history,
-  gsec: (p) => p.yield_series,
-  tax: (p) => p.series,
-  reer: (p) => p.reer_36,
-  debt: (p) => p.top_borrowers,
-};
-
 function hasSeries(id, payload) {
+  const source = SOURCES.find((s) => s.id === id);
+  if (!source) throw new Error(`unknown macro source id: ${id}`);
   if (!payload) return false;
-  const read = SERIES_OF[id];
-  if (!read) return true;
-  return Array.isArray(read(payload)) && read(payload).length > 0;
+  if (typeof source.series !== "function") return true;
+  return Array.isArray(source.series(payload)) && source.series(payload).length > 0;
 }
 
 
@@ -390,7 +392,7 @@ async function main({ check = false, only = [] } = parseArgs()) {
   console.log(`Wrote ${OUT}`);
 }
 
-module.exports = { buildMacroSnapshot, sourceProblems, parseArgs, reportFailure, FALLBACK_MAX_DAYS, savedAgeDays, isStaleAge, staleValueWarning, SOURCES, GUARDED, EM_RANGES };
+module.exports = { buildMacroSnapshot, sourceProblems, hasSeries, parseArgs, reportFailure, FALLBACK_MAX_DAYS, savedAgeDays, isStaleAge, staleValueWarning, SOURCES, GUARDED, EM_RANGES };
 
 if (require.main === module) {
   const options = parseArgs();

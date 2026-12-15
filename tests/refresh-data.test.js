@@ -23,10 +23,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const { runRefresh, commitMessage, comparable, STEPS } = require("../netlify/functions/refresh-data.js");
-const { mergeFiiHistory } = require("../scripts/snapshot-fii-dii.js");
-const { mergeSentimentHistory } = require("../scripts/snapshot-sentiment.js");
-const { buildFeed } = require("../scripts/make-rss.js");
-const { buildRbiDataFile } = require("../scripts/fetch-all.js");
+const { mergeFiiHistory } = require("../scripts/snapshot/snapshot-fii-dii.js");
+const { mergeSentimentHistory } = require("../scripts/snapshot/snapshot-sentiment.js");
+const { buildFeed } = require("../scripts/build/make-rss.js");
+const { buildRbiDataFile } = require("../scripts/fetch/fetch-all.js");
 
 const RBI = "public/rbi-data.json";
 
@@ -153,6 +153,30 @@ test("a missing file is a null baseline, not an error, and steps on one path see
   assert.equal(summary.ok, true);
 });
 
+test("the feed and seo steps name rbi-data, so the order is explicit, not array luck", async () => {
+  const order = STEPS.map((s) => s.id);
+  const feed = STEPS.find((s) => s.id === "feed");
+  const seo = STEPS.find((s) => s.id === "seo");
+  assert.deepEqual(feed.needs, ["rbi-data"], "the feed is built from this run's rbi-data output");
+  assert.deepEqual(seo.needs, ["rbi-data"], "so is the baked SEO snapshot");
+  assert.ok(order.indexOf("rbi-data") < order.indexOf("feed"));
+  assert.ok(order.indexOf("rbi-data") < order.indexOf("seo"));
+
+  // Move the feed above rbi-data: the driver skips it and says why.
+  const io = fakeIo({ [RBI]: "the committed weeks", "public/feed.xml": "old" });
+  const summary = await runRefresh({
+    io,
+    steps: [
+      { id: "feed", path: "public/feed.xml", label: "feed", needs: ["rbi-data"], run: async () => ({ text: "built from nothing", detail: "" }) },
+      step("rbi-data", RBI, async () => ({ text: "new", detail: "1 week" })),
+    ],
+  });
+  assert.equal(summary.steps[0].status, "skipped");
+  assert.match(summary.steps[0].detail, /needs rbi-data first/);
+  assert.equal(summary.steps[1].status, "updated");
+  assert.deepEqual(io.commits[0].files.map((f) => f.path), [RBI], "the feed is not built from a stale file");
+});
+
 test("a failed commit is reported as such", async () => {
   const io = fakeIo({ [RBI]: "old" });
   io.commit = async () => ({ ok: false, error: "ref: HTTP 422 - Update is not a fast forward" });
@@ -183,7 +207,7 @@ test("an unchanged RBI run keeps the SEO metadata instead of stripping it", asyn
     date_modified: "2026-10-17",
     temporal_coverage: "2099-12-31/2099-12-31",
     source: "RBI Weekly Statistical Supplement (Excel) + Yahoo Finance",
-    generated_by: "scripts/fetch-all.js",
+    generated_by: "scripts/fetch/fetch-all.js",
     count: 1,
     records: [{ date: "2099-12-31", total_usd: 1 }],
   }, null, 2);

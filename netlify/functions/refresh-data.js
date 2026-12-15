@@ -24,15 +24,15 @@
 // THE PLAN
 //
 //   id            file                                built by
-//   rbi-data      public/rbi-data.json                scripts/fetch-all.js
-//   feed          public/feed.xml                     scripts/make-rss.js
-//   seo           public/index.html                   scripts/inject-snapshot.js
-//   fwd-series    netlify/functions/fetch-fx-..js     scripts/update-fwd-series.js
-//   fwd-monthly   (the same file, second edit)        scripts/update-fwd-monthly.js
-//   debt          public/external-debt.json           scripts/fetch-debt-rankings.js
-//   sentiment     public/sentiment-history.json       scripts/snapshot-sentiment.js
-//   fii-dii       public/fii-dii-history.json         scripts/snapshot-fii-dii.js
-//   macro         public/macro-snapshot.json           scripts/snapshot-macro.js
+//   rbi-data      public/rbi-data.json                scripts/fetch/fetch-all.js
+//   feed          public/feed.xml                     scripts/build/make-rss.js
+//   seo           public/index.html                   scripts/build/inject-snapshot.js
+//   fwd-series    netlify/functions/fetch-fx-..js     scripts/fetch/update-fwd-series.js
+//   fwd-monthly   (the same file, second edit)        scripts/fetch/update-fwd-monthly.js
+//   debt          public/external-debt.json           scripts/fetch/fetch-debt-rankings.js
+//   sentiment     public/sentiment-history.json       scripts/snapshot/snapshot-sentiment.js
+//   fii-dii       public/fii-dii-history.json         scripts/snapshot/snapshot-fii-dii.js
+//   macro         public/macro-snapshot.json           scripts/snapshot/snapshot-macro.js
 //
 // `macro` is the tiles and charts below the headline - FPI flows, G-Sec, tax,
 // REER, Fear & Greed, the World Bank ranking, crude, EM peers. The page used to
@@ -82,15 +82,15 @@
 // This module is not routed - functions/_router.js has no HTTP path to it. The only thing
 // that runs it is the weekly workflow (or a developer running `npm run refresh`).
 
-const { buildRbiDataFile } = require("../../scripts/fetch-all.js");
-const { buildFeedFile } = require("../../scripts/make-rss.js");
-const { buildFwdSeriesFile } = require("../../scripts/update-fwd-series.js");
-const { buildFwdMonthlyFile } = require("../../scripts/update-fwd-monthly.js");
-const { buildExternalDebtFile } = require("../../scripts/fetch-debt-rankings.js");
-const { buildSentimentFile } = require("../../scripts/snapshot-sentiment.js");
-const { buildFiiHistoryFile } = require("../../scripts/snapshot-fii-dii.js");
-const { buildMacroSnapshot } = require("../../scripts/snapshot-macro.js");
-const { injectSnapshot } = require("../../scripts/inject-snapshot.js");
+const { buildRbiDataFile } = require("../../scripts/fetch/fetch-all.js");
+const { buildFeedFile } = require("../../scripts/build/make-rss.js");
+const { buildFwdSeriesFile } = require("../../scripts/fetch/update-fwd-series.js");
+const { buildFwdMonthlyFile } = require("../../scripts/fetch/update-fwd-monthly.js");
+const { buildExternalDebtFile } = require("../../scripts/fetch/fetch-debt-rankings.js");
+const { buildSentimentFile } = require("../../scripts/snapshot/snapshot-sentiment.js");
+const { buildFiiHistoryFile } = require("../../scripts/snapshot/snapshot-fii-dii.js");
+const { buildMacroSnapshot } = require("../../scripts/snapshot/snapshot-macro.js");
+const { injectSnapshot } = require("../../scripts/build/inject-snapshot.js");
 
 const RBI = "public/rbi-data.json";
 const FEED = "public/feed.xml";
@@ -127,10 +127,13 @@ const STEPS = [
     id: "feed",
     path: FEED,
     label: "RSS feed",
+    // The feed describes the record set, so it must see the rbi-data step's
+    // output. `needs` states that here: with the step moved, the driver skips
+    // this one and says why, instead of quietly building from an older file.
+    needs: ["rbi-data"],
     run: async ({ texts, options }) => {
-      // The feed describes the record set, so it is built from rbi-data.json as
-      // this run has left it - the text the step above just produced, else the
-      // committed file.
+      // Built from rbi-data.json as this run has left it - the text the step
+      // above just produced, else the committed file.
       const source = texts.get(RBI);
       if (source == null) return { text: null, detail: `skipped - ${RBI} unavailable this run` };
       return buildFeedFile({ priorText: source, siteUrl: options.siteUrl });
@@ -140,6 +143,7 @@ const STEPS = [
     id: "seo",
     path: INDEX,
     label: "Static SEO snapshot",
+    needs: ["rbi-data"],
     run: ({ priorText, texts }) => {
       // The crawlable snapshot baked into index.html (head meta, the hidden
       // #snapshot-metrics block and the #seo-data-snapshot JSON) is a function
@@ -269,7 +273,23 @@ async function runRefresh({ io, steps = STEPS, options = {}, log = () => {} }) {
     return entry;
   }
 
+  // A step that names a dependency must not run before it. This is what makes
+  // the order explicit: moving `feed` or `seo` above `rbi-data` skips it with a
+  // reason, instead of building it from the file last week's run left behind.
+  const done = new Set();
+
   for (const step of steps) {
+    const missing = (step.needs || []).filter(id => !done.has(id));
+    if (missing.length) {
+      results.push({
+        id: step.id,
+        path: step.path,
+        status: "skipped",
+        detail: `needs ${missing.join(", ")} first - the step order is explicit, not array order`,
+      });
+      continue;
+    }
+
     const entry = await entryFor(step.path);
     if (!entry.ok) {
       results.push({ id: step.id, path: step.path, status: "skipped", detail: `could not read ${step.path} (${entry.error})` });
@@ -299,14 +319,18 @@ async function runRefresh({ io, steps = STEPS, options = {}, log = () => {} }) {
     // snapshot keeps the last good copy of a source that did not answer). The
     // text is committed, and the step is recorded as failed so the run is red.
     const problems = Array.isArray(out.failed) ? out.failed.filter(Boolean) : [];
+    const status = problems.length ? "failed" : changed ? "updated" : "unchanged";
     results.push({
       id: step.id,
       path: step.path,
-      status: problems.length ? "failed" : changed ? "updated" : "unchanged",
+      status,
       detail: problems.length
         ? [out.detail || "", ...problems].filter(Boolean).join(" \u00b7 ")
         : out.detail || "",
     });
+    // A step that produced usable text satisfies the steps that need it; a
+    // failed or skipped one does not.
+    if (status !== "failed") done.add(step.id);
   }
 
   // What to commit is decided once, on the finished text: a step that changed a

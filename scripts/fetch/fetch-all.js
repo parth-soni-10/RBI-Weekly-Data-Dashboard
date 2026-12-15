@@ -23,20 +23,20 @@
  * only ever write the JSON this CLI writes. main() is the file I/O around it.
  *
  * Usage:
- *   node scripts/fetch-all.js [startYear] [--limit=N]
+ *   node scripts/fetch/fetch-all.js [startYear] [--limit=N]
  *   npm run fetch:data
  */
 const fs = require("fs");
 const path = require("path");
-const { datePart } = require("./dublin-date");
-const { publicationOf } = require("../netlify/functions/_utils/common");
-const { _getFridays, _processOne } = require("../netlify/functions/fetch-data");
+const { datePart } = require("../lib/dublin-date");
+const { publicationOf } = require("../../netlify/functions/_utils/common");
+const { _getFridays, _processOne } = require("../../netlify/functions/fetch-data");
 
 // Where the CLI writes. The weekly refresh imports the builder below and reads
 // its "prior" text from the repository instead, and in a Worker `__dirname` is not
 // a binding at all - the `typeof` guard is what keeps this module importable there
-// (scripts/update-fwd-monthly.js documents the same trap). Only main() reads OUT.
-const OUT = typeof __dirname === "string" ? path.join(__dirname, "..", "public", "rbi-data.json") : "";
+// (scripts/fetch/update-fwd-monthly.js documents the same trap). Only main() reads OUT.
+const OUT = typeof __dirname === "string" ? path.join(__dirname, "..", "..", "public", "rbi-data.json") : "";
 
 function iso(d) {
   return d.toISOString().slice(0, 10);
@@ -118,7 +118,7 @@ async function buildRbiDataFile({ priorText = null, startYear = null, limit = nu
   const changed = fresh.length > 0 || merged.length !== prior.length;
   const nowIso = now.toISOString();
   // date_modified is a calendar day of the site's own clock, and the sitemap
-  // reads the same day from data_updated_at (scripts/dublin-date.js) - a UTC
+  // reads the same day from data_updated_at (scripts/lib/dublin-date.js) - a UTC
   // cut here would make the two disagree near midnight in summer.
   const today = datePart(now);
   const doc = {
@@ -129,7 +129,7 @@ async function buildRbiDataFile({ priorText = null, startYear = null, limit = nu
       ? `${merged[0].date}/${merged[merged.length - 1].date}`
       : ((priorDoc && priorDoc.temporal_coverage) || null),
     source: "RBI Weekly Statistical Supplement (Excel) + Yahoo Finance",
-    generated_by: "scripts/fetch-all.js",
+    generated_by: "scripts/fetch/fetch-all.js",
     count: merged.length,
     records: merged,
   };

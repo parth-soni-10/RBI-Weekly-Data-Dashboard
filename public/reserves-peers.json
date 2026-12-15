@@ -1,5 +1,5 @@
 {
-  "generated_by": "scripts/fetch-reserves-peers.js",
+  "generated_by": "scripts/fetch/fetch-reserves-peers.js",
   "fetched_at": "2026-12-11T15:32:39.521Z",
   "source": "World Bank World Development Indicators (WDI)",
   "source_url": "https://api.worldbank.org/v2/country/IND;BRA;CHN;RUS/indicator/FI.RES.TOTL.CD",

@@ -59,7 +59,7 @@ httpStub.get = async (url) => {
 const fii = require("../netlify/functions/fetch-fii.js");
 const reer = require("../netlify/functions/fetch-reer.js");
 const gsec = require("../netlify/functions/fetch-gsec.js");
-const snapshot = require("../scripts/snapshot-macro.js");
+const snapshot = require("../scripts/snapshot/snapshot-macro.js");
 
 const NSDL = `
 <table>
@@ -204,7 +204,9 @@ test("a stopped source keeps the stored series and fails the step by name", asyn
   assert.equal(doc.sources.gsec.stale, true, "the kept copy is marked stale");
   assert.equal(built.failed.length, 1, "and the run must go red");
   assert.match(built.failed[0], /^gsec \(10-year G-Sec/);
-  assert.ok(built.problems.some((p) => /^gsec: kept an older copy/.test(p)), built.problems.join("; "));
+  // The entry now says `stopped` (item 335), so the problem names that status
+  // and still says the last good copy was kept - one meaning, not two.
+  assert.ok(built.problems.some((p) => /^gsec: came back stopped .*last good copy was kept/.test(p)), built.problems.join("; "));
 });
 
 
@@ -221,6 +223,16 @@ test("the committed macro snapshot has no fallback and no unexplained stop", () 
     assert.ok(entry, `${id} is in the snapshot`);
     assert.notEqual(entry.status, "fallback", `${id} is not a fallback`);
   }
+});
+
+test("one macro source list, and an unknown id fails", () => {
+  const ids = snapshot.SOURCES.map((s) => s.id);
+  assert.equal(new Set(ids).size, ids.length, "no id appears twice");
+  assert.deepEqual(snapshot.GUARDED, ["fii", "fxintv", "gsec", "tax", "reer", "debt"], "the guarded set is derived from the same list");
+  for (const id of snapshot.GUARDED) assert.equal(snapshot.SOURCES.find((s) => s.id === id).guarded, true);
+  assert.equal(snapshot.hasSeries("fii", { equity_net_cr: 1 }), true, "a one-day source is checked by its payload");
+  assert.equal(snapshot.hasSeries("gsec", { yield_series: [] }), false, "an empty series is not a reading");
+  assert.throws(() => snapshot.hasSeries("sec", { yield_series: [1] }), /unknown macro source id: sec/, "a typo fails instead of passing");
 });
 
 test("sourceProblems names a fallback and an empty payload", () => {
@@ -254,7 +266,7 @@ test("a thrown error fails the snapshot check and never the deploy run", () => {
   }
   assert.match(said[0], /check failed: boom/);
   assert.match(said[1], /keeps the snapshot already on disk/);
-  const cli = readFileSync(path.join(ROOT, "scripts", "snapshot-macro.js"), "utf8");
+  const cli = readFileSync(path.join(ROOT, "scripts", "snapshot", "snapshot-macro.js"), "utf8");
   assert.match(cli, /process\.exitCode = reportFailure\(e, options\)/, "the CLI takes the exit code from the mode");
 });
 

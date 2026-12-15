@@ -26,7 +26,7 @@
 // QEDS vintages land monthly-ish per country (source lastupdated: 2026-08-07).
 // The payload is memoized in-process for 6h; `?refresh=1` bypasses AND
 // overwrites the memo, and the frontend uses it on every explicit Reload -
-// plus scripts/fetch-debt-rankings.js regenerates public/external-debt.json
+// plus scripts/fetch/fetch-debt-rankings.js regenerates public/external-debt.json
 // on every deploy and daily cron run. So every run re-pulls the live API.
 //
 // CORS: open.
@@ -458,7 +458,7 @@ exports.handler = async (event) => {
   };
 };
 
-// Internals shared with scripts/fetch-debt-rankings.js (single parsing truth),
+// Internals shared with scripts/fetch/fetch-debt-rankings.js (single parsing truth),
 // following the _getFridays/_processOne export precedent from fetch-data.js.
 exports._buildPayload = buildPayload;
 exports._fallbackPayload = fallbackPayload;

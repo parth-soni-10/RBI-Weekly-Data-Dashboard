@@ -13,7 +13,7 @@
 // Cache-Control stays conservative; the edge layer in functions/_router.js
 // holds the answer for max-age.
 
-const { setAssets, readRbiData, datedRecords } = require("./_utils/committed");
+const { setAssets, readRbiData, datedRecords } = require("./_data/committed");
 
 const CORS = {
   "Access-Control-Allow-Origin":  "*",

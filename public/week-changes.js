@@ -1,7 +1,7 @@
 /* week-changes.js - the "What changed this week" lines.
  *
  * One implementation, two callers:
- *   - scripts/inject-snapshot.js bakes the lines into index.html at build
+ *   - scripts/build/inject-snapshot.js bakes the lines into index.html at build
  *     time, so a reader with no JavaScript still gets them (the page is a
  *     static site);
  *   - app.js re-renders them from the data it loaded, so a week merged by
