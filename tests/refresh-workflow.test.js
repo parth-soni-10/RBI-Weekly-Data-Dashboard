@@ -328,6 +328,28 @@ test("the live smoke check accepts only healthy answers", () => {
   assert.equal(guards.judgeLive(502, null).ok, false);
 });
 
+test("the guard asks the deployed live check and judges its answer", async () => {
+  // The workflow comment says `not_published` is a quiet Friday and
+  // `source_unreachable` is a broken path. judgeLive() is that rule; the guard
+  // now calls it on the deployed function instead of only describing it.
+  assert.equal(typeof guards.checkLiveWeek, "function");
+  const answer = (body, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  const late = await withStubbedFetch(
+    async () => answer({ done: false, record: null, errorCode: "not_published" }),
+    () => guards.checkLiveWeek("2026-11-13"),
+  );
+  assert.equal(late.ok, true, "a late RBI week is a quiet Friday, not a failure");
+  const blocked = await withStubbedFetch(
+    async () => answer({ done: false, record: null, errorCode: "source_unreachable", error: "unreachable" }),
+    () => guards.checkLiveWeek("2026-11-13"),
+  );
+  assert.equal(blocked.ok, false, "an edge that cannot reach RBI is a broken path");
+  assert.match(blocked.message, /source_unreachable/);
+  const source = fs.readFileSync(path.join(ROOT, "scripts", "verify-live.js"), "utf8");
+  assert.match(source, /checkLiveWeek\(fresh\.newest\)/, "main() calls the live week check");
+});
+
 test("the smoke check anchors on the publication Friday of the newest committed week", () => {
   assert.equal(guards.publicationOf("2026-11-13"), "2026-11-20");
   assert.equal(

@@ -176,7 +176,9 @@ jobs:
       #   • can the DEPLOYED live check produce a week from the edge? RBI's file
       #     CDN is unreachable there, so the HTML-view fallback is what has to
       #     answer - an errorCode instead of a record means Reload is showing
-      #     "live week check unavailable" again.
+      #     "live week check unavailable" again. scripts/verify-live.js asks the
+      #     deployed function and judges the answer with judgeLive():
+      #     `not_published` is a pass, `source_unreachable` is not.
       # A guard that fires is an error line plus a red run (and the usual
       # Actions failure mail), which is the alarm this pipeline did not have.
       - name: Guard the data path (freshness + live check)
