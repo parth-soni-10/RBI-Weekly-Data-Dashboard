@@ -49,6 +49,17 @@ test("a payload's own status decides the stored status", () => {
   assert.equal(status.statusOfPayload(null), "error");
 });
 
+test("an unknown status reads as error, not ok", () => {
+  // Item 410: anything the vocabulary does not name is a failed read. An
+  // `unavailable` payload with an empty series must not be stored as fresh.
+  for (const weird of ["unavailable", "error", "fine", "OK", "fresh", ""]) {
+    assert.equal(status.statusOfPayload({ status: weird, series: [] }), "error", `status "${weird}" must not read as ok`);
+  }
+  assert.equal(status.statusOfPayload({ status: "unavailable", series: [] }), "error");
+  // A payload with no status field at all is still a reading (the committed crude snapshot has none).
+  assert.equal(status.statusOfPayload({ fetched_at: "2026-12-15T00:00:00.000Z", live_prices: {} }), "ok");
+});
+
 test("an unknown status fails instead of being stored", () => {
   assert.throws(
     () => status.sourceEntry({ label: "x", status: "fine" }),
