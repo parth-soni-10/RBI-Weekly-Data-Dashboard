@@ -24,7 +24,7 @@
 //     repo_rate_pct, repo_rate_date, repo_history, repo_source, mpc_schedule, status
 //   }
 
-const { get, extractHtmlTables } = require("./_utils/http");
+const { get, extractHtmlTables, UA: HTTP_UA } = require("./_utils/http");
 const { yahooChartUrl, cacheHeaders } = require("./_utils/common");
 const { datePart } = require("./_utils/dublin-date");
 
@@ -128,23 +128,73 @@ async function fetchYahooYield() {
 // reason instead of a bare null.
 const STATS_ATTEMPTS = 3;
 const STATS_RETRY_MS = 750;
+// A blocked host (RBI answered HTTP 418 to the runner on 15 December 2026)
+// gets one more try as a normal browser, with the usual accept headers, before
+// the source gives up and keeps the last good copy.
+const BLOCKED_RETRY_MS = 200;
+const BROWSER_UA = HTTP_UA || "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36";
+const BROWSER_ACCEPT = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8";
+const BROWSER_HEADERS = {
+  "User-Agent": BROWSER_UA,
+  "Accept": BROWSER_ACCEPT,
+  "Accept-Language": "en-US,en;q=0.9",
+};
+
+function httpStatusOf(error) {
+  if (error && Number.isFinite(error.status)) return error.status;
+  const match = String((error && error.message) || error).match(/\bHTTP\s+(\d{3})\b/i);
+  return match ? Number(match[1]) : null;
+}
+
+function formatWaited(ms) {
+  return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.max(0, Math.round(ms))}ms`;
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function fetchRbiStats(attempts = STATS_ATTEMPTS) {
+  const started = Date.now();
   let reason = "no attempt was made";
+  let used = 0;
+  let blocked = false;
+  let blockedStatus = null;
   for (let attempt = 1; attempt <= attempts; attempt++) {
+    used = attempt;
+    blocked = false;
+    blockedStatus = null;
     try {
-      const res = await get(RBI_STATS_URL, { timeoutMs: 10000 });
+      const res = await get(RBI_STATS_URL, attempt === 1
+        ? { timeoutMs: 10000 }
+        : { timeoutMs: 10000, headers: BROWSER_HEADERS });
       const parsed = parseRbiStats(await res.text());
       if (parsed && Array.isArray(parsed.series) && parsed.series.length) return { ...parsed, attempts: attempt };
       reason = parsed
         ? "the page carried no 10-year yield row this time"
         : "the page shape was not recognised (no 10-Year G-Sec Par Yield table)";
     } catch (error) {
+      blocked = true;
+      blockedStatus = httpStatusOf(error);
       reason = `read failed: ${(error && error.message) || error}`;
+      // One browser retry only for a transport/HTTP failure, then give up.
+      if (attempt === 1) {
+        await sleep(BLOCKED_RETRY_MS);
+        continue;
+      }
+      break;
     }
-    if (attempt < attempts) await new Promise((resolve) => setTimeout(resolve, STATS_RETRY_MS * attempt));
+    if (attempt < attempts) await sleep(STATS_RETRY_MS * attempt);
   }
-  return { error: `${reason} (${attempts} attempt${attempts === 1 ? "" : "s"})` };
+  const waitedMs = Date.now() - started;
+  const waited = formatWaited(waitedMs);
+  const tries = `${used} attempt${used === 1 ? "" : "s"}`;
+  return {
+    error: blocked
+      ? `${reason} (source blocked, ${tries}, waited ${waited})`
+      : `${reason} (${tries}, waited ${waited})`,
+    blocked,
+    blocked_status: blockedStatus,
+    waited_ms: waitedMs,
+  };
 }
 
 function parseRbiStats(html) {
@@ -320,6 +370,9 @@ exports.handler = async () => {
   const statsError = stats
     ? null
     : (statsRead && statsRead.error) || "the read did not answer in time";
+  const statsBlocked = !stats && !!(statsRead && statsRead.blocked);
+  const statsBlockedStatus = statsBlocked && statsRead.blocked_status != null ? statsRead.blocked_status : null;
+  const statsWaitedMs = statsBlocked && Number.isFinite(statsRead && statsRead.waited_ms) ? statsRead.waited_ms : null;
   // The curated table is history + fallback; a live decision newer than its
   // head wins, so the page updates on refresh with no redeploy.
   let history = REPO_HISTORY.slice();
@@ -371,6 +424,11 @@ exports.handler = async () => {
       stopped_reason: status === "stopped"
         ? `RBI Current Statistics (${RBI_STATS_URL}) could not be read: ${statsError}. Yahoo's India 10-year tickers answer 404, so there was no second source. The series was not replaced with an empty one.`
         : null,
+      // A blocked read is reported separately from a stopped series, so one
+      // blocked source fails only itself and the rest of the run stays green.
+      blocked: status === "stopped" ? statsBlocked : false,
+      blocked_status: status === "stopped" ? statsBlockedStatus : null,
+      blocked_waited_ms: status === "stopped" ? statsWaitedMs : null,
       yield_note: status === "stopped"
         ? "No 10-year yield is shown: no readable source answered this run. The page does not show a guessed rate."
         : null,

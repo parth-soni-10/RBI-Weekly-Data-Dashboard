@@ -105,7 +105,13 @@ async function callHandler(source, query, timeoutMs) {
   // fallback and says so. That is still a usable figure - keep it, marked as a
   // fallback, rather than throwing away numbers the site can honestly label.
   if (payload && payload.status === "unavailable" && !payload.series && !payload.history) {
-    throw new Error(`${source.mod} could not reach its source`);
+    const error = new Error(
+      `${source.label || source.mod} could not reach its source${payload.error ? `: ${payload.error}` : ""}`,
+    );
+    error.blocked = payload.blocked !== false;
+    error.httpStatus = payload.http_status != null ? payload.http_status : null;
+    error.waitedMs = Number.isFinite(payload.waited_ms) ? payload.waited_ms : null;
+    throw error;
   }
   return payload;
 }
@@ -132,6 +138,7 @@ async function buildMacroSnapshot({ priorText = null, timeoutMs = SOURCE_TIMEOUT
   const sources = Object.assign({}, priorSources);
   let fresh = 0;
   const failed = [];
+  const blocked = [];
 
   for (const source of wanted) {
     const now = iso();
@@ -151,6 +158,7 @@ async function buildMacroSnapshot({ priorText = null, timeoutMs = SOURCE_TIMEOUT
         const reason = stopped
           ? String(payload.stopped_reason || payload.note || "the source reported its series stopped")
           : "the source answered with no series";
+        const blockedSource = stopped && (payload.blocked === true || isBlockedReason(reason));
         sources[source.id] = kept
           ? keptEntry(kept, { status: stopped ? STATUS.STOPPED : STATUS.ERROR, reason, fetchedAt: now })
           : sourceEntry({
@@ -160,11 +168,16 @@ async function buildMacroSnapshot({ priorText = null, timeoutMs = SOURCE_TIMEOUT
               reason,
               payload: stopped ? payload : null,
             });
+        if (blockedSource) blocked.push(`${source.id}: ${reason}`);
         failed.push(
           `${source.id} (${source.label}): ${reason}` +
             (kept ? ` - kept the copy fetched ${kept.fetched_at || "earlier"}` : " - no earlier copy to keep"),
         );
-        log(`\u2717 ${source.id} (${source.label}) - ${reason}${kept ? ` \u00b7 keeping the copy fetched ${kept.fetched_at || "earlier"}` : " \u00b7 no earlier copy"}`);
+        log(
+          blockedSource
+            ? `\u2717 ${source.id} (${source.label}) - blocked: ${reason}${kept ? ` \u00b7 keeping the last good copy fetched ${kept.fetched_at || "earlier"}` : " \u00b7 no earlier copy"}`
+            : `\u2717 ${source.id} (${source.label}) - ${reason}${kept ? ` \u00b7 keeping the copy fetched ${kept.fetched_at || "earlier"}` : " \u00b7 no earlier copy"}`,
+        );
         continue;
       }
       const status = statusOfPayload(payload);
@@ -185,11 +198,17 @@ async function buildMacroSnapshot({ priorText = null, timeoutMs = SOURCE_TIMEOUT
     } catch (error) {
       const kept = priorSources[source.id] || null;
       const reason = String((error && error.message) || error);
+      const blockedSource = (error && error.blocked === true) || isBlockedReason(reason);
       sources[source.id] = kept
         ? keptEntry(kept, { status: STATUS.ERROR, reason, fetchedAt: now })
         : sourceEntry({ label: source.label, status: STATUS.ERROR, reason });
+      if (blockedSource) blocked.push(`${source.id}: ${reason}`);
       failed.push(`${source.id}: ${reason}`);
-      log(`⚠ ${source.id} - ${reason}${kept ? ` (keeping the copy fetched ${kept.fetched_at || "earlier"})` : " (no earlier copy)"}`);
+      log(
+        blockedSource
+          ? `✗ ${source.id} (${source.label}) - blocked: ${reason}${kept ? ` · keeping the last good copy fetched ${kept.fetched_at || "earlier"}` : " · no earlier copy"}`
+          : `⚠ ${source.id} - ${reason}${kept ? ` (keeping the copy fetched ${kept.fetched_at || "earlier"})` : " (no earlier copy)"}`,
+      );
     }
   }
 
@@ -232,7 +251,8 @@ async function buildMacroSnapshot({ priorText = null, timeoutMs = SOURCE_TIMEOUT
     text: JSON.stringify(doc, null, 2) + "\n",
     fresh,
     failed,
-    problems: sourceProblems(doc),
+    blocked,
+    problems: sourceProblems(doc, wanted.map((source) => source.id)),
     stale,
     stopped,
     detail: `${fresh}/${wanted.length} source${wanted.length === 1 ? "" : "s"} refreshed` +
@@ -301,10 +321,35 @@ function staleValueWarning(name, what, advice, days) {
  * the scraper went quiet, and the page would show the same old number as if it
  * were new. `npm run snapshot:check` fails on it.
  */
-function sourceProblems(doc) {
+/** A read that was blocked or unreachable, not a series the publisher stopped. */
+function isBlockedReason(reason) {
+  const text = String(reason || "");
+  return /\bHTTP\s+\d{3}\b/i.test(text) ||
+    /\bread failed\b/i.test(text) ||
+    /\btimed? ?out\b/i.test(text) ||
+    /\bunreachable\b/i.test(text) ||
+    /\bcould not reach\b/i.test(text) ||
+    /\bsource blocked\b/i.test(text);
+}
+
+function isBlockedEntry(entry) {
+  if (!entry) return false;
+  if (entry.status !== STATUS.ERROR && entry.status !== STATUS.STOPPED) return false;
+  return isBlockedReason(entry.stale_reason);
+}
+
+/**
+ * Guarded sources that answered with a fallback or an empty body. Empty means
+ * the scraper went quiet, and the page would show the same old number as if it
+ * were new. `npm run snapshot:check` fails on it. A single source blocked on
+ * the network (HTTP 418, unreachable) keeps its last good copy and says so in
+ * the run log, but does not fail the other sources or turn the run red.
+ */
+function sourceProblems(doc, ids = null) {
   const problems = [];
   const sources = (doc && doc.sources) || {};
-  for (const source of SOURCES.filter((s) => s.guarded)) {
+  const scope = Array.isArray(ids) && ids.length ? new Set(ids) : null;
+  for (const source of SOURCES.filter((s) => s.guarded && (!scope || scope.has(s.id)))) {
     const entry = sources[source.id];
     if (!entry) { problems.push(`${source.id}: missing from the snapshot`); continue; }
     if (!entry.payload) { problems.push(`${source.id}: empty payload`); continue; }
@@ -312,8 +357,10 @@ function sourceProblems(doc) {
       problems.push(`${source.id}: returned a fallback, not published data`);
     }
     if (entry.status === STATUS.STOPPED) {
-      problems.push(`${source.id}: came back stopped (${entry.stale_reason || "no reason given"}) - the last good copy was kept`);
-    } else if (entry.stale) {
+      if (!isBlockedEntry(entry)) {
+        problems.push(`${source.id}: came back stopped (${entry.stale_reason || "no reason given"}) - the last good copy was kept`);
+      }
+    } else if (entry.stale && !isBlockedEntry(entry)) {
       problems.push(`${source.id}: kept an older copy (${entry.stale_reason || "no reason given"})`);
     }
   }
@@ -392,7 +439,7 @@ async function main({ check = false, only = [] } = parseArgs()) {
   console.log(`Wrote ${OUT}`);
 }
 
-module.exports = { buildMacroSnapshot, sourceProblems, hasSeries, parseArgs, reportFailure, FALLBACK_MAX_DAYS, savedAgeDays, isStaleAge, staleValueWarning, SOURCES, GUARDED, EM_RANGES };
+module.exports = { buildMacroSnapshot, sourceProblems, isBlockedReason, isBlockedEntry, hasSeries, parseArgs, reportFailure, FALLBACK_MAX_DAYS, savedAgeDays, isStaleAge, staleValueWarning, SOURCES, GUARDED, EM_RANGES };
 
 if (require.main === module) {
   const options = parseArgs();
