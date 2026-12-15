@@ -12,7 +12,6 @@
 // deploy, so this is both faster and no staler.
 
 const { setAssets, readRbiData, datedRecords } = require("./_data/committed");
-const { cacheHeaders } = require("./_utils/common");
 
 const CORS = {
   "Access-Control-Allow-Origin":  "*",
@@ -21,9 +20,9 @@ const CORS = {
   "Content-Type":                  "application/json",
 };
 
-// Page size for a single call. Override with MAX_WEEKS to serve a longer
-// trendline; the snapshot already holds the full history.
-const MAX_WEEKS = parseInt(process.env.MAX_WEEKS || "8");
+// Never cache failure responses - an empty or unavailable snapshot should not
+// keep serving an error for 30 minutes once it is back.
+const ERR_HEADERS = { ...CORS, "Cache-Control": "no-store" };
 
 exports.setAssets = setAssets;
 
@@ -32,29 +31,47 @@ exports.handler = async (event) => {
     return { statusCode: 204, headers: CORS, body: "" };
   }
 
+  // Read per request, after functions/_router.js copies this request's env
+  // bindings onto process.env: a module-load constant would freeze the first
+  // value and a changed MAX_WEEKS would never take effect.
+  const maxWeeks = parseInt(process.env.MAX_WEEKS || "8", 10) || 8;
   const qs = event.queryStringParameters || {};
-  const n  = Math.min(MAX_WEEKS, Math.max(1, parseInt(qs.weeks ?? "8") || 8));
+  const n  = Math.min(maxWeeks, Math.max(1, parseInt(qs.weeks ?? "8") || 8));
 
   try {
     const data = await readRbiData(event.rawUrl);
     const records = datedRecords(data).slice(-n).map(r => ({ iso: r.date, ...r }));
-    const status = records.length ? "ok" : "error";
+    if (!records.length) {
+      return {
+        statusCode: 503,
+        headers: ERR_HEADERS,
+        body: JSON.stringify({
+          fetched_at:          new Date().toISOString(),
+          snapshot_updated_at: data.data_updated_at || data.fetched_at || null,
+          source:              "RBI Weekly Statistical Supplement",
+          weeks:               n,
+          status:              "no_recent_data",
+          records:             [],
+          error:               "the committed RBI snapshot has no dated records - the weekly refresh has not produced one yet",
+        }),
+      };
+    }
     return {
       statusCode: 200,
-      headers: cacheHeaders(CORS, status),
+      headers: CORS,
       body: JSON.stringify({
         fetched_at:          new Date().toISOString(),
         snapshot_updated_at: data.data_updated_at || data.fetched_at || null,
         source:              "RBI Weekly Statistical Supplement",
         weeks:               n,
-        status,
+        status:              "ok",
         records,
       }),
     };
   } catch (err) {
     return {
       statusCode: 503,
-      headers: { ...CORS, "Cache-Control": "no-store" },
+      headers: ERR_HEADERS,
       body: JSON.stringify({
         fetched_at: new Date().toISOString(),
         source:     "RBI Weekly Statistical Supplement",
