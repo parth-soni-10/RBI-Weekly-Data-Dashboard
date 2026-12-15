@@ -274,9 +274,22 @@ function rbiPublicationDate(dateStr){
   pub.setDate(pub.getDate() + 7);
   return pub;
 }
+let currentStatus = 'idle';
 function setStatus(s){
+  const word = s==='running'?'Fetching…':s==='done'?'Complete':s==='error'?'Error':'Idle';
+  currentStatus = word === 'Idle' ? 'idle' : s;
   document.getElementById('status-dot').className='dot '+s;
-  document.getElementById('status-text').textContent=s==='running'?'Fetching…':s==='done'?'Complete':s==='error'?'Error':'Idle';
+  const main = document.getElementById('status-text');
+  if(main) main.textContent = word;
+  // The compact phone mirror (#fresh-text) must carry the state word too: a
+  // phone hides #status-text at 430px, so an error shows "Error", not a bare red dot.
+  const mini = document.getElementById('fresh-text');
+  if(mini) mini.textContent = word;
+  // Announce a change of state only. renderFreshness() rewrites the age text
+  // every 30 seconds and never touches this live region, so a screen reader is
+  // not told every tick.
+  const live = document.getElementById('status-live');
+  if(live && live.textContent !== word) live.textContent = word;
 }
 function appendLog(msg, cls=''){
   const box=document.getElementById('log-box');
@@ -366,6 +379,9 @@ function renderFreshness(){
   const mini = document.getElementById('fresh-text');
   const pill = document.getElementById('status-pill');
   if(!main || !mini || !pill || !lastDataLoadedAt) return;
+  // While fetching, or after an error, the pill keeps the state word instead
+  // of an age; only a completed load shows the ticking age.
+  if(currentStatus !== 'done') return;
   const age = Date.now() - lastDataLoadedAt;
   main.textContent = freshAgeText(age);
   mini.textContent = freshAgeText(age).replace(' ago', '');
