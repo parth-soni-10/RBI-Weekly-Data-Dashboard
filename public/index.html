@@ -180,11 +180,12 @@
     <button class="new-week-badge" id="new-week-badge" type="button" hidden data-click="return gotoNewWeek">
       <i data-lucide="calendar-plus"></i><span id="new-week-badge-text">New week</span>
     </button>
-    <div class="status-pill" role="status" id="status-pill" title="Pipeline status">
-      <i data-lucide="activity"></i>
-      <div class="dot" id="status-dot"></div>
+    <div class="status-pill" id="status-pill" title="Pipeline status">
+      <i data-lucide="activity" aria-hidden="true"></i>
+      <div class="dot" id="status-dot" aria-hidden="true"></div>
       <span id="status-text">Idle</span>
-      <span id="fresh-text" aria-hidden="true">-</span>
+      <span id="fresh-text">Idle</span>
+      <span id="status-live" class="sr-snapshot" role="status" aria-live="polite">Idle</span>
     </div>
   </div>
 </header>
