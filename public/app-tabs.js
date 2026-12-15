@@ -421,3 +421,8 @@ function dlCompareCSV(){
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   URL.revokeObjectURL(a.href);
 }
+
+/* The four markup actions this file owns (the Compare tab's buttons). They
+   join the one ACTIONS list in app.js by reference, so each name is written
+   once, beside the function it calls - never a second string to look up. */
+registerActions({ quickCompare, swapCompare, dlCompareCSV, onCompareChange });

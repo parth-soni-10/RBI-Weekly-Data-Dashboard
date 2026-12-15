@@ -4394,16 +4394,28 @@ function dlPmCaresCSV(){
    load-bearing: an inline handler's return value is ignored unless the source
    said `return`, and only then does `false` prevent the default action. */
 
-/* The action names the markup may use. Resolved by name when the click
-   arrives, not when this file loads: the Compare tab's four (quickCompare,
-   swapCompare, dlCompareCSV, onCompareChange) arrive with app-tabs.js, and a
-   name with no function yet does nothing - which is what a click on the
-   Compare tab's buttons does while its file is still on the way. */
-const ACTIONS = new Set([
-  'sw', 'showSection', 'quickCompare', 'dlChartPNG', 'toggleRidge', 'toggleMacro',
-  'togglePeer', 'swapCompare', 'gotoNewWeek', 'copyDebtCSV', 'copyChartCSV',
-  'reloadData', 'dlPmCaresCSV', 'dlCompareCSV', 'dlCSV', 'applyDateRange', 'onCompareChange',
-]);
+/* One list of the action names the markup may use. The key is the name the
+   data-click / data-change attribute writes; the value is the function itself,
+   not a second copy of the name on `window` - so a renamed handler fails to
+   load on this line instead of a click going nowhere. app-tabs.js adds the
+   Compare tab's four (quickCompare, swapCompare, dlCompareCSV, onCompareChange)
+   to this same list when that file loads; a name with no function yet does
+   nothing, which is what a click on the Compare tab's buttons does while its
+   file is still on the way. tests/markup-hooks.test.mjs reads this list and the
+   markup and fails when a hook name exists on one side only. */
+const ACTIONS = {
+  sw, showSection, dlChartPNG, toggleRidge, toggleMacro, togglePeer,
+  gotoNewWeek, copyDebtCSV, copyChartCSV, reloadData, dlPmCaresCSV, dlCSV,
+  applyDateRange,
+};
+
+/* app-tabs.js hands its four actions over by reference, not by name. */
+function registerActions(late) {
+  for (const name of Object.keys(late)) {
+    if (typeof late[name] !== 'function') throw new TypeError('action ' + name + ' is not a function');
+    ACTIONS[name] = late[name];
+  }
+}
 
 function parseAct(expr) {
   const m = /^([A-Za-z_$][\w$]*)\s*(?:\(([\s\S]*)\))?$/.exec(expr);
@@ -4431,8 +4443,7 @@ function dispatchAct(event, attr) {
   const honourReturn = raw.startsWith('return ');
   const parsed = parseAct(honourReturn ? raw.slice(7).trim() : raw);
   if (!parsed) return;
-  if (!ACTIONS.has(parsed.name)) return;
-  const fn = window[parsed.name];
+  const fn = Object.prototype.hasOwnProperty.call(ACTIONS, parsed.name) ? ACTIONS[parsed.name] : null;
   if (typeof fn !== 'function') return;
   const args = parsed.args.map((a) =>
     a && typeof a === 'object' ? (a.el ? host : document.getElementById(a.id)) : a

@@ -322,15 +322,16 @@ test("a compare deep link opened before the data still fetches the file", async 
   assert.equal(page.run("typeof fillCompareSelects"), "function");
 });
 
-test("the moved markup actions resolve once the file is there", async () => {
+test("the moved markup actions join the one action list once the file is there", async () => {
   const page = makePage();
-  assert.equal(page.run("ACTIONS.has('quickCompare')"), true, "the name is allowed");
-  assert.equal(page.run("typeof window.quickCompare"), "undefined", "but nothing defines it yet");
+  for (const name of ["quickCompare", "swapCompare", "dlCompareCSV", "onCompareChange"]) {
+    assert.equal(page.run(`typeof ACTIONS.${name}`), "undefined", `${name} is not in the action list yet`);
+  }
   page.run(`records = [{ date: '2026-12-12', total_usd: 700000, usd_inr: 88.1 }];`);
   page.run("showSection('compare', null)");
   await page.settle();
   for (const name of ["quickCompare", "swapCompare", "dlCompareCSV", "onCompareChange"]) {
-    assert.equal(page.run(`typeof window.${name}`), "function", `${name} resolves after the load`);
+    assert.equal(page.run(`ACTIONS.${name} === ${name}`), true, `${name} joins the list as the function itself`);
   }
 });
 
