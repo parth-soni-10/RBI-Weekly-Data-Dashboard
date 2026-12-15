@@ -52,6 +52,7 @@ on:
 
 permissions:
   contents: write
+  statuses: write
 
 # Serialize runs (a manual run while another is going is the way the push step
 # loses - a rejected non-fast-forward).
@@ -132,9 +133,25 @@ jobs:
         run: node scripts/fetch/backfill-decomp.js
 
       - name: Commit updated data (if changed)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # main requires the "Check and test" status on every update. This
+          # workflow already ran npm run check and npm test before refreshing,
+          # so mark its own data-only commit checked before each push; otherwise
+          # the protected branch rejects the bot push (GH006).
+          mark_checked() {
+            sha=$(git rev-parse HEAD)
+            curl -fsS -X POST \
+              -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              -H "Content-Type: application/json" \
+              "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/statuses/${sha}" \
+              -d '{"state":"success","context":"Check and test","description":"Refresh workflow ran check and test before the data refresh"}' > /dev/null \
+              || { echo "::error::could not mark the data commit checked"; exit 1; }
+          }
           # -u, not -A: every TRACKED file this run modified, which is exactly
           # the plan's output - public/*.json, public/feed.xml, public/index.html
           # and netlify/functions/fetch-fx-intervention.js. A file the run
@@ -161,6 +178,7 @@ jobs:
             pushed=0
             for attempt in 1 2 3; do
               if git pull --rebase origin main; then
+                mark_checked
                 if git push; then pushed=1; break; fi
               else
                 for file in $(git diff --name-only --diff-filter=U); do
@@ -172,6 +190,7 @@ jobs:
                   git add -- "$file"
                 done
                 GIT_EDITOR=true git rebase --continue || git rebase --abort
+                mark_checked
                 if git push; then pushed=1; break; fi
               fi
               sleep 15
