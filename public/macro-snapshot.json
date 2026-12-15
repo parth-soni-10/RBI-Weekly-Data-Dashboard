@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-15T07:18:07.899Z",
+  "fetched_at": "2026-12-15T07:34:47.044Z",
   "generated_by": "scripts/snapshot/snapshot-macro.js",
   "note": "Committed by the weekly GitHub Action (refresh-data.yml). A source marked stale kept its last good copy; fetched_at says when that copy was taken.",
   "sources": {
@@ -491,12 +491,12 @@
     },
     "gsec": {
       "label": "10-year G-Sec yield (RBI/FBIL) and repo path",
-      "status": "stopped",
-      "stale": true,
-      "fetched_at": "2026-12-15T07:08:53.080Z",
-      "stale_reason": "RBI Current Statistics (https://www.rbi.org.in/Scripts/BS_NSDPDisplay.aspx?param=4) could not be read: read failed: HTTP 418 on https://www.rbi.org.in/Scripts/BS_NSDPDisplay.aspx?param=4 (3 attempts). Yahoo's India 10-year tickers answer 404, so there was no second source. The series was not replaced with an empty one.",
+      "status": "ok",
+      "stale": false,
+      "fetched_at": "2026-12-15T07:34:38.982Z",
+      "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-15T07:09:01.086Z",
+        "fetched_at": "2026-12-15T07:34:47.044Z",
         "source_yield": "RBI Current Statistics - 10-Year G-Sec Par Yield (FBIL)",
         "gsec_10y_yield_pct": 7.34,
         "gsec_10y_date": "2026-12-04",
