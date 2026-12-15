@@ -73,10 +73,16 @@ test("the refresh bot marks its data commit checked so the required check lets t
   );
   assert.match(refresh, /mark_checked\(\)/, "the commit step defines the status marker");
   assert.match(refresh, /statuses\/\$\{sha\}/, "it posts to the new data commit's status URL");
+    assert.match(refresh, /"state":"success","context":"Check and test"/, "the status matches the required check context");
   assert.match(
     refresh,
-    /"state":"success","context":"Check and test"/,
-    "the status matches the required check context"
+    /git push -q origin "HEAD:refs\/heads\/\$\{scratch\}"/,
+    "the commit is published on a temporary branch so its SHA exists before the status is posted"
+  );
+  assert.match(
+    refresh,
+    /git push -q origin --delete "\$\{scratch\}"/,
+    "the temporary branch is deleted after the status is posted"
   );
   const pushes = refresh.match(/mark_checked\s*\n\s+if git push/g) || [];
   assert.equal(pushes.length, 2, "both push paths mark the commit checked first");
