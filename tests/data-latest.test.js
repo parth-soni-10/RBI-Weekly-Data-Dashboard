@@ -87,3 +87,50 @@ test("an empty snapshot is reported, not thrown", async () => {
   assert.equal(res.statusCode, 503);
   assert.equal(JSON.parse(res.body).status, "no_recent_data");
 });
+
+test("data-forex-weekly answers an empty snapshot with 503 and no-store, not a cached 200", async () => {
+  // Item 411: an empty payload is a failure, not a 200 with status error. A
+  // 200 could be edge-cached under the public max-age.
+  forexWeekly.setAssets(fakeAssets({ records: [] }));
+  const res = await forexWeekly.handler({
+    httpMethod: "GET",
+    rawUrl: "https://example.test/data/forex-weekly.json",
+    queryStringParameters: {},
+  });
+  assert.equal(res.statusCode, 503);
+  assert.match(res.headers["Cache-Control"], /no-store/);
+  assert.doesNotMatch(res.headers["Cache-Control"], /public|max-age/);
+  const body = JSON.parse(res.body);
+  assert.equal(body.status, "no_recent_data");
+  assert.deepEqual(body.records, []);
+});
+
+test("data-forex-weekly reads MAX_WEEKS on every request", async () => {
+  // Item 411: MAX_WEEKS used to be read at module load, before the router
+  // copies this request's env. Changing it now takes effect on the next call.
+  forexWeekly.setAssets(fakeAssets(SNAPSHOT));
+  const call = () => forexWeekly.handler({
+    httpMethod: "GET",
+    rawUrl: "https://example.test/data/forex-weekly.json",
+    queryStringParameters: {},
+  });
+  const before = process.env.MAX_WEEKS;
+  try {
+    process.env.MAX_WEEKS = "2";
+    let res = await call();
+    let body = JSON.parse(res.body);
+    assert.equal(res.statusCode, 200);
+    assert.equal(body.weeks, 2, "the changed cap applies to this request");
+    assert.equal(body.records.length, 2);
+    assert.deepEqual(body.records.map(r => r.date), ["2026-10-02", "2026-10-09"]);
+
+    process.env.MAX_WEEKS = "3";
+    res = await call();
+    body = JSON.parse(res.body);
+    assert.equal(body.weeks, 3, "a second change applies too, not the value frozen at load");
+    assert.equal(body.records.length, 3);
+  } finally {
+    if (before === undefined) delete process.env.MAX_WEEKS;
+    else process.env.MAX_WEEKS = before;
+  }
+});
