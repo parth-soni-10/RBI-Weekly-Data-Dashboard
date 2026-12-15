@@ -393,15 +393,17 @@ html{-webkit-tap-highlight-color:transparent}
 }
 
 /* ─── Metric cards (shared .mc + .mctx + .mex) ──────────────────────── */
+/* The baked cards are visible from the first paint (item 412): no opacity:0
+   here, because app.js is loaded late and a failed load must not leave a
+   blank block where the already-written figures belong. */
 #metrics,.pm-metrics,.kpi-grid,.metric-extra-row,.mc-grid,.crude-hl-grid{
   display:grid;gap:.7rem;
 }
-#metrics{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:1.25rem;opacity:0}
+#metrics{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:1.25rem}
 .pm-metrics{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:1.1rem}
 .kpi-grid{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:1rem}
-.metric-extra-row{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin:0 0 1.1rem;opacity:0}
+.metric-extra-row{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin:0 0 1.1rem}
 .mc-grid{grid-template-columns:repeat(auto-fit,minmax(195px,1fr))}
-#metrics.show{opacity:1}.metric-extra-row.show{opacity:1}
 .mc,.mctx,.mex{
   padding:.85rem .95rem;position:relative;transition:border-color .18s;
 }
@@ -445,9 +447,8 @@ html{-webkit-tap-highlight-color:transparent}
 /* ─── Charts ────────────────────────────────────────────────────────── */
 #charts{
   display:grid;grid-template-columns:repeat(auto-fit,minmax(min(430px,100%),1fr));
-  gap:1rem;opacity:0;
+  gap:1rem;
 }
-#charts.show{opacity:1}
 #charts .chart-card.span2{grid-column:1/-1}
 .chart-card{padding:1.05rem 1.1rem;margin-bottom:1rem;transition:border-color .18s}
 .chart-card:hover{border-color:var(--border2)}
