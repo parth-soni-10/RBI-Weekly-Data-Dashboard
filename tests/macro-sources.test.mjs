@@ -225,6 +225,16 @@ test("the committed macro snapshot has no fallback and no unexplained stop", () 
   }
 });
 
+test("one macro source list, and an unknown id fails", () => {
+  const ids = snapshot.SOURCES.map((s) => s.id);
+  assert.equal(new Set(ids).size, ids.length, "no id appears twice");
+  assert.deepEqual(snapshot.GUARDED, ["fii", "fxintv", "gsec", "tax", "reer", "debt"], "the guarded set is derived from the same list");
+  for (const id of snapshot.GUARDED) assert.equal(snapshot.SOURCES.find((s) => s.id === id).guarded, true);
+  assert.equal(snapshot.hasSeries("fii", { equity_net_cr: 1 }), true, "a one-day source is checked by its payload");
+  assert.equal(snapshot.hasSeries("gsec", { yield_series: [] }), false, "an empty series is not a reading");
+  assert.throws(() => snapshot.hasSeries("sec", { yield_series: [1] }), /unknown macro source id: sec/, "a typo fails instead of passing");
+});
+
 test("sourceProblems names a fallback and an empty payload", () => {
   const problems = snapshot.sourceProblems({
     sources: {
