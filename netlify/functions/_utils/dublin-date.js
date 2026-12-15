@@ -1,4 +1,4 @@
-// scripts/lib/dublin-date.js - the site's one calendar-day rule.
+// netlify/functions/_utils/dublin-date.js - the site's one calendar-day rule.
 //
 // The site is run from Dublin, so a date the site writes for "today" is the
 // Dublin calendar day, not the UTC day. Ireland is UTC+0 in winter and UTC+1
@@ -8,7 +8,8 @@
 // This module has no Node imports: it is required by the sitemap builder, the
 // weekly refresh (which Pages compiles as a Function) and the scrapers, and it
 // must stay usable in all of them. scripts/lib/sitemap-dates.js re-exports these
-// names, so existing callers keep one import path.
+// names, so existing callers keep one import path. It lives in _utils/ so a
+// deployed function never reaches into scripts/ for it (item 408).
 const DUBLIN_TZ = "Europe/Dublin";
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const dublinDay = new Intl.DateTimeFormat("en-GB", {

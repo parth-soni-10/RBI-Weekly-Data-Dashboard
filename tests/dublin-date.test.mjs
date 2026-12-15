@@ -4,7 +4,7 @@
 // The failure this pins is the quiet one item 40p fixed for the sitemap: rbi-data
 // still cut date_modified from the UTC timestamp, so a run after 23:00 UTC in
 // summer dated the data one day before the sitemap (Dublin is UTC+1 then).
-// scripts/lib/dublin-date.js is now the only implementation, and both sides use it.
+// netlify/functions/_utils/dublin-date.js is now the only implementation, and both sides use it.
 //
 // The fixed timestamps below cross both 2026 clock changes: 23:30 UTC in winter
 // and summer, and the hour before/after the March and October changes. The test
@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const { datePart, dublinDate } = require("../scripts/lib/dublin-date.js");
+const { datePart, dublinDate } = require("../netlify/functions/_utils/dublin-date.js");
 const dates = require("../scripts/lib/sitemap-dates.js");
 const { buildRbiDataFile } = require("../scripts/fetch/fetch-all.js");
 const { mergeSentimentHistory } = require("../scripts/snapshot/snapshot-sentiment.js");
@@ -88,7 +88,7 @@ test("there is one Dublin rule, not a copy", () => {
 // the drift this catches. public/app.js carries a browser copy on purpose: it
 // runs in the page, is served verbatim and cannot require a Node module.
 test("no server script carries a second copy of the zone rule", () => {
-  const OWNER = path.join("scripts", "lib", "dublin-date.js");
+  const OWNER = path.join("netlify", "functions", "_utils", "dublin-date.js");
   const offenders = [];
   const walk = (dir) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -104,7 +104,7 @@ test("no server script carries a second copy of the zone rule", () => {
     }
   };
   for (const dir of ["scripts", "netlify", "tools", "functions"]) walk(path.join(ROOT, dir));
-  assert.deepEqual(offenders, [], "these files format Europe/Dublin themselves instead of requiring scripts/lib/dublin-date.js");
+  assert.deepEqual(offenders, [], "these files format Europe/Dublin themselves instead of requiring netlify/functions/_utils/dublin-date.js");
 });
 
 test("the sentiment point is dated by the same Dublin day", () => {

@@ -49,7 +49,8 @@
 //     history: [ { date: "YYYY-MM", net_fwd, approx?, source } ]
 //   }
 
-const { fetchLatestOfficial } = require("../../scripts/fetch/update-fwd-monthly.js");
+// Read through the shared Bulletin module; the build CLI is not needed here.
+const { fetchLatestOfficial } = require("./_utils/fwd-bulletin.js");
 const { cacheHeaders } = require("./_utils/common");
 
 const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=86400" };

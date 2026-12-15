@@ -17,7 +17,7 @@
 let records = [], charts = {}, modes = {res:'usd',gold:'usd',fx:'usd',idx:'nifty',idxd:'nifty',fwd:'week',em:'6mo',debt:'top',comp:'area'};
 
 /* The site's calendar day is the Dublin day (the server-side rule lives in
-   scripts/lib/dublin-date.js). This file is served verbatim and cannot import it,
+   netlify/functions/_utils/dublin-date.js). This file is served verbatim and cannot import it,
    so the same rule is written here for the two places the browser dates
    "today": the repo chart's plateau and the downloaded file names. */
 function dublinDay(date = new Date()){
