@@ -13,6 +13,7 @@
 //     the snapshot is committed and the run exits 0.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
@@ -50,6 +51,7 @@ const snapshot = require("../scripts/snapshot/snapshot-macro.js");
 const { runRefresh } = require("../netlify/functions/refresh-data.js");
 
 const RBI_STATS_URL = "https://www.rbi.org.in/Scripts/BS_NSDPDisplay.aspx?param=4";
+const TAX_URL = "https://tutorial.gst.gov.in/offlineutilities/gst_statistics/Gross_Net_Tax_collection.xlsx";
 
 const NSDL = `
 <table>
@@ -162,4 +164,73 @@ test("one source answering 418 leaves the others green and the run exits 0", asy
   assert.match(logText, /gsec/, "the log names the source");
   assert.match(logText, /418/, "the log says what status it got");
   assert.match(logText, /waited \d+(?:\.\d+)?(?:ms|s)/, "the log says how long it waited");
+});
+
+test("the tax source failing alone leaves the rest of the snapshot fresh", async () => {
+  pages = {
+    "https://www.fpi.nsdl.co.in/web/Reports/Latest.aspx": NSDL,
+    "https://stats.bis.org/api/v1/data/WS_EER/M.R.B.IN": BIS_CSV,
+  };
+  statuses = { [TAX_URL]: 503 };
+  calls = [];
+  const logged = [];
+  const priorText = JSON.stringify(priorDoc());
+  let builtProblems = null;
+  const macroStep = {
+    id: "macro",
+    path: "public/macro-snapshot.json",
+    label: "Macro snapshot",
+    run: async ({ priorText, log }) => {
+      const built = await snapshot.buildMacroSnapshot({ priorText, only: ["fii", "reer", "tax"], log, timeoutMs: 5000 });
+      builtProblems = built.problems;
+      return { text: built.text, detail: built.detail, failed: built.problems };
+    },
+  };
+  const io = {
+    read: async (file) => (file === "public/macro-snapshot.json" ? { ok: true, text: priorText } : { ok: false, error: "missing" }),
+    commit: async ({ files }) => {
+      io.committed = files;
+      return { ok: true, commit: "abc1234" };
+    },
+  };
+
+  const summary = await runRefresh({ io, steps: [macroStep], log: (line) => logged.push(String(line)) });
+
+  assert.equal(summary.ok, true, summary.failed.join("; "));
+  assert.equal(summary.failed.length, 0, "tax failing alone does not turn the run red");
+  assert.equal(summary.steps[0].status, "updated");
+  assert.deepEqual(builtProblems, [], "no snapshot problem is raised for the blocked tax source");
+
+  const after = JSON.parse(io.committed[0].content);
+  assert.equal(after.sources.tax.stale, true, "tax keeps its last good copy, marked stale");
+  assert.equal(after.sources.tax.payload.month, "2026-11");
+  assert.equal(after.sources.tax.payload.gst_cr, 216548, "the last good figure stands");
+  assert.equal(after.sources.tax.fetched_at, priorDoc().sources.tax.fetched_at, "with the date of that copy");
+  for (const id of ["fii", "reer", "gsec", "fxintv", "debt"]) {
+    assert.equal(after.sources[id].status, "ok", `${id} stays fresh`);
+    assert.equal(after.sources[id].stale, false, `${id} is not stale`);
+  }
+  assert.equal(after.sources.fii.payload.equity_net_cr, 6987, "fii refreshed in the same run");
+  assert.equal(after.sources.reer.payload.latest, 91.28, "reer refreshed in the same run");
+
+  const taxCalls = calls.filter((call) => call.url === TAX_URL);
+  assert.equal(taxCalls.length, 2, "tax retries once before giving up");
+  const retryHeaders = (taxCalls[1].opts && taxCalls[1].opts.headers) || {};
+  assert.match(String(retryHeaders["User-Agent"]), /Mozilla\/5\.0.*Chrome\//);
+  assert.match(String(retryHeaders["Accept"]), /text\/html/);
+  assert.match(String(retryHeaders["Accept"]), /application\/xhtml\+xml/);
+
+  const logText = logged.join("\n");
+  assert.match(logText, /tax/, "the log names the tax source");
+  assert.match(logText, /503/, "the log says what status it got");
+  assert.match(logText, /waited \d+(?:\.\d+)?(?:ms|s)/, "the log says how long it waited");
+});
+
+test("the live page shows a stale tax figure with its age", () => {
+  const app = readFileSync(path.join(ROOT, "public", "app.js"), "utf8");
+  assert.match(app, /function ageWords/);
+  assert.match(app, /macroSource\('tax'\)/);
+  assert.match(app, /ageWords\(taxSrc\.fetched_at\)/);
+  assert.match(app, /stale, last good/);
+  assert.match(app, /last good copy from/);
 });

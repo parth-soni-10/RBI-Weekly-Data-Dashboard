@@ -2961,6 +2961,14 @@ function fetchedOn(iso) {
   if (isNaN(d.getTime())) return 'an earlier run';
   return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
+function ageWords(iso) {
+  if (!iso) return 'age unknown';
+  const then = new Date(iso).getTime();
+  if (!Number.isFinite(then)) return 'age unknown';
+  const days = Math.max(0, Math.floor((Date.now() - then) / 86400000));
+  if (days === 0) return 'less than a day old';
+  return days === 1 ? '1 day old' : days + ' days old';
+}
 
 /* When each figure was fetched, in plain words: the weekly file's own date, then
    one entry per macro source, stale ones flagged. Replaces the old promise that
@@ -2983,7 +2991,7 @@ function renderDataVintage() {
       const src = macroSource(id);
       if (!src || !src.payload) none.push(MACRO_LABELS[id]);
       else if (src.status === 'fallback') fallback.push(MACRO_LABELS[id]);
-      else if (src.stale) kept.push(MACRO_LABELS[id] + ' (last good copy from ' + fetchedOn(src.fetched_at) + ')');
+      else if (src.stale) kept.push(MACRO_LABELS[id] + ' (last good copy from ' + fetchedOn(src.fetched_at) + ', ' + ageWords(src.fetched_at) + ')');
       else ok.push(MACRO_LABELS[id]);
     }
     if (ok.length) parts.push('Also refreshed on ' + fetchedOn(macroSnapshot.fetched_at) + ': ' + ok.join(', ') + '.');
@@ -3152,21 +3160,30 @@ async function renderMacroCards(){
 
     // The FBIL par yield is a week-end reading, so the sub-line carries the
     // Friday it belongs to instead of a source label that reads as a live feed.
-    const gsecSub = gsec.gsec_10y_yield_pct == null
+    const gsecSrc = macroSource('gsec');
+    let gsecSub = gsec.gsec_10y_yield_pct == null
       ? 'unavailable'
       : gsec.gsec_10y_date
         ? `RBI · week-end ${wkLabel(gsec.gsec_10y_date)}`
         : (gsec.source_yield || 'RBI · %');
+    if (gsecSrc && gsecSrc.stale && gsec.gsec_10y_yield_pct != null) {
+      gsecSub += ' · stale, last good ' + fetchedOn(gsecSrc.fetched_at) + ' (' + ageWords(gsecSrc.fetched_at) + ')';
+    }
     setMctxVal('gsec-yield', gsec.gsec_10y_yield_pct != null ? gsec.gsec_10y_yield_pct.toFixed(2) + '%' : null, gsecSub);
 
     // GST receipts: the series is GSTN's monthly statistics workbook, so the
     // sub-line names the month it covers. A month GSTN has published only as a
     // PDF is a manual entry and says so, so nobody reads it as a live figure.
-    const taxSub = tax.gst_cr == null
+    // When GSTN was blocked, the last good figure stays and its age is shown.
+    const taxSrc = macroSource('tax');
+    let taxSub = tax.gst_cr == null
       ? (tax.status === 'unavailable' ? 'unavailable' : 'GSTN · ₹ cr / mo')
       : tax.manual
         ? `manual entry · ${tax.month || '-'} · not in the automated series`
         : (tax.month ? `GSTN · ${tax.month}` : (tax.source || 'GSTN'));
+    if (taxSrc && taxSrc.stale && tax.gst_cr != null) {
+      taxSub += ' · stale, last good ' + fetchedOn(taxSrc.fetched_at) + ' (' + ageWords(taxSrc.fetched_at) + ')';
+    }
     setMctxVal('cbic-gst', tax.gst_cr != null ? Math.round(tax.gst_cr).toLocaleString('en-IN') : null, taxSub);
 
     setMctxVal('inr-reer', reer.latest != null ? reer.latest.toFixed(1) : null,

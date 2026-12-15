@@ -105,10 +105,11 @@ async function callHandler(source, query, timeoutMs) {
   // fallback and says so. That is still a usable figure - keep it, marked as a
   // fallback, rather than throwing away numbers the site can honestly label.
   if (payload && payload.status === "unavailable" && !payload.series && !payload.history) {
+    const blocked = payload.blocked !== false;
     const error = new Error(
-      `${source.label || source.mod} could not reach its source${payload.error ? `: ${payload.error}` : ""}`,
+      `${source.label || source.mod} ${blocked ? "could not reach its source" : "could not be used"}${payload.error ? `: ${payload.error}` : ""}`,
     );
-    error.blocked = payload.blocked !== false;
+    error.blocked = blocked;
     error.httpStatus = payload.http_status != null ? payload.http_status : null;
     error.waitedMs = Number.isFinite(payload.waited_ms) ? payload.waited_ms : null;
     throw error;

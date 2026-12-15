@@ -29,7 +29,7 @@
 //
 // CORS: open.
 
-const { get } = require("./_utils/http");
+const { get, UA: HTTP_UA } = require("./_utils/http");
 const { cacheHeaders } = require("./_utils/common");
 const XLSX = require("node-xlsx");
 
@@ -37,6 +37,30 @@ const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin"
 
 const SOURCE_URL = "https://tutorial.gst.gov.in/offlineutilities/gst_statistics/Gross_Net_Tax_collection.xlsx";
 const SOURCE_NAME = "GSTN monthly GST statistics (Gross_Net_Tax_collection.xlsx)";
+
+// Same rule as the G-Sec source: a blocked GSTN read retries once as a normal
+// browser with the usual accept headers, then gives up and keeps the last good
+// copy. The wait and HTTP status go into the run log.
+const BLOCKED_RETRY_MS = 200;
+const BROWSER_UA = HTTP_UA || "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36";
+const BROWSER_ACCEPT = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8";
+const BROWSER_HEADERS = {
+  "User-Agent": BROWSER_UA,
+  "Accept": BROWSER_ACCEPT,
+  "Accept-Language": "en-US,en;q=0.9",
+};
+
+function httpStatusOf(error) {
+  if (error && Number.isFinite(error.status)) return error.status;
+  const match = String((error && error.message) || error).match(/\bHTTP\s+(\d{3})\b/i);
+  return match ? Number(match[1]) : null;
+}
+
+function formatWaited(ms) {
+  return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.max(0, Math.round(ms))}ms`;
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // The newest month GSTN has published only as a PDF: gross GST, typed from the
 // release, with the month it belongs to. It always carries `manual: true` while
@@ -118,15 +142,39 @@ exports.handler = async () => {
   }
 
   const fetched_at = new Date().toISOString();
-  let series;
-  try {
-    const res = await get(SOURCE_URL, { accept: false, timeoutMs: 25000 });
-    const buf = Buffer.from(await res.arrayBuffer());
-    series = parseWorkbook(buf);
-    if (!series.length) throw new Error("no monthly sheets with a gross total in the GSTN workbook");
-  } catch (error) {
+  const started = Date.now();
+  let series = null;
+  let lastError = null;
+  let httpStatus = null;
+  let attemptsUsed = 0;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    attemptsUsed = attempt;
+    try {
+      const res = await get(SOURCE_URL, attempt === 1
+        ? { accept: false, timeoutMs: 25000 }
+        : { timeoutMs: 25000, headers: BROWSER_HEADERS });
+      const buf = Buffer.from(await res.arrayBuffer());
+      const parsed = parseWorkbook(buf);
+      if (!parsed.length) throw new Error("no monthly sheets with a gross total in the GSTN workbook");
+      series = parsed;
+      break;
+    } catch (error) {
+      lastError = error;
+      httpStatus = httpStatusOf(error);
+      if (attempt === 1) {
+        await sleep(BLOCKED_RETRY_MS);
+        continue;
+      }
+    }
+  }
+  if (!series) {
     // No figure at all: the snapshot keeps its last good copy rather than
     // letting an old number pass as this month's reading.
+    const errorText = String((lastError && lastError.message) || lastError);
+    const blocked = Number.isFinite(httpStatus) || /fetch failed|timed? ?out|network|ECONN|ENOTFOUND|EAI_AGAIN|socket/i.test(errorText);
+    const waitedMs = Date.now() - started;
+    const waited = formatWaited(waitedMs);
+    const tries = `${attemptsUsed} attempt${attemptsUsed === 1 ? "" : "s"}`;
     return json({
       fetched_at,
       status:     "unavailable",
@@ -136,7 +184,10 @@ exports.handler = async () => {
       excise_cr:  null,
       source:     SOURCE_NAME,
       source_url: SOURCE_URL,
-      error:      `the GSTN workbook could not be read: ${(error && error.message) || error}`,
+      blocked,
+      http_status: httpStatus,
+      waited_ms:  waitedMs,
+      error:      `the GSTN workbook could not be read: ${errorText} (${blocked ? "source blocked, " : ""}${tries}, waited ${waited})`,
       note:       "GST receipts are monthly. No figure this run; the last good copy stands and says when it was taken.",
     });
   }
