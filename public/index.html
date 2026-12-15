@@ -180,7 +180,7 @@
     <button class="new-week-badge" id="new-week-badge" type="button" hidden data-click="return gotoNewWeek">
       <i data-lucide="calendar-plus"></i><span id="new-week-badge-text">New week</span>
     </button>
-    <div class="status-pill" id="status-pill" title="Pipeline status">
+    <div class="status-pill" id="status-pill" title="Data status">
       <i data-lucide="activity" aria-hidden="true"></i>
       <div class="dot" id="status-dot" aria-hidden="true"></div>
       <span id="status-text">Idle</span>
@@ -272,7 +272,7 @@
     <div class="mex">
       <div class="mex-label"><span data-glossary="Months of import cover = forex reserves (USD) ÷ monthly import bill (USD). RBI's comfort zone is around 9 months.">Import Cover</span></div>
       <div id="import-cover" class="mex-val">-</div>
-      <div class="mex-detail" id="import-cover-detail">awaiting fetch</div>
+      <div class="mex-detail" id="import-cover-detail">this source has not answered yet</div>
     </div>
     <div class="mex">
       <div class="mex-label"><span data-glossary="Annualized standard deviation of weekly USD/INR closes. Higher volatility = more hedging cost for importers.">USD/INR Volatility</span></div>
@@ -282,27 +282,27 @@
     <div class="mex">
       <div class="mex-label"><span data-glossary="RBI's policy repo rate, set by the Monetary Policy Committee (MPC). Last decision via the official RBI press release.">RBI Repo Rate</span></div>
       <div id="repo-rate" class="mex-val">-</div>
-      <div class="mex-detail" id="repo-rate-detail">awaiting fetch-gsec.json</div>
+      <div class="mex-detail" id="repo-rate-detail">this source has not answered yet</div>
     </div>
     <div class="mex">
       <div class="mex-label"><span data-glossary="RBI's outstanding net position in USD FX forwards, disclosed monthly in the RBI Bulletin. Negative = net forward liabilities (RBI has sold USD forward and must deliver dollars later - a claim on reserves); positive = net forward assets. Aggregate USD figure only - no currency split is published.">RBI Forward Book</span></div>
       <div id="kpi-fwd-book" class="mex-val">-</div>
-      <div class="mex-detail" id="kpi-fwd-book-sub">awaiting fetch-fx-intervention.json</div>
+      <div class="mex-detail" id="kpi-fwd-book-sub">this source has not answered yet</div>
     </div>
     <div class="mex">
       <div class="mex-label"><span data-glossary="Gross forex reserves plus RBI's net forward position - forwards subtract when RBI is short USD (as now) and add when it is long. Forward commitments reduce the usable firepower of gross reserves, so comparing this net figure with gross reveals the 'hidden' drawdown.">Net Reserves after Forwards</span></div>
       <div id="kpi-net-res" class="mex-val">-</div>
-      <div class="mex-detail" id="kpi-net-res-sub">awaiting records + forward book</div>
+      <div class="mex-detail" id="kpi-net-res-sub">waiting for the weekly reserves and forward book</div>
     </div>
     <div class="mex">
       <div class="mex-label"><span data-glossary="India's total gross external-debt stock (all sectors, current US$), quarterly, from the World Bank's Quarterly External Debt Statistics - the IMF SDDS/GDDS channel through which India (via RBI) reports. Latest published quarter, currently 2026Q1. The sub-line shows debt cover: external debt ÷ FX reserves, using the dashboard's own fresher RBI weekly reserves when loaded (else the World Bank's annual figure) - lower = more comfortable.">India External Debt</span></div>
       <div id="kpi-ext-debt" class="mex-val">-</div>
-      <div class="mex-detail" id="kpi-ext-debt-sub">awaiting World Bank QEDS</div>
+      <div class="mex-detail" id="kpi-ext-debt-sub">waiting for the World Bank data</div>
     </div>
     <div class="mex">
       <div class="mex-label"><span data-glossary="Where India's external debt ranks among all economies reporting to the World Bank's Quarterly External Debt Statistics (IMF SDDS/GDDS subscribers, incl. high-income economies). The USA is #1 (~$30T) and the UK #2; India sits in the low-#20s. Each economy's latest published quarter is used.">India Borrower Rank</span></div>
       <div id="kpi-ext-debt-rank" class="mex-val">-</div>
-      <div class="mex-detail" id="kpi-ext-debt-rank-sub">awaiting World Bank QEDS</div>
+      <div class="mex-detail" id="kpi-ext-debt-rank-sub">waiting for the World Bank data</div>
     </div>
     <div class="mex">
       <div class="mex-label"><span data-glossary="Usable forex reserves: gross RBI reserves minus gold minus RBI's net forward book (USD bn). Forward liabilities subtract from usable firepower (RBI owes dollars forward); forward assets add. Gold is set aside as it is not immediately spendable firepower. Recomputes weekly from the WSS observation and monthly from the RBI Bulletin forward figure - the 'usable reserves' line from the Oct-2026 Ambit Capital note (~$432bn then).">Usable Forex</span></div>
@@ -392,12 +392,12 @@
     <div class="chart-card">
       <div class="chart-hdr"><div><h3 class="chart-title">RBI repo rate: MPC path</h3><div class="chart-note">Bi-monthly policy decisions · step = rate effective between meetings · <span class="tag-cut">▼ cut</span> / hold / <span class="tag-hike">▲ hike</span> · <span class="tag-sched">◇ scheduled MPC</span> · faint lines: Fed funds &amp; ECB refi</div></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(cRepo,repo-rate)" title="Download this chart as a PNG image" aria-label="Download the repo rate chart as a PNG image"><i data-lucide="image-down"></i></button></span></div>
       <div class="chart-wrap compact"><canvas id="cRepo" role="img" aria-label="Step chart of the RBI repo rate across monetary policy committee decisions, with the US Fed funds and ECB refinancing rates as faint comparison lines"></canvas></div>
-      <div class="chart-empty" id="repo-empty" hidden>Waiting for the repo series from fetch-gsec - the MPC decision path draws here.</div>
+      <div class="chart-empty" id="repo-empty" hidden>Waiting for the RBI policy-rate series - the MPC decision path draws here.</div>
     </div>
     <div class="chart-card">
       <div class="chart-hdr"><div><h3 class="chart-title">10Y − repo spread</h3><div class="chart-note">Market's policy expectations · wide = bond carry, near/below zero = easing priced in</div></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(cSpread,yield-repo-spread)" title="Download this chart as a PNG image" aria-label="Download the 10Y minus repo spread chart as a PNG image"><i data-lucide="image-down"></i></button></span></div>
       <div class="chart-wrap compact"><canvas id="cSpread" role="img" aria-label="Line chart of the India 10-year bond yield minus the repo rate, the market's implied policy expectations"></canvas></div>
-      <div class="chart-empty" id="spread-empty" hidden>Needs both the week-end yield series and the MPC path - draws once fetch-gsec serves both.</div>
+      <div class="chart-empty" id="spread-empty" hidden>Needs both the week-end yield series and the MPC path - draws when both sources answer.</div>
     </div>
   </div>
 
@@ -507,7 +507,7 @@
       <div class="chart-hdr"><div><h3 class="chart-title">World's biggest borrower countries (external-debt stock, USD)</h3><div class="chart-note">Among economies reporting to the World Bank's Quarterly External Debt Statistics (IMF SDDS/GDDS - incl. high-income economies: USA #1, UK #2, China #14). Each bar uses that economy's latest published quarter; India highlighted. "Debt vs reserves" shows external debt ÷ FX reserves (WDI 2025; India's line uses the live RBI weekly figure), dashed amber = India's cover. "Maturity split" stacks India's short- vs long-term external debt (QEDS), line = short-term share of total. "Rank since 2021" rebuilds India's borrower rank each quarter from the full QEDS panel (rank counts that quarter's reporters; the newest quarter is still filling in). <a class="accent-link" href="https://api.worldbank.org/v2/country/all/indicator/DT.DOD.DECT.CD.AR.US?format=json&source=22&mrnev=1" target="_blank" rel="noopener">World Bank QEDS API</a></div></div><button class="tab" data-click="return copyDebtCSV($el)" aria-label="Copy CSV: external debt rankings" title="Copy the borrower ranking as CSV">Copy CSV</button></div>
       <div class="tab-row"><button class="tab on" data-click="sw($el,debt,top)">Top 12</button><button class="tab" data-click="sw($el,debt,india)">India vs neighbours</button><button class="tab" data-click="sw($el,debt,cover)">Debt vs reserves</button><button class="tab" data-click="sw($el,debt,maturity)">Maturity split</button><button class="tab" data-click="sw($el,debt,rank)">Rank since 2021</button><button class="tab" data-click="sw($el,debt,history)">India history</button></div>
       <div class="chart-wrap"><canvas id="cDebt" role="img" aria-label="Bar chart of the world's biggest borrower countries by external-debt stock, India highlighted"></canvas></div>
-      <div class="chart-empty" id="debt-empty" hidden>Awaiting the World Bank QEDS ranking - the biggest-borrower chart appears here once fetch-external-debt returns data.</div>
+      <div class="chart-empty" id="debt-empty" hidden>Waiting for the World Bank data - the biggest-borrower chart appears here once it arrives.</div>
     </div>
 
     <!-- RBI forward book - curated disclosure series from fetch-fx-intervention.js -->
@@ -515,7 +515,7 @@
       <div class="chart-hdr"><div><h3 class="chart-title">RBI forward book: net position (USD bn)</h3><details class="read-more"><summary>How to read this</summary><div class="chart-note">Outstanding net forward contracts. Above zero = net forward assets (RBI buying USD forward); below = net forward liabilities (RBI selling USD forward). Month-end figures from the RBI Bulletin's forward-maturity table, cross-checked to RBI's half-yearly FX reserves reports (the two match). Each weekly view steps a released figure across weeks until the next one lands - flat stretches mean no newer disclosure yet. RBI publishes no currency split, so this is the aggregate USD figure. The since-2021 view draws a dashed zero baseline and flags the Apr-2024 week the book turned net short for good.</div></details></div></div>
       <div class="tab-row"><button class="tab on" data-click="sw($el,fwd,week)">Weekly · recent</button><button class="tab" data-click="sw($el,fwd,full)">Weekly · since 2021</button><button class="tab" data-click="sw($el,fwd,month)">Monthly · all figures</button></div>
       <div class="chart-wrap"><canvas id="cFwd" role="img" aria-label="Line chart of RBI net forward position in USD billion"></canvas></div>
-      <div class="chart-empty" id="fwd-empty" hidden>Awaiting the forward-book series - the chart appears here once fetch-fx-intervention returns month-end figures.</div>
+      <div class="chart-empty" id="fwd-empty" hidden>Awaiting the forward-book series - the chart appears here once month-end figures arrive.</div>
     </div>
   </div>
 
