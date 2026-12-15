@@ -54,7 +54,7 @@ const SOURCES = [
   { id: "fiih",   mod: "fetch-fii-history",    label: "FII/DII daily flow history (NSDL + NSE)", series: (p) => p.series },
   { id: "fxintv", mod: "fetch-fx-intervention", label: "RBI forward book (RBI Bulletin)", guarded: true, series: (p) => p.history },
   { id: "gsec",   mod: "fetch-gsec",           label: "10-year G-Sec yield (RBI/FBIL) and repo path", guarded: true, series: (p) => p.yield_series },
-  { id: "tax",    mod: "fetch-tax",            label: "CBIC tax receipts (PIB)", guarded: true, series: (p) => p.series },
+  { id: "tax",    mod: "fetch-tax",            label: "GST receipts (GSTN monthly statistics)", guarded: true, series: (p) => p.series },
   { id: "reer",   mod: "fetch-reer",           label: "Rupee REER (BIS broad basket)", guarded: true, series: (p) => p.reer_36 },
   { id: "fng",    mod: "fetch-sentiment",      label: "Fear & Greed composite (Yahoo + NSDL)" },
   { id: "debt",   mod: "fetch-external-debt",  label: "World Bank QEDS borrower ranking", guarded: true, series: (p) => p.top_borrowers },
@@ -243,7 +243,7 @@ async function buildMacroSnapshot({ priorText = null, timeoutMs = SOURCE_TIMEOUT
 
 /**
  * The sources that used to re-show a publisher fallback: NSDL, RBI DBIE,
- * Yahoo, PIB, the forward series - and the World Bank debt ranking, whose
+ * Yahoo, GSTN, the forward series - and the World Bank debt ranking, whose
  * curated fallback sat outside this guard until item 116, so a failed API call
  * could ship hand-picked numbers with nothing failing. These are guarded: a
  * fallback or an empty body fails `npm run snapshot:check`. The other sources

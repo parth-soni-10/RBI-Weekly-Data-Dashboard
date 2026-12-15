@@ -77,7 +77,7 @@ export const HOME_MARKDOWN = lines(
   "- `GET /data/forex-weekly.json?weeks=8` - `{ fetched_at, snapshot_updated_at, source, weeks,",
   "  status, records[] }`, oldest first, capped at the deployment's `MAX_WEEKS` (8).",
   "- `GET /data/crude-bpd.json` - Brent, WTI and Urals spot prices in USD per barrel, each with its",
-  "  own quote date; a failed price is `null` rather than an error.",
+  "  own quote date; a failed quote is `null` when another succeeds, and a response with no price at all is a 502 error.",
   "- `GET /data/fii.json`, `/data/fii-history.json` - NSDL FII/FPI flows (₹ crore).",
   "- `GET /data/fx-intervention.json` - RBI's net forward book, month-end series.",
   "- `GET /data/gsec.json` - the 10-year G-Sec par yield (RBI/FBIL) and the repo path.",

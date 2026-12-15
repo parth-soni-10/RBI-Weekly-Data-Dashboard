@@ -339,9 +339,58 @@ test("freshness is measured on the publication Friday, so a healthy week is neve
   assert.ok(guards.ageDays(guards.publicationOf("2026-11-13"), missed) > guards.MAX_AGE_DAYS);
 });
 
-test("the guard checks the deployed file and bans function calls, not a function path", () => {
-  assert.equal(typeof guards.checkDeployedData, "function");
-  assert.equal(typeof guards.checkNoFunctionCalls, "function");
+test("the guard checks the deployed file and bans function calls, not a function path", async () => {
+  const json = (body, status = 200) =>
+    new Response(typeof body === "string" ? body : JSON.stringify(body), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    });
+  const snapshot = { fetched_at: "2026-11-14T00:00:00Z", records: [{ date: "2026-11-13" }] };
+
+  const ok = await withStubbedFetch(
+    async (url) => (String(url).includes("/rbi-data.json") ? json(snapshot) : json({}, 404)),
+    () => guards.checkDeployedData("2026-11-13"),
+  );
+  assert.equal(ok.ok, true, "the deployed file has the newest committed week");
+  const stale = await withStubbedFetch(
+    async () => json({ records: [{ date: "2026-11-06" }] }),
+    () => guards.checkDeployedData("2026-11-13"),
+  );
+  assert.equal(stale.ok, false, "a deploy that has not shipped the commit fails");
+  assert.match(stale.message, /deployed snapshot is 2026-11-06/);
+  const brokenJson = await withStubbedFetch(
+    async () => new Response("not json", { status: 200 }),
+    () => guards.checkDeployedData("2026-11-13"),
+  );
+  assert.equal(brokenJson.ok, false, "non-JSON from the deployed file is a failed check");
+  const down = await withStubbedFetch(
+    async () => new Response("gateway error", { status: 503 }),
+    () => guards.checkDeployedData("2026-11-13"),
+  );
+  assert.equal(down.ok, false);
+  assert.match(down.message, /HTTP 503/);
+
+  const clean = await withStubbedFetch(
+    async (url) => new Response(
+      String(url).includes("/app.js")
+        ? "fetch('/data/latest.json')"
+        : "<html><body>RBI dashboard</body></html>",
+      { status: 200 }
+    ),
+    () => guards.checkNoFunctionCalls(),
+  );
+  assert.equal(clean.ok, true, "the deployed page and app script use no function path");
+  const bad = await withStubbedFetch(
+    async (url) => new Response(
+      String(url).includes("/app.js")
+        ? "fetch('/.netlify/functions/fetch-data')"
+        : "<html><body>RBI dashboard</body></html>",
+      { status: 200 }
+    ),
+    () => guards.checkNoFunctionCalls(),
+  );
+  assert.equal(bad.ok, false, "a function call in the live app script is caught");
+  assert.match(bad.message, /\/app\.js/);
   assert.ok(!workflow.includes("fetch-data?after="), "the smoke check no longer calls the function path");
 });
 

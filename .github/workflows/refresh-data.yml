@@ -220,7 +220,7 @@ jobs:
       # whatever did change still ships while the job goes red:
       #   • is the committed snapshot recent? A healthy run leaves its newest
       #     week about seven days old (the WSS published tonight is "as on" the
-      #     Friday before); past nine days the scrape has missed a cycle.
+      #     Friday before); past eight days the scrape has missed a cycle.
       #   • can the DEPLOYED live check produce a week from the edge? RBI's file
       #     CDN is unreachable there, so the HTML-view fallback is what has to
       #     answer - an errorCode instead of a record means Reload is showing
