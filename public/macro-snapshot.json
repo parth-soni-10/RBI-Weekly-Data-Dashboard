@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-15T08:03:36.736Z",
+  "fetched_at": "2026-12-15T08:17:49.645Z",
   "generated_by": "scripts/snapshot/snapshot-macro.js",
   "note": "Committed by the weekly GitHub Action (refresh-data.yml). A source marked stale kept its last good copy; fetched_at says when that copy was taken.",
   "sources": {
@@ -7,10 +7,10 @@
       "label": "FPI equity and debt flows (NSDL)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-15T08:03:11.230Z",
+      "fetched_at": "2026-12-15T08:17:21.691Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-15T08:03:11.533Z",
+        "fetched_at": "2026-12-15T08:17:22.272Z",
         "source": "NSDL FPI daily flows",
         "status": "ok",
         "as_of_date": "2026-12-14",
@@ -22,10 +22,10 @@
       "label": "FII/DII daily flow history (NSDL + NSE)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-15T08:03:11.533Z",
+      "fetched_at": "2026-12-15T08:17:22.272Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-15T08:03:12.114Z",
+        "fetched_at": "2026-12-15T08:17:24.125Z",
         "source": "NSDL Monthly (FII split) + NSE fii-dii (DII)",
         "status": "ok",
         "as_of_date": "2026-12-14",
@@ -137,10 +137,10 @@
       "label": "RBI forward book (RBI Bulletin)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-15T08:03:12.115Z",
+      "fetched_at": "2026-12-15T08:17:24.125Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-15T08:03:14.653Z",
+        "fetched_at": "2026-12-15T08:17:26.970Z",
         "source": "RBI Bulletin Table 4A (monthly) - cross-checked to Half-Yearly FX Reserves Reports",
         "status": "ok",
         "month": "2026-09",
@@ -483,7 +483,7 @@
             "source": "RBI Bulletin Table 4A (Maturity Breakdown of Outstanding Forwards), as on September 30, 2026"
           }
         ],
-        "live_checked_at": "2026-12-15T08:03:14.653Z",
+        "live_checked_at": "2026-12-15T08:17:26.970Z",
         "updated_live": true,
         "stopped_reason": null,
         "note": "RBI's net forward position, month-end, USD bn (signed): net assets while long, net liabilities while short. Month-end figures come from the RBI Bulletin's Current Statistics table 4A (Maturity Breakdown of Outstanding Forwards); scripts/fetch/update-fwd-monthly.js folds new months into the committed series, and this endpoint also live-checks the newest table. Mar/Sep points are cross-checked to RBI's Half-Yearly FX Reserves Reports. RBI publishes no currency split, so there is no separate euro forward figure."
@@ -493,10 +493,10 @@
       "label": "10-year G-Sec yield (RBI/FBIL) and repo path",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-15T08:03:14.653Z",
+      "fetched_at": "2026-12-15T08:17:26.970Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-15T08:03:22.656Z",
+        "fetched_at": "2026-12-15T08:17:34.974Z",
         "source_yield": "RBI Current Statistics - 10-Year G-Sec Par Yield (FBIL)",
         "gsec_10y_yield_pct": 7.34,
         "gsec_10y_date": "2026-12-04",
@@ -681,10 +681,10 @@
       "label": "CBIC tax receipts (PIB)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-15T08:03:22.657Z",
+      "fetched_at": "2026-12-15T08:17:34.975Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-15T08:03:22.657Z",
+        "fetched_at": "2026-12-15T08:17:34.975Z",
         "status": "ok",
         "month": "2026-11",
         "gst_cr": 216548,
@@ -758,10 +758,10 @@
       "label": "Rupee REER (BIS broad basket)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-15T08:03:31.309Z",
+      "fetched_at": "2026-12-15T08:17:39.954Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-15T08:03:31.856Z",
+        "fetched_at": "2026-12-15T08:17:40.858Z",
         "source": "BIS broad REER, India (64 economies, CPI-based)",
         "basis": "BIS broad basket - not RBI's 36-country index",
         "status": "ok",
@@ -823,10 +823,10 @@
       "label": "Fear & Greed composite (Yahoo + NSDL)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-15T08:03:31.856Z",
+      "fetched_at": "2026-12-15T08:17:40.858Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-15T08:03:33.015Z",
+        "fetched_at": "2026-12-15T08:17:42.394Z",
         "source": "Yahoo Finance (^NSEI, ^INDIAVIX, NIFTYSMLCAP250.NS, USDINR=X) + NSDL FPI flows (server-side)",
         "score": 66,
         "label": "Greed",
@@ -836,16 +836,16 @@
           {
             "key": "momentum",
             "label": "Nifty vs 6-month average",
-            "value": 7.8,
+            "value": 7.63,
             "unit": "%",
             "score": 100
           },
           {
             "key": "strength",
             "label": "Nifty position in 52-week range",
-            "value": 91.7,
+            "value": 90.7,
             "unit": "% of 52w range",
-            "score": 92
+            "score": 91
           },
           {
             "key": "vix",
@@ -857,14 +857,14 @@
           {
             "key": "breadth",
             "label": "Smallcap minus largecap 21-day return",
-            "value": -2.75,
+            "value": -2.63,
             "unit": "pp / 21d",
-            "score": 4
+            "score": 6
           },
           {
             "key": "haven",
             "label": "USD/INR 21-day move",
-            "value": -2.33,
+            "value": -2.31,
             "unit": "% / 21d",
             "score": 100
           },
@@ -884,10 +884,10 @@
       "label": "World Bank QEDS borrower ranking",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-15T08:03:33.016Z",
+      "fetched_at": "2026-12-15T08:17:42.394Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-15T08:03:33.092Z",
+        "fetched_at": "2026-12-15T08:17:42.494Z",
         "source": "World Bank Quarterly External Debt Statistics, SDDS+GDDS (gross external debt position, all sectors, USD) + WDI reserves (FI.RES.TOTL.CD)",
         "source_url": "https://api.worldbank.org/v2/country/all/indicator/DT.DOD.DECT.CD.AR.US?format=json&source=22&mrnev=1",
         "indicator": "DT.DOD.DECT.CD.AR.US / DT.DOD.DECT.CD.TL.US + FI.RES.TOTL.CD",
@@ -2043,10 +2043,10 @@
       "label": "Crude imports and prices (PPAC + Yahoo)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-15T08:03:33.092Z",
+      "fetched_at": "2026-12-15T08:17:42.495Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-15T08:03:36.454Z",
+        "fetched_at": "2026-12-15T08:17:49.214Z",
         "live_prices": {
           "brent": 84.98,
           "brent_date": "2026-12-15",
@@ -3649,10 +3649,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": null,
             "ppac_monthly_tonnes_k": null,
-            "brent_price": 84.98,
-            "wti_price": 77.74,
-            "urals_price": 57.4375631,
-            "urals_brent_spread": -27.54
+            "brent_price": 84.99,
+            "wti_price": 77.97,
+            "urals_price": 57.4175631,
+            "urals_brent_spread": -27.57
           }
         ],
         "port_summaries": {
@@ -3790,6 +3790,18 @@
           }
         },
         "india_bound_tankers": [
+          {
+            "name": "LEBRE",
+            "imo": 9255672,
+            "mmsi": 667001242,
+            "dwt": 105330,
+            "vessel_class": "Aframax",
+            "destination": "PARADIP ANCH",
+            "origin": "Russia / Baltic",
+            "speed_knots": 0.1,
+            "nav_status": "At anchor",
+            "barrels_est": 694862
+          },
           {
             "name": "SEAGRACE",
             "imo": 9934826,
@@ -3945,18 +3957,6 @@
             "speed_knots": 0.1,
             "nav_status": "Moored",
             "barrels_est": 1048171
-          },
-          {
-            "name": "LEBRE",
-            "imo": 9255672,
-            "mmsi": 667001242,
-            "dwt": 105330,
-            "vessel_class": "Aframax",
-            "destination": "PARADIP ANCH",
-            "origin": "Russia / Baltic",
-            "speed_knots": 1.3,
-            "nav_status": "At anchor",
-            "barrels_est": 694862
           },
           {
             "name": "CAVELA",
@@ -4853,7 +4853,7 @@
             98.15,
             98.42,
             98.03,
-            97.66
+            97.7
           ],
           "dates": [
             "2026-11-16",
@@ -4904,7 +4904,7 @@
             100.21,
             101.95,
             101.4,
-            101.73
+            101.74
           ],
           "dates": [
             "2026-11-16",
@@ -4955,7 +4955,7 @@
             100.78,
             100.83,
             100.97,
-            101.11
+            101.06
           ],
           "dates": [
             "2026-11-16",
@@ -5006,7 +5006,7 @@
             100.04,
             100.11,
             100.11,
-            100.42
+            100.4
           ],
           "dates": [
             "2026-11-16",
@@ -5057,7 +5057,7 @@
             102.47,
             104.24,
             103.13,
-            103.81
+            103.79
           ],
           "dates": [
             "2026-11-16",
@@ -5085,7 +5085,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-15T08:03:36.454Z",
+      "fetched_at": "2026-12-15T08:17:49.215Z",
       "stale": false,
       "stale_reason": null
     },
@@ -5159,7 +5159,7 @@
             96.52,
             96.78,
             96.4,
-            96.03
+            96.08
           ],
           "dates": [
             "2026-09-14",
@@ -5298,7 +5298,7 @@
             110.48,
             112.41,
             111.79,
-            112.16
+            112.17
           ],
           "dates": [
             "2026-09-14",
@@ -5437,7 +5437,7 @@
             104.13,
             104.18,
             104.33,
-            104.47
+            104.42
           ],
           "dates": [
             "2026-09-14",
@@ -5576,7 +5576,7 @@
             99.49,
             99.55,
             99.55,
-            99.86
+            99.85
           ],
           "dates": [
             "2026-09-14",
@@ -5715,7 +5715,7 @@
             106.75,
             108.59,
             107.43,
-            108.14
+            108.12
           ],
           "dates": [
             "2026-09-14",
@@ -5787,7 +5787,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-15T08:03:36.519Z",
+      "fetched_at": "2026-12-15T08:17:49.339Z",
       "stale": false,
       "stale_reason": null
     },
@@ -5927,7 +5927,7 @@
             97.25,
             97.51,
             97.13,
-            96.76
+            96.81
           ],
           "dates": [
             "2026-06-14",
@@ -6198,7 +6198,7 @@
             112.17,
             114.12,
             113.5,
-            113.87
+            113.88
           ],
           "dates": [
             "2026-06-14",
@@ -6469,7 +6469,7 @@
             103.33,
             103.39,
             103.53,
-            103.67
+            103.62
           ],
           "dates": [
             "2026-06-14",
@@ -6740,7 +6740,7 @@
             98.64,
             98.7,
             98.7,
-            99.01
+            98.99
           ],
           "dates": [
             "2026-06-14",
@@ -7011,7 +7011,7 @@
             107.27,
             109.12,
             107.96,
-            108.68
+            108.66
           ],
           "dates": [
             "2026-06-14",
@@ -7149,7 +7149,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-15T08:03:36.559Z",
+      "fetched_at": "2026-12-15T08:17:49.480Z",
       "stale": false,
       "stale_reason": null
     },
@@ -7417,7 +7417,7 @@
             102.12,
             102.39,
             101.99,
-            101.6
+            101.65
           ],
           "dates": [
             "2025-12-15",
@@ -7946,7 +7946,7 @@
             104.77,
             106.59,
             106.01,
-            106.36
+            106.37
           ],
           "dates": [
             "2025-12-15",
@@ -8475,7 +8475,7 @@
             110.47,
             110.53,
             110.69,
-            110.84
+            110.78
           ],
           "dates": [
             "2025-12-15",
@@ -9004,7 +9004,7 @@
             94.61,
             94.67,
             94.67,
-            94.97
+            94.95
           ],
           "dates": [
             "2025-12-15",
@@ -9533,7 +9533,7 @@
             102.88,
             104.65,
             103.53,
-            104.23
+            104.21
           ],
           "dates": [
             "2025-12-15",
@@ -9801,7 +9801,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-15T08:03:36.600Z",
+      "fetched_at": "2026-12-15T08:17:49.560Z",
       "stale": false,
       "stale_reason": null
     }
