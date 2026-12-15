@@ -204,7 +204,9 @@ test("a stopped source keeps the stored series and fails the step by name", asyn
   assert.equal(doc.sources.gsec.stale, true, "the kept copy is marked stale");
   assert.equal(built.failed.length, 1, "and the run must go red");
   assert.match(built.failed[0], /^gsec \(10-year G-Sec/);
-  assert.ok(built.problems.some((p) => /^gsec: kept an older copy/.test(p)), built.problems.join("; "));
+  // The entry now says `stopped` (item 335), so the problem names that status
+  // and still says the last good copy was kept - one meaning, not two.
+  assert.ok(built.problems.some((p) => /^gsec: came back stopped .*last good copy was kept/.test(p)), built.problems.join("; "));
 });
 
 

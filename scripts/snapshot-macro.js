@@ -37,6 +37,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { STATUS, statusOfPayload, sourceEntry, keptEntry } = require("../netlify/functions/_utils/status.js");
 
 const ROOT = path.join(__dirname, "..");
 const OUT = "public/macro-snapshot.json";
@@ -145,15 +146,14 @@ async function buildMacroSnapshot({ priorText = null, timeoutMs = SOURCE_TIMEOUT
           ? String(payload.stopped_reason || payload.note || "the source reported its series stopped")
           : "the source answered with no series";
         sources[source.id] = kept
-          ? Object.assign({}, kept, { stale: true, stale_reason: reason })
-          : {
+          ? keptEntry(kept, { status: stopped ? STATUS.STOPPED : STATUS.ERROR, reason, fetchedAt: now })
+          : sourceEntry({
               label: source.label,
-              status: stopped ? "stopped" : "error",
-              stale: true,
-              fetched_at: now,
-              stale_reason: reason,
+              status: stopped ? STATUS.STOPPED : STATUS.ERROR,
+              fetchedAt: now,
+              reason,
               payload: stopped ? payload : null,
-            };
+            });
         failed.push(
           `${source.id} (${source.label}): ${reason}` +
             (kept ? ` - kept the copy fetched ${kept.fetched_at || "earlier"}` : " - no earlier copy to keep"),
@@ -161,27 +161,27 @@ async function buildMacroSnapshot({ priorText = null, timeoutMs = SOURCE_TIMEOUT
         log(`\u2717 ${source.id} (${source.label}) - ${reason}${kept ? ` \u00b7 keeping the copy fetched ${kept.fetched_at || "earlier"}` : " \u00b7 no earlier copy"}`);
         continue;
       }
-      const fallback = !stopped && !!(payload && (payload.error || payload.status === "static fallback"));
-      sources[source.id] = {
+      const status = statusOfPayload(payload);
+      const fallback = status === STATUS.FALLBACK;
+      sources[source.id] = sourceEntry({
         label: source.label,
-        status: stopped ? "stopped" : fallback ? "fallback" : "ok",
-        stale: fallback,
-        fetched_at: now,
-        stale_reason: stopped
+        status,
+        fetchedAt: now,
+        reason: stopped
           ? String(payload.stopped_reason || payload.note || "this series is stopped")
           : fallback
             ? String(payload.error || "the source answered with its curated fallback")
             : null,
         payload,
-      };
-      if (!fallback && !stopped) fresh++;
+      });
+      if (status === STATUS.OK || status === STATUS.PARTIAL) fresh++;
       log(`${stopped ? "⏹" : fallback ? "⚠" : "✓"} ${source.id} (${source.label})${stopped ? " - stopped" : fallback ? " - curated fallback" : ""}`);
     } catch (error) {
       const kept = priorSources[source.id] || null;
       const reason = String((error && error.message) || error);
       sources[source.id] = kept
-        ? Object.assign({}, kept, { stale: true, stale_reason: reason })
-        : { label: source.label, status: "error", stale: true, fetched_at: null, stale_reason: reason, payload: null };
+        ? keptEntry(kept, { status: STATUS.ERROR, reason, fetchedAt: now })
+        : sourceEntry({ label: source.label, status: STATUS.ERROR, reason });
       failed.push(`${source.id}: ${reason}`);
       log(`⚠ ${source.id} - ${reason}${kept ? ` (keeping the copy fetched ${kept.fetched_at || "earlier"})` : " (no earlier copy)"}`);
     }
@@ -221,7 +221,7 @@ async function buildMacroSnapshot({ priorText = null, timeoutMs = SOURCE_TIMEOUT
   };
 
   const stale = Object.keys(sources).filter(k => sources[k] && sources[k].stale);
-  const stopped = Object.keys(sources).filter(k => sources[k] && sources[k].status === "stopped");
+  const stopped = Object.keys(sources).filter(k => sources[k] && sources[k].status === STATUS.STOPPED);
   return {
     text: JSON.stringify(doc, null, 2) + "\n",
     fresh,
@@ -302,10 +302,10 @@ function sourceProblems(doc) {
     const entry = sources[source.id];
     if (!entry) { problems.push(`${source.id}: missing from the snapshot`); continue; }
     if (!entry.payload) { problems.push(`${source.id}: empty payload`); continue; }
-    if (entry.status === "fallback") {
+    if (entry.status === STATUS.FALLBACK) {
       problems.push(`${source.id}: returned a fallback, not published data`);
     }
-    if (entry.status === "stopped") {
+    if (entry.status === STATUS.STOPPED) {
       problems.push(`${source.id}: came back stopped (${entry.stale_reason || "no reason given"}) - the last good copy was kept`);
     } else if (entry.stale) {
       problems.push(`${source.id}: kept an older copy (${entry.stale_reason || "no reason given"})`);
