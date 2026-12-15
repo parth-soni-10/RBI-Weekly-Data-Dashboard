@@ -63,3 +63,24 @@ test("the weekly refresh push trigger skips a docs-only push", () => {
     );
   }
 });
+
+test("the refresh bot marks its data commit checked so the required check lets the push land", () => {
+  const refresh = read(".github/workflows/refresh-data.yml");
+  assert.match(
+    refresh,
+    /permissions:\s*\n\s+contents:\s*write\s*\n\s+statuses:\s*write/,
+    "the workflow token can post commit statuses"
+  );
+  assert.match(refresh, /mark_checked\(\)/, "the commit step defines the status marker");
+  assert.match(refresh, /statuses\/\$\{sha\}/, "it posts to the new data commit's status URL");
+  assert.match(
+    refresh,
+    /"state":"success","context":"Check and test"/,
+    "the status matches the required check context"
+  );
+  const pushes = refresh.match(/mark_checked\s*\n\s+if git push/g) || [];
+  assert.equal(pushes.length, 2, "both push paths mark the commit checked first");
+  const checkAt = refresh.indexOf("npm run check");
+  const markAt = refresh.indexOf("mark_checked()");
+  assert.ok(checkAt !== -1 && markAt > checkAt, "check and tests run before the data commit is marked checked");
+});
