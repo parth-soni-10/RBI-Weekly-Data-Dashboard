@@ -141,16 +141,29 @@ jobs:
           # main requires the "Check and test" status on every update. This
           # workflow already ran npm run check and npm test before refreshing,
           # so mark its own data-only commit checked before each push; otherwise
-          # the protected branch rejects the bot push (GH006).
+          # the protected branch rejects the bot push (GH006). The commit only
+          # exists on the runner yet, so publish it on a temporary branch first
+          # (the statuses API rejects an unknown SHA), post the status, then
+          # delete the temporary branch before pushing main.
           mark_checked() {
             sha=$(git rev-parse HEAD)
-            curl -fsS -X POST \
+            scratch="refresh-check-${GITHUB_RUN_ID}-${attempt}"
+            if ! git push -q origin "HEAD:refs/heads/${scratch}"; then
+              echo "::error::could not publish the data commit for its check status"
+              exit 1
+            fi
+            code=$(curl -sS -o /tmp/check-status.json -w "%{http_code}" -X POST \
               -H "Authorization: Bearer ${GITHUB_TOKEN}" \
               -H "Accept: application/vnd.github+json" \
               -H "Content-Type: application/json" \
               "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/statuses/${sha}" \
-              -d '{"state":"success","context":"Check and test","description":"Refresh workflow ran check and test before the data refresh"}' > /dev/null \
-              || { echo "::error::could not mark the data commit checked"; exit 1; }
+              -d '{"state":"success","context":"Check and test","description":"Refresh workflow ran check and test before the data refresh"}')
+            git push -q origin --delete "${scratch}" > /dev/null 2>&1 || true
+            if [ "$code" != "201" ] && [ "$code" != "200" ]; then
+              echo "::error::could not mark the data commit checked (HTTP $code)"
+              cat /tmp/check-status.json || true
+              exit 1
+            fi
           }
           # -u, not -A: every TRACKED file this run modified, which is exactly
           # the plan's output - public/*.json, public/feed.xml, public/index.html
