@@ -190,7 +190,17 @@ function initHeaderShadow(){
 initHeaderShadow();
 
 const fmt = (n,d=0) => n==null ? '-' : Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
-const fmtD = (n,d=0) => { if(n==null) return ''; const s=n>=0?'+':'',c=n>=0?'up':'dn'; return `<span class="${c}">${s}${fmt(n,d)}</span>`; };
+const hasFigure = v => v != null && Number.isFinite(Number(v));
+function weekDelta(cur, prev, dec){
+  if(!hasFigure(cur) || !hasFigure(prev)) return null;
+  const d = Number(cur) - Number(prev);
+  return dec == null ? d : +d.toFixed(dec);
+}
+function fmtD(n,d=0){
+  if(!hasFigure(n)) return 'no figure';
+  const s=n>=0?'+':'',c=n>=0?'up':'dn';
+  return `<span class="${c}">${s}${fmt(Number(n),d)}</span>`;
+}
 /* Escape a value before it can become HTML. Everything this page takes from
    outside the file - the committed JSON files, whose values come from scraped
    pages - reaches the DOM through escHtml, fmt or fmtDate,
@@ -619,17 +629,22 @@ async function updateUI(){
   records.sort((a,b)=>a.date.localeCompare(b.date));
   const L=records[records.length-1], P=records.length>1?records[records.length-2]:null;
   const set=(id,val,did,dval,dec=0)=>{
-    countUp(document.getElementById(id), val, n=>fmt(n,dec));
+    if(!hasFigure(val)){
+      const el = document.getElementById(id);
+      if(el){ el.textContent = 'no figure'; el.dataset.v = ''; }
+    } else {
+      countUp(document.getElementById(id), val, n=>fmt(n,dec));
+    }
     if(did) document.getElementById(did).innerHTML=fmtD(dval,dec);
   };
-  set('m-res-usd', L.total_usd,'d-res-usd', P?L.total_usd-P.total_usd:null);
-  set('m-res-inr', L.total_inr,'d-res-inr', P?L.total_inr-P.total_inr:null);
-  set('m-gold-usd',L.gold_usd, 'd-gold-usd',P?L.gold_usd-P.gold_usd:null);
-  set('m-gold-inr',L.gold_inr,'d-gold-inr',P?L.gold_inr-P.gold_inr:null);
-  set('m-usd-inr', L.usd_inr,  'd-usd-inr', P?+(L.usd_inr-P.usd_inr).toFixed(2):null,2);
-  set('m-eur-inr', L.eur_inr,  'd-eur-inr', P?+(L.eur_inr-P.eur_inr).toFixed(2):null,2);
-  set('m-nifty',   L.nifty,    'd-nifty',   P?+(L.nifty-P.nifty).toFixed(1):null,1);
-  set('m-sensex',  L.sensex,   'd-sensex',  P?+(L.sensex-P.sensex).toFixed(1):null,1);
+  set('m-res-usd', L.total_usd,'d-res-usd', weekDelta(L.total_usd, P&&P.total_usd));
+  set('m-res-inr', L.total_inr,'d-res-inr', weekDelta(L.total_inr, P&&P.total_inr));
+  set('m-gold-usd',L.gold_usd, 'd-gold-usd',weekDelta(L.gold_usd, P&&P.gold_usd));
+  set('m-gold-inr',L.gold_inr,'d-gold-inr',weekDelta(L.gold_inr, P&&P.gold_inr));
+  set('m-usd-inr', L.usd_inr,  'd-usd-inr', weekDelta(L.usd_inr, P&&P.usd_inr, 2),2);
+  set('m-eur-inr', L.eur_inr,  'd-eur-inr', weekDelta(L.eur_inr, P&&P.eur_inr, 2),2);
+  set('m-nifty',   L.nifty,    'd-nifty',   weekDelta(L.nifty, P&&P.nifty, 1),1);
+  set('m-sensex',  L.sensex,   'd-sensex',  weekDelta(L.sensex, P&&P.sensex, 1),1);
   renderSparklines();
   await yieldToMain();
   renderReserveLevel();
@@ -2489,14 +2504,24 @@ function renderWeeklySummary(){
   if(!records.length) return;
   const L = records[records.length-1];
   const P = records.length>1 ? records[records.length-2] : null;
-  const dRes   = P ? (L.total_usd||0) - (P.total_usd||0) : null;
-  const dGold  = P ? (L.gold_usd||0)  - (P.gold_usd||0)  : null;
-  const dUsd   = (P && L.usd_inr && P.usd_inr) ? +(L.usd_inr - P.usd_inr).toFixed(2) : null;
-  const dNifty = (P && L.nifty && P.nifty)      ? +(L.nifty    - P.nifty).toFixed(1) : null;
-  let txt = `RBI WSS - <strong>as on ${fmtDate(L.date)}</strong>: forex reserves <strong>${dRes==null?'recorded':(dRes>=0?'rose by':'fell by')} ${fmt(Math.abs(dRes||0))} USD mn</strong> to <strong>${fmt(L.total_usd)} USD mn</strong> (≈ ₹${fmt(L.total_inr||0)} cr).`;
-  txt += ` Gold holdings: <strong>${fmt(L.gold_usd)} USD mn</strong>` + (Math.abs(dGold||0) > 0.5 ? ` (${dGold>=0?'up':'down'} ${fmt(Math.abs(dGold))})` : ``) + `.`;
-  txt += ` USD/INR closed at <strong>${fmt(L.usd_inr,2)}</strong>` + (dUsd ? `, ${dUsd>0?'weakening':'strengthening'} by ${Math.abs(dUsd).toFixed(2)}.` : '.');
-  txt += ` Nifty 50: <strong>${fmt(L.nifty,1)}</strong>` + (dNifty != null ? ` (${dNifty>0?'+':''}${dNifty}).` : '.');
+  const dRes   = P ? weekDelta(L.total_usd, P.total_usd) : null;
+  const dGold  = P ? weekDelta(L.gold_usd, P.gold_usd) : null;
+  const dUsd   = P ? weekDelta(L.usd_inr, P.usd_inr, 2) : null;
+  const dNifty = P ? weekDelta(L.nifty, P.nifty, 1) : null;
+  let txt = `RBI WSS - <strong>as on ${fmtDate(L.date)}</strong>: `;
+  if(!hasFigure(L.total_usd)){
+    txt += `forex reserves <strong>no figure</strong>`;
+  } else if(dRes != null){
+    txt += `forex reserves <strong>${dRes>=0?'rose by':'fell by'} ${fmt(Math.abs(dRes))} USD mn</strong> to <strong>${fmt(L.total_usd)} USD mn</strong>`;
+  } else {
+    txt += `forex reserves <strong>${fmt(L.total_usd)} USD mn</strong>`;
+  }
+  txt += ` (≈ ₹${hasFigure(L.total_inr) ? fmt(L.total_inr) + ' cr' : 'no figure'}).`;
+  if(!hasFigure(L.total_usd)) txt += ` No figure for this week.`;
+  else if(dRes == null) txt += P ? ` No comparison - last week's figure is missing.` : ` No previous week to compare.`;
+  txt += ` Gold holdings: <strong>${hasFigure(L.gold_usd) ? fmt(L.gold_usd) + ' USD mn' : 'no figure'}</strong>` + (dGold != null && Math.abs(dGold) > 0.5 ? ` (${dGold>=0?'up':'down'} ${fmt(Math.abs(dGold))})` : ``) + `.`;
+  txt += ` USD/INR closed at <strong>${hasFigure(L.usd_inr) ? fmt(L.usd_inr,2) : 'no figure'}</strong>` + (dUsd ? `, ${dUsd>0?'weakening':'strengthening'} by ${Math.abs(dUsd).toFixed(2)}.` : '.');
+  txt += ` Nifty 50: <strong>${hasFigure(L.nifty) ? fmt(L.nifty,1) : 'no figure'}</strong>` + (dNifty != null ? ` (${dNifty>0?'+':''}${dNifty}).` : '.');
   document.getElementById('weekly-summary-text').innerHTML = txt;
   document.getElementById('weekly-summary').classList.add('show');
 }
