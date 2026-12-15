@@ -293,6 +293,7 @@ async function toEvent(request, url) {
     headers,
     path: url.pathname,
     rawUrl: url.toString(),
+    rawQuery: url.search,
     queryStringParameters: Object.fromEntries(url.searchParams),
   };
   if (method !== "GET" && method !== "HEAD") event.body = await request.text();
