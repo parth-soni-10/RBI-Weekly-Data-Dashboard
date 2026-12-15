@@ -201,10 +201,13 @@ const STEPS = [
     label: "Macro snapshot (tiles, charts, crude)",
     run: async ({ priorText, log }) => {
       const built = await buildMacroSnapshot({ priorText, log });
-      // A guarded source that came back stopped, empty or on an older copy is
-      // a failed step, even though the text is still worth committing: it
-      // keeps the last good series. The run goes red and names the source,
-      // which is the alarm the 13 December 2026 run did not have.
+      // A guarded source that came back stopped with an unusable page, empty
+      // or on a publisher fallback is a failed step, even though the text is
+      // still worth committing: it keeps the last good series. The run goes
+      // red and names the source, which is the alarm the 13 December 2026 run
+      // did not have. A source blocked on the network (HTTP 418, unreachable)
+      // keeps its last good copy, logs the source, status and wait, and leaves
+      // the rest of the run green.
       return { text: built.text, detail: built.detail, failed: built.problems || [] };
     },
   },

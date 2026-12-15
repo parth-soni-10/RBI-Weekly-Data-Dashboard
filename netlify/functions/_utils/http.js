@@ -31,7 +31,12 @@ async function get(url, { timeoutMs = DEFAULT_TIMEOUT_MS, headers = {}, referer,
       timeout,
     ]);
     clearTimeout(tid);
-    if (!res.ok) throw new Error(`HTTP ${res.status} on ${url}`);
+    if (!res.ok) {
+      const error = new Error(`HTTP ${res.status} on ${url}`);
+      error.status = res.status;
+      error.url = url;
+      throw error;
+    }
     return res;
   } catch (e) {
     clearTimeout(tid);
