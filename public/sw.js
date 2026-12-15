@@ -1,20 +1,22 @@
-/* sw.js - offline shell + last-known-data cache for the RBI Weekly Dashboard.
+/* sw.js - offline shell + same-origin cache for the RBI Weekly Dashboard.
  *
  * Strategy:
- *   - App shell (index.html, icons, manifest): network-first with cache
- *     fallback, so a deploy ships immediately when online and the shell still
- *     opens offline.
- *   - Data (rbi-data.json, macro-snapshot.json, external-debt.json,
- *     fii-dii-history.json): network-first with a
- *     24-hour-tolerant cache fallback. When the network is unreachable, the
- *     last successfully fetched data still renders - charts, tiles and tables
- *     work offline with the newest numbers this device ever saw.
- *   - Fonts (the only external fetch): cache-first with an opportunistic
- *     cache write. Everything else scripts-side is vendored in /vendor/.
+ *   - App shell (index.html, icons, manifest, stylesheet, every script in
+ *     boot.js plus theme-init.js): precached in SHELL and kept network-first
+ *     with a cache fallback, so a deploy ships immediately online and the
+ *     shell still opens offline.
+ *   - Every successful same-origin GET is written to the cache. That keeps the
+ *     scripts, styles, icons and data files the page actually loaded.
+ *   - Data files (rbi-data.json, macro-snapshot.json, external-debt.json,
+ *     fii-dii-history.json, sentiment-history.json): network-first. When the
+ *     network is unreachable the request answers with a real offline error
+ *     (Response.error()), not a stale cached body and not an empty JSON body.
+ *   - Fonts (the only external fetch): cache-first with an opportunistic cache
+ *     write. Everything else scripts-side is vendored in /vendor/.
  *
  * Bump CACHE_VERSION whenever the shell's asset list changes.
  */
-const CACHE_VERSION = 'rbi-dash-v8';
+const CACHE_VERSION = 'rbi-dash-v9';
 const SHELL = [
   './',
   './index.html',
@@ -25,10 +27,25 @@ const SHELL = [
   './icons/maskable-512.png',
   './icons.js',
   './site.css',
+  './theme-init.js',
   './boot.js',
+  './glide-select.js',
+  './jelly-radio.js',
+  './rubber-segment.js',
+  './analytics-chart.js',
+  './gooey-nav.js',
+  './time-undo.js',
+  './stepper.js',
+  './fund-widget.js',
+  './dynamic-button.js',
+  './week-changes.js',
+  './chart-gate.js',
   './app.js',
+  './squish-switch.js',
+  './state-machine.js',
+  './app-machines.js',
 ];
-const DATA_URLS = ['rbi-data.json', 'macro-snapshot.json', 'external-debt.json', 'fii-dii-history.json'];
+const DATA_URLS = ['rbi-data.json', 'macro-snapshot.json', 'external-debt.json', 'fii-dii-history.json', 'sentiment-history.json'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
@@ -71,8 +88,8 @@ self.addEventListener('fetch', (event) => {
     return; // The live function endpoints and everything else: browser default
   }
 
-  // Data files: network-first, fall back to the newest cached copy (stale
-  // data clearly beats a blank screen offline).
+  // Data files: network-first; offline is a real network error, not a stale
+  // cached body or an empty JSON stand-in.
   if (DATA_URLS.includes(url.pathname.split('/').pop())) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_VERSION);
@@ -81,28 +98,28 @@ self.addEventListener('fetch', (event) => {
         if (fresh && fresh.ok) cache.put(req, fresh.clone());
         return fresh;
       } catch (_) {
-        const hit = await cache.match(req);
-        if (hit) return hit;
-        return new Response(JSON.stringify({ records: [] }), {
-          status: 200, headers: { 'Content-Type': 'application/json' },
-        });
+        return Response.error();
       }
     })());
     return;
   }
 
-  // Same-origin navigations + assets: network-first, cache fallback.
+  // Every other same-origin GET: network-first, cache every success, and use
+  // the cache when the network is down. A navigation falls back to the shell.
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_VERSION);
     try {
       const fresh = await fetch(req);
-      if (fresh && fresh.ok && req.headers.get('accept')?.includes('text/html')) {
-        cache.put(req, fresh.clone());
-      }
+      if (fresh && fresh.ok) cache.put(req, fresh.clone());
       return fresh;
     } catch (_) {
-      const hit = (await cache.match(req)) || (await cache.match('./index.html'));
-      return hit || Response.error();
+      const hit = await cache.match(req);
+      if (hit) return hit;
+      if (req.mode === 'navigate' || req.headers.get('accept')?.includes('text/html')) {
+        const shell = await cache.match('./index.html');
+        if (shell) return shell;
+      }
+      return Response.error();
     }
   })());
 });
