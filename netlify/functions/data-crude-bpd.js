@@ -8,13 +8,14 @@
 //
 // GET /data/crude-bpd.json  →  { brent, wti, urals?, fetched_at }
 //
-// Yahoo Finance is hit directly (no net hop to fetch-crude) to keep
-// the response fast and cacheable. urals is best-effort - Yahoo sometimes
-// delists it. If everything fails we still return 200 with null prices
-// so the embed can render a "no data" state without a thrown error.
+// Yahoo Finance is hit directly (no net hop to fetch-crude) to keep the
+// response fast and cacheable. The read is the same 15-day close read the full
+// crude pipeline uses (`_utils/yahoo.js`). urals is best-effort - Yahoo
+// sometimes delists it. A partial answer is a 200 with empty fields; an answer
+// with no price at all is a 502, so a caller cannot read "status: error" as a
+// successful price list.
 
-const { get } = require("./_utils/http");
-const { yahooChartUrl } = require("./_utils/common");
+const { yahooLastClose } = require("./_utils/yahoo");
 
 const CORS = {
   "Access-Control-Allow-Origin":  "*",
@@ -23,25 +24,7 @@ const CORS = {
   "Content-Type":                  "application/json",
 };
 
-async function yahooPrice(symbol) {
-  try {
-    const url  = yahooChartUrl(symbol, { range: "15d" });
-    const res  = await get(url, { timeoutMs: 6000 });
-    const json   = await res.json();
-    const result = json?.chart?.result?.[0];
-    const closes = result?.indicators?.quote?.[0]?.close || [];
-    const ts     = result?.timestamp || [];
-    for (let i = closes.length - 1; i >= 0; i--) {
-      if (closes[i] != null) {
-        const date = ts[i] ? new Date(ts[i] * 1000).toISOString().slice(0, 10) : null;
-        return { price: +closes[i].toFixed(2), date };
-      }
-    }
-    return { price: null, date: null };
-  } catch (_) {
-    return { price: null, date: null };
-  }
-}
+const yahooPrice = (symbol) => yahooLastClose(symbol, { timeoutMs: 6000 });
 
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") {
@@ -54,8 +37,26 @@ exports.handler = async (event) => {
     const [brent, wti, urals] = await Promise.all([
       yahooPrice("BZ=F"),
       yahooPrice("CL=F"),
-      yahooPrice("URC=F").catch(() => ({ price: null, date: null })),
+      yahooPrice("URC=F"),
     ]);
+
+    // No price from any benchmark is not a price list: answer with the failure
+    // status a client can act on, not a 200 that says `status: "error"`.
+    if (brent.price === null && wti.price === null && urals.price === null) {
+      return {
+        statusCode: 502,
+        headers: { ...CORS, "Cache-Control": "no-store" },
+        body: JSON.stringify({
+          fetched_at: new Date().toISOString(),
+          source: "Yahoo Finance (spot, USD/bbl)",
+          status: "error",
+          error: "price fetch failed - Yahoo answered with no price; retry in a few minutes",
+          brent: null, brent_date: null,
+          wti: null, wti_date: null,
+          urals: null, urals_date: null,
+        }),
+      };
+    }
 
     return {
       statusCode: 200,
@@ -70,7 +71,7 @@ exports.handler = async (event) => {
     };
   } catch (err) {
     return {
-      statusCode: 200, headers: { ...CORS, "Cache-Control": "no-store" }, // intentionally 200 - embed handles missing prices
+      statusCode: 500, headers: { ...CORS, "Cache-Control": "no-store" },
       body: JSON.stringify({
         fetched_at:  new Date().toISOString(),
         source:      "Yahoo Finance (spot, USD/bbl)",

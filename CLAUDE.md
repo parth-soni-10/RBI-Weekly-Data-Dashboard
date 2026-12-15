@@ -86,8 +86,9 @@ netlify/functions/      → Serverless scrapers + APIs
   (scripts/refresh-static.js) is the only thing that runs it
   _utils/                 → http.js (shared fetch/parse), cache.js (TTL memo), common.js (the
   publication rule, the Yahoo chart address and the number and date formats - one
-  copy each, called by the scrapers and the build scripts), status.js (the one
-  status vocabulary of a stored macro source, with `stale` derived from it) and
+  copy each, called by the scrapers and the build scripts),   status.js (the one
+  status vocabulary of a stored macro source, with `stale` derived from it),
+  yahoo.js (the one 15-day Yahoo close read, used by both crude endpoints) and
   fwd-bulletin.js (the RBI Bulletin Table 4A read, shared by the function and the
   build script, so a function never bundles build code)
 scripts/refresh-static.js → `npm run refresh`: the whole weekly plan over the

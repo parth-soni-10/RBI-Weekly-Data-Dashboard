@@ -1,6 +1,6 @@
 const { get: httpGet, UA } = require("./_utils/http");
 const { withCache } = require("./_utils/cache");
-const { yahooChartUrl } = require("./_utils/common");
+const { yahooLastClose } = require("./_utils/yahoo");
 const { datePart } = require("../../scripts/dublin-date");
 
 // ─── CONFIG ───────────────────────────────────────────────────
@@ -530,27 +530,8 @@ function buildDailyEstimates(arrivalsByDate, marketData, monthlyBarrels) {
 }
 
 // ─── YAHOO FINANCE (Brent + WTI spot) ────────────────────────
-async function fetchYahooPrice(symbol) {
-  const url = yahooChartUrl(symbol, { range: "15d" });
-  try {
-    const res    = await get(url, 8000);
-    const json   = await res.json();
-    const result = json?.chart?.result?.[0];
-    const closes = result?.indicators?.quote?.[0]?.close || [];
-    const timestamps = result?.timestamp || [];
-    for (let i = closes.length - 1; i >= 0; i--) {
-      if (closes[i] != null) {
-        const price = +closes[i].toFixed(2);
-        // Convert unix timestamp to YYYY-MM-DD
-        const date = timestamps[i]
-          ? new Date(timestamps[i] * 1000).toISOString().slice(0, 10)
-          : null;
-        return { price, date };
-      }
-    }
-    return { price: null, date: null };
-  } catch (_) { return { price: null, date: null }; }
-}
+// The 15-day read lives in _utils/yahoo.js, shared with /data/crude-bpd.json.
+const fetchYahooPrice = (symbol) => yahooLastClose(symbol, { timeoutMs: 8000 });
 
 // ─── HANDLER ─────────────────────────────────────────────────
 exports.handler = async (event) => {
