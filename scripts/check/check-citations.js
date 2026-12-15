@@ -27,7 +27,7 @@
  */
 const fs = require("fs");
 const path = require("path");
-const { dublinDate } = require("../lib/dublin-date");
+const { dublinDate } = require("../../netlify/functions/_utils/dublin-date");
 
 const ROOT = path.join(__dirname, "..", "..");
 const PUBLIC = path.join(ROOT, "public");
@@ -154,7 +154,7 @@ async function checkOne(url) {
 
 /**
  * The Dublin calendar day, the repo's own rule for a published date
- * (scripts/lib/dublin-date.js - not a second copy of the zone rule).
+ * (netlify/functions/_utils/dublin-date.js - not a second copy of the zone rule).
  */
 function today() {
   return dublinDate(new Date());

@@ -29,7 +29,7 @@
 const { execFileSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
-const { dublinDate, isIsoDate, datePart } = require("./dublin-date");
+const { dublinDate, isIsoDate, datePart } = require("../../netlify/functions/_utils/dublin-date");
 
 const ROOT = path.join(__dirname, "..", "..");
 const SITEMAP = "public/sitemap.xml";
@@ -46,8 +46,8 @@ const PAGES = [
   { path: "/privacy", file: "public/privacy.html", priority: "0.5" },
 ];
 
-// The Dublin day itself lives in scripts/lib/dublin-date.js: the same rule dates
-// data_modified, the sitemap and every other "today" the site writes.
+// The Dublin day itself lives in netlify/functions/_utils/dublin-date.js: the same
+// rule dates data_modified, the sitemap and every other "today" the site writes.
 
 /** Today as YYYY-MM-DD in Dublin - the clamp, so no sitemap date is in the future. */
 function todayIso(now = new Date()) {

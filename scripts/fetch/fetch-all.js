@@ -28,7 +28,7 @@
  */
 const fs = require("fs");
 const path = require("path");
-const { datePart } = require("../lib/dublin-date");
+const { datePart } = require("../../netlify/functions/_utils/dublin-date");
 const { publicationOf } = require("../../netlify/functions/_utils/common");
 const { _getFridays, _processOne } = require("../../netlify/functions/fetch-data");
 
@@ -118,7 +118,7 @@ async function buildRbiDataFile({ priorText = null, startYear = null, limit = nu
   const changed = fresh.length > 0 || merged.length !== prior.length;
   const nowIso = now.toISOString();
   // date_modified is a calendar day of the site's own clock, and the sitemap
-  // reads the same day from data_updated_at (scripts/lib/dublin-date.js) - a UTC
+  // reads the same day from data_updated_at (netlify/functions/_utils/dublin-date.js) - a UTC
   // cut here would make the two disagree near midnight in summer.
   const today = datePart(now);
   const doc = {

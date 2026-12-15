@@ -123,7 +123,7 @@ scripts/lib/sitemap-dates.js → the sitemap dates of the home page and the thre
   any page that has no commit of its own; a shallow build clone has no history
   it can trust, so the committed dates are kept. Called by make-week-pages.js and
   by tools/deploy-pages.mjs (the build command), which also normalises the home
-  lastmod before staging. The Dublin day itself lives in scripts/lib/dublin-date.js
+  lastmod before staging. The Dublin day itself lives in netlify/functions/_utils/dublin-date.js
   (no Node imports, so a Pages Function can use it): rbi-data's date_modified,
   the sentiment point, the G-Sec live-check note, the crude "today" row, the
   synthetic FII fallback dates, the citation snapshot's checked_at and the

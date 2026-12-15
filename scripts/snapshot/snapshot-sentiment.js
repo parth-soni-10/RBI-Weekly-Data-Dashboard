@@ -28,7 +28,7 @@
 const fs = require("fs");
 const path = require("path");
 const { _buildPayload } = require("../../netlify/functions/fetch-sentiment");
-const { datePart } = require("../lib/dublin-date");
+const { datePart } = require("../../netlify/functions/_utils/dublin-date");
 
 // CLI path only - the weekly refresh commits the text the builder returns.
 // `__dirname` does not exist in a Worker, hence the guard (see

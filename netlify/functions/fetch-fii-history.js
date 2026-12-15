@@ -24,7 +24,7 @@
 // CORS: open.
 
 const { get, extractHtmlTables } = require("./_utils/http");
-const { datePart } = require("../../scripts/lib/dublin-date");
+const { datePart } = require("./_utils/dublin-date");
 
 const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=1800" };
 
