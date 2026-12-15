@@ -12,6 +12,7 @@
 // deploy, so this is both faster and no staler.
 
 const { setAssets, readRbiData, datedRecords } = require("./_data/committed");
+const { cacheHeaders } = require("./_utils/common");
 
 const CORS = {
   "Access-Control-Allow-Origin":  "*",
@@ -37,15 +38,16 @@ exports.handler = async (event) => {
   try {
     const data = await readRbiData(event.rawUrl);
     const records = datedRecords(data).slice(-n).map(r => ({ iso: r.date, ...r }));
+    const status = records.length ? "ok" : "error";
     return {
       statusCode: 200,
-      headers: CORS,
+      headers: cacheHeaders(CORS, status),
       body: JSON.stringify({
         fetched_at:          new Date().toISOString(),
         snapshot_updated_at: data.data_updated_at || data.fetched_at || null,
         source:              "RBI Weekly Statistical Supplement",
         weeks:               n,
-        status:              records.length ? "ok" : "error",
+        status,
         records,
       }),
     };

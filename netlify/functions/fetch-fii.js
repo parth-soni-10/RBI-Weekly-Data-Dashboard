@@ -31,6 +31,7 @@
 //   }
 
 const { get, extractHtmlTables, parseNum } = require("./_utils/http");
+const { cacheHeaders } = require("./_utils/common");
 
 const NSDL_URL   = "https://www.fpi.nsdl.co.in/web/Reports/Latest.aspx";
 const CORS       = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=600" };
@@ -133,7 +134,7 @@ exports.handler = async () => {
 
   return {
     statusCode: 200,
-    headers: CORS,
+    headers: cacheHeaders(CORS, status),
     body: JSON.stringify({
       fetched_at:    new Date().toISOString(),
       source:        "NSDL FPI daily flows",

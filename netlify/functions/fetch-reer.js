@@ -25,6 +25,7 @@
 //   }
 
 const { get } = require("./_utils/http");
+const { cacheHeaders } = require("./_utils/common");
 
 const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=86400" };
 
@@ -76,7 +77,7 @@ exports.handler = async () => {
 
   return {
     statusCode: 200,
-    headers: CORS,
+    headers: cacheHeaders(CORS, status),
     body: JSON.stringify({
       fetched_at:  new Date().toISOString(),
       source:      SOURCE,

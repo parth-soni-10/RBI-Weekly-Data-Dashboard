@@ -74,6 +74,7 @@
 // verified against the API) is served instead; never a hard failure.
 
 const { get } = require("./_utils/http");
+const { cacheHeaders } = require("./_utils/common");
 
 const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=21600" };
 
@@ -453,7 +454,7 @@ exports.handler = async (event) => {
 
   return {
     statusCode: 200,
-    headers: CORS,
+    headers: cacheHeaders(CORS, payload && payload.status),
     body: JSON.stringify(payload),
   };
 };
