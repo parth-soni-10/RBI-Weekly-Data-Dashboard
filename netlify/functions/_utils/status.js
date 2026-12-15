@@ -4,7 +4,7 @@
 // WHY
 //
 // A stored source entry used to carry two separate facts - `status` and
-// `stale` - written at four places in scripts/snapshot-macro.js. They could
+// `stale` - written at four places in scripts/snapshot/snapshot-macro.js. They could
 // disagree: a source that answered `status: "stopped"` was written with
 // `stale: false`, and a `partial` answer was recorded as `ok`, so the page could
 // say "stopped" and "fresh" about the same record. A reader could not tell which

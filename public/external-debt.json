@@ -1149,5 +1149,5 @@
       }
     ]
   },
-  "generated_by": "scripts/fetch-debt-rankings.js"
+  "generated_by": "scripts/fetch/fetch-debt-rankings.js"
 }

@@ -20,7 +20,7 @@
  * the weekly refresh produce the same bytes.
  *
  * Usage:
- *   node scripts/fetch-debt-rankings.js
+ *   node scripts/fetch/fetch-debt-rankings.js
  *   npm run fetch:debt
  */
 const fs = require("fs");
@@ -28,9 +28,9 @@ const path = require("path");
 
 // CLI path only - the weekly refresh commits the text the builder returns.
 // `__dirname` does not exist in a Worker, hence the guard (see
-// scripts/update-fwd-monthly.js for the same trap).
-const OUT = typeof __dirname === "string" ? path.join(__dirname, "..", "public", "external-debt.json") : "";
-const { _buildPayload, _fallbackPayload } = require("../netlify/functions/fetch-external-debt");
+// scripts/fetch/update-fwd-monthly.js for the same trap).
+const OUT = typeof __dirname === "string" ? path.join(__dirname, "..", "..", "public", "external-debt.json") : "";
+const { _buildPayload, _fallbackPayload } = require("../../netlify/functions/fetch-external-debt");
 
 /** → { text, payload, note, detail }. Throws only on a bug - both failures below are data. */
 async function buildExternalDebtFile() {
@@ -46,7 +46,7 @@ async function buildExternalDebtFile() {
   // The file this builder lives in. The weekly refresh drives it too, but no
   // per-run stamp goes in here: a value that names the caller would make the
   // file differ every week and commit on every run.
-  payload.generated_by = "scripts/fetch-debt-rankings.js";
+  payload.generated_by = "scripts/fetch/fetch-debt-rankings.js";
 
   const top = payload.top_borrowers[0];
   return {

@@ -24,8 +24,8 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(path.join(ROOT, p), "utf8");
 const require = createRequire(import.meta.url);
 
-const snapshot = require("../scripts/snapshot-macro.js");
-const guards = require("../scripts/verify-live.js");
+const snapshot = require("../scripts/snapshot/snapshot-macro.js");
+const guards = require("../scripts/check/verify-live.js");
 const debt = require("../netlify/functions/fetch-external-debt.js");
 const debtSource = guards.STALE_SOURCES.find((s) => s.id === "debt");
 

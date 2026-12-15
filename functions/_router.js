@@ -37,12 +37,12 @@
  *               walks back up to six Fridays - so the missing layer showed up as
  *               36–54 seconds per request instead of a cache hit. The two
  *               weekly endpoints no longer scrape on request: they read the
- *               committed snapshot (see _utils/committed.js), so only the live
+ *               committed snapshot (see _data/committed.js), so only the live
  *               fetch-* endpoints still scrape. `fetch` now
  *               stores a response in the colo cache under exactly the policy the
  *               handler asked for; see EDGE CACHE below.
  *
- *   build       Netlify ran scripts/fetch-all.js and the forward-book updaters
+ *   build       Netlify ran scripts/fetch/fetch-all.js and the forward-book updaters
  *               on every deploy to regenerate the committed public/*.json. There
  *               is no build step here - a deploy ships what the repository holds
  *               - so the same chain is run by .github/workflows/refresh-data.yml

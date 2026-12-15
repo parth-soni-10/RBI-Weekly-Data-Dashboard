@@ -21,8 +21,8 @@
  * from the page, never assumed.
  *
  * Usage:
- *   node scripts/update-fwd-monthly.js              # newest-issue sync (every weekly refresh)
- *   node scripts/update-fwd-monthly.js --backfill   # walk ALL issues (one-off)
+ *   node scripts/fetch/update-fwd-monthly.js              # newest-issue sync (every weekly refresh)
+ *   node scripts/fetch/update-fwd-monthly.js --backfill   # walk ALL issues (one-off)
  *
  * Newest-issue sync:
  *   1. discovers the current Bulletin issue's 4A table on the Bulletin front page
@@ -49,7 +49,7 @@ const path = require("path");
 // filesystem; nothing reads FN there, because the deployed function imports
 // only the read half (`_utils/fwd-bulletin.js`), not this script.
 const FN = process.env.FWD_FN
-  || (typeof __dirname === "string" ? path.join(__dirname, "..", "netlify", "functions", "fetch-fx-intervention.js") : "");
+  || (typeof __dirname === "string" ? path.join(__dirname, "..", "..", "netlify", "functions", "fetch-fx-intervention.js") : "");
 
 // The READ half of Table 4A lives in one shared module. The deployed function
 // (fetch-fwd-latest.js) imports it, and so does this script - the function
@@ -57,7 +57,7 @@ const FN = process.env.FWD_FN
 const {
   TABLE_URL, fmt, getText, parseFwdTable, newestTableId, issueTableId,
   fetchLatestOfficial, SRC_PREFIX,
-} = require("../netlify/functions/_utils/fwd-bulletin.js");
+} = require("../../netlify/functions/_utils/fwd-bulletin.js");
 
 const BACKFILL_FROM = { y: 2021, m: 5 }; // issue 2021-05 carries the Mar-2021 data
 const THROTTLE_MS = 350; // be polite to rbi.org.in during the backfill walk

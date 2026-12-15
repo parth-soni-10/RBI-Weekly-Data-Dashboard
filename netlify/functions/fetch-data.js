@@ -50,7 +50,7 @@ function isoDate(d) {
 
 // Real spreadsheets start with PK\x03\x04 (xlsx) or D0 CF 11 E0 (legacy xls).
 // Anything else (notably "<!DOCTYPE html>") is F5's challenge interstitial
-// from RBI's rbidocs doc CDN. See scripts/backfill-decomp.js for the same check.
+// from RBI's rbidocs doc CDN. See scripts/fetch/backfill-decomp.js for the same check.
 function isSpreadsheet(buf) {
   if (!buf || buf.length < 8) return false;
   const pk = buf[0] === 0x50 && buf[1] === 0x4b;
@@ -562,7 +562,7 @@ async function processOneFriday(pubFriday) {
 // underlying scrape without duplicating the parser.
 exports._getFridays    = getAllFridaysUntilToday;
 exports._processOne    = processOneFriday;
-// Parser internals, reused by scripts/backfill-decomp.js so the WSS
+// Parser internals, reused by scripts/fetch/backfill-decomp.js so the WSS
 // decomposition fields can be filled into the historical record set without
 // duplicating parsing logic (same pattern as fetch-all.js).
 exports._findExcelUrls = findExcelUrls;

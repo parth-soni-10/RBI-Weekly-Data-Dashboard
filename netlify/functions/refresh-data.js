@@ -24,15 +24,15 @@
 // THE PLAN
 //
 //   id            file                                built by
-//   rbi-data      public/rbi-data.json                scripts/fetch-all.js
-//   feed          public/feed.xml                     scripts/make-rss.js
-//   seo           public/index.html                   scripts/inject-snapshot.js
-//   fwd-series    netlify/functions/fetch-fx-..js     scripts/update-fwd-series.js
-//   fwd-monthly   (the same file, second edit)        scripts/update-fwd-monthly.js
-//   debt          public/external-debt.json           scripts/fetch-debt-rankings.js
-//   sentiment     public/sentiment-history.json       scripts/snapshot-sentiment.js
-//   fii-dii       public/fii-dii-history.json         scripts/snapshot-fii-dii.js
-//   macro         public/macro-snapshot.json           scripts/snapshot-macro.js
+//   rbi-data      public/rbi-data.json                scripts/fetch/fetch-all.js
+//   feed          public/feed.xml                     scripts/build/make-rss.js
+//   seo           public/index.html                   scripts/build/inject-snapshot.js
+//   fwd-series    netlify/functions/fetch-fx-..js     scripts/fetch/update-fwd-series.js
+//   fwd-monthly   (the same file, second edit)        scripts/fetch/update-fwd-monthly.js
+//   debt          public/external-debt.json           scripts/fetch/fetch-debt-rankings.js
+//   sentiment     public/sentiment-history.json       scripts/snapshot/snapshot-sentiment.js
+//   fii-dii       public/fii-dii-history.json         scripts/snapshot/snapshot-fii-dii.js
+//   macro         public/macro-snapshot.json           scripts/snapshot/snapshot-macro.js
 //
 // `macro` is the tiles and charts below the headline - FPI flows, G-Sec, tax,
 // REER, Fear & Greed, the World Bank ranking, crude, EM peers. The page used to
@@ -82,15 +82,15 @@
 // This module is not routed - functions/_router.js has no HTTP path to it. The only thing
 // that runs it is the weekly workflow (or a developer running `npm run refresh`).
 
-const { buildRbiDataFile } = require("../../scripts/fetch-all.js");
-const { buildFeedFile } = require("../../scripts/make-rss.js");
-const { buildFwdSeriesFile } = require("../../scripts/update-fwd-series.js");
-const { buildFwdMonthlyFile } = require("../../scripts/update-fwd-monthly.js");
-const { buildExternalDebtFile } = require("../../scripts/fetch-debt-rankings.js");
-const { buildSentimentFile } = require("../../scripts/snapshot-sentiment.js");
-const { buildFiiHistoryFile } = require("../../scripts/snapshot-fii-dii.js");
-const { buildMacroSnapshot } = require("../../scripts/snapshot-macro.js");
-const { injectSnapshot } = require("../../scripts/inject-snapshot.js");
+const { buildRbiDataFile } = require("../../scripts/fetch/fetch-all.js");
+const { buildFeedFile } = require("../../scripts/build/make-rss.js");
+const { buildFwdSeriesFile } = require("../../scripts/fetch/update-fwd-series.js");
+const { buildFwdMonthlyFile } = require("../../scripts/fetch/update-fwd-monthly.js");
+const { buildExternalDebtFile } = require("../../scripts/fetch/fetch-debt-rankings.js");
+const { buildSentimentFile } = require("../../scripts/snapshot/snapshot-sentiment.js");
+const { buildFiiHistoryFile } = require("../../scripts/snapshot/snapshot-fii-dii.js");
+const { buildMacroSnapshot } = require("../../scripts/snapshot/snapshot-macro.js");
+const { injectSnapshot } = require("../../scripts/build/inject-snapshot.js");
 
 const RBI = "public/rbi-data.json";
 const FEED = "public/feed.xml";

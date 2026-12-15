@@ -38,8 +38,8 @@ const httpStub = {
 require.cache[httpPath] = { id: httpPath, filename: httpPath, loaded: true, exports: httpStub };
 
 const tax = require("../netlify/functions/fetch-tax.js");
-const snapshot = require("../scripts/snapshot-macro.js");
-const guards = require("../scripts/verify-live.js");
+const snapshot = require("../scripts/snapshot/snapshot-macro.js");
+const guards = require("../scripts/check/verify-live.js");
 const taxSource = guards.STALE_SOURCES.find((s) => s.id === "tax");
 
 /** A workbook shaped like GSTN's: one sheet per month, gross total in column C. */

@@ -6,24 +6,24 @@
     "node": ">=18"
   },
   "scripts": {
-    "check": "node scripts/check-syntax.js",
+    "check": "node scripts/check/check-syntax.js",
     "test": "node --test",
     "build": "node tools/build-sitemap-dates.mjs && node tools/deploy-pages.mjs --assets public --out .pages-dist",
     "sitemap:dates": "node tools/build-sitemap-dates.mjs",
     "refresh": "node scripts/refresh-static.js",
     "refresh:check": "node scripts/refresh-static.js --check",
-    "snapshot:check": "node scripts/snapshot-macro.js --check",
-    "pages": "node scripts/make-week-pages.js",
-    "icons": "node scripts/make-icons.js",
-    "citations": "node scripts/check-citations.js",
-    "peers": "node scripts/fetch-reserves-peers.js",
-    "fetch:data": "node scripts/fetch-all.js && node scripts/make-rss.js",
-    "fetch:debt": "node scripts/fetch-debt-rankings.js",
-    "snapshot:fng": "node scripts/snapshot-sentiment.js",
-    "snapshot:fii": "node scripts/snapshot-fii-dii.js",
-    "update:fwd": "node scripts/update-fwd-series.js",
-    "update:fwd-monthly": "node scripts/update-fwd-monthly.js",
-    "rss": "node scripts/make-rss.js"
+    "snapshot:check": "node scripts/snapshot/snapshot-macro.js --check",
+    "pages": "node scripts/build/make-week-pages.js",
+    "icons": "node scripts/build/make-icons.js",
+    "citations": "node scripts/check/check-citations.js",
+    "peers": "node scripts/fetch/fetch-reserves-peers.js",
+    "fetch:data": "node scripts/fetch/fetch-all.js && node scripts/build/make-rss.js",
+    "fetch:debt": "node scripts/fetch/fetch-debt-rankings.js",
+    "snapshot:fng": "node scripts/snapshot/snapshot-sentiment.js",
+    "snapshot:fii": "node scripts/snapshot/snapshot-fii-dii.js",
+    "update:fwd": "node scripts/fetch/update-fwd-series.js",
+    "update:fwd-monthly": "node scripts/fetch/update-fwd-monthly.js",
+    "rss": "node scripts/build/make-rss.js"
   },
   "dependencies": {
     "node-xlsx": "^0.23.0"

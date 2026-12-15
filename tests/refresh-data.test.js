@@ -23,10 +23,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const { runRefresh, commitMessage, comparable, STEPS } = require("../netlify/functions/refresh-data.js");
-const { mergeFiiHistory } = require("../scripts/snapshot-fii-dii.js");
-const { mergeSentimentHistory } = require("../scripts/snapshot-sentiment.js");
-const { buildFeed } = require("../scripts/make-rss.js");
-const { buildRbiDataFile } = require("../scripts/fetch-all.js");
+const { mergeFiiHistory } = require("../scripts/snapshot/snapshot-fii-dii.js");
+const { mergeSentimentHistory } = require("../scripts/snapshot/snapshot-sentiment.js");
+const { buildFeed } = require("../scripts/build/make-rss.js");
+const { buildRbiDataFile } = require("../scripts/fetch/fetch-all.js");
 
 const RBI = "public/rbi-data.json";
 
@@ -207,7 +207,7 @@ test("an unchanged RBI run keeps the SEO metadata instead of stripping it", asyn
     date_modified: "2026-10-17",
     temporal_coverage: "2099-12-31/2099-12-31",
     source: "RBI Weekly Statistical Supplement (Excel) + Yahoo Finance",
-    generated_by: "scripts/fetch-all.js",
+    generated_by: "scripts/fetch/fetch-all.js",
     count: 1,
     records: [{ date: "2099-12-31", total_usd: 1 }],
   }, null, 2);

@@ -74,12 +74,12 @@ test("a conflict on a data file keeps this run's copy instead of aborting", () =
 });
 
 test("the workflow carries the decomposition backfill as its own step", () => {
-  assert.match(workflow, /node scripts\/backfill-decomp\.js/);
+  assert.match(workflow, /node scripts\/fetch\/backfill-decomp\.js/);
 });
 
 test("the weekly run builds the dated week pages, and stages the new ones", () => {
-  assert.match(workflow, /node scripts\/make-week-pages\.js/);
-  const build = workflow.indexOf("node scripts/make-week-pages.js");
+  assert.match(workflow, /node scripts\/build\/make-week-pages\.js/);
+  const build = workflow.indexOf("node scripts/build/make-week-pages.js");
   const refresh = workflow.indexOf("node scripts/refresh-static.js");
   const commit = workflow.indexOf("git add -u");
   const add = workflow.indexOf("git add public/forex-reserves");
@@ -314,12 +314,12 @@ test("every result from processOneFriday has the same keys", async () => {
 // nothing failed, so nothing told anyone. The weekly run now asks both
 // questions after it commits - is the snapshot recent, and can the DEPLOYED
 // live check still produce a week from the edge.
-const guards = require("../scripts/verify-live.js");
+const guards = require("../scripts/check/verify-live.js");
 
 test("the weekly run guards freshness and the live check after committing", () => {
-  assert.match(workflow, /node scripts\/verify-live\.js/);
+  assert.match(workflow, /node scripts\/check\/verify-live\.js/);
   const commit = workflow.indexOf("git add -u");
-  const guard = workflow.indexOf("node scripts/verify-live.js");
+  const guard = workflow.indexOf("node scripts/check/verify-live.js");
   assert.ok(commit !== -1 && guard > commit, "the guards run after the data commit, so what did change still ships");
 });
 
@@ -373,7 +373,7 @@ test("the guard asks the deployed live check and judges its answer", async () =>
   );
   assert.equal(blocked.ok, false, "an edge that cannot reach RBI is a broken path");
   assert.match(blocked.message, /source_unreachable/);
-  const source = fs.readFileSync(path.join(ROOT, "scripts", "verify-live.js"), "utf8");
+  const source = fs.readFileSync(path.join(ROOT, "scripts", "check", "verify-live.js"), "utf8");
   assert.match(source, /checkLiveWeek\(fresh\.newest\)/, "main() calls the live week check");
 });
 

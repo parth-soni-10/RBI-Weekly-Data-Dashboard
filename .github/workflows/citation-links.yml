@@ -27,4 +27,4 @@ jobs:
 
       # No `npm ci`: this checks external addresses, not the project's code.
       - name: Check the PM CARES citation links
-        run: node scripts/check-citations.js
+        run: node scripts/check/check-citations.js

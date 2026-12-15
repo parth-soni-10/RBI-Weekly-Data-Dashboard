@@ -24,15 +24,15 @@
 // Fail-open: any error exits 0 with a note on stderr and leaves the existing
 // file untouched, so a blocked NSDL/NSE never breaks a refresh.
 //
-// Run: node scripts/snapshot-fii-dii.js
+// Run: node scripts/snapshot/snapshot-fii-dii.js
 const fs = require("fs");
 const path = require("path");
-const { _buildPayload } = require("../netlify/functions/fetch-fii-history");
+const { _buildPayload } = require("../../netlify/functions/fetch-fii-history");
 
 // CLI path only - the weekly refresh commits the text the builder returns.
 // `__dirname` does not exist in a Worker, hence the guard (see
-// scripts/update-fwd-monthly.js for the same trap).
-const OUT = typeof __dirname === "string" ? path.join(__dirname, "..", "public", "fii-dii-history.json") : "";
+// scripts/fetch/update-fwd-monthly.js for the same trap).
+const OUT = typeof __dirname === "string" ? path.join(__dirname, "..", "..", "public", "fii-dii-history.json") : "";
 const MAX_ROWS = 400;
 
 /** prevText + a live payload → { text, changed, rows }. */

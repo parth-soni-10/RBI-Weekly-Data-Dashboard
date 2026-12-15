@@ -392,7 +392,7 @@ test("the sitemap lists every published page, including one dated page per week"
     assert.ok(locations.includes(canonical), `${page} canonical is not in the sitemap`);
   }
 
-  // Every dated page is built by scripts/make-week-pages.js; a page that exists
+  // Every dated page is built by scripts/build/make-week-pages.js; a page that exists
   // but is unlisted can never rank, and a listing pointing at nothing is a dead
   // result in the search index.
   const weeks = (await readdir(new URL("forex-reserves/", PUBLIC)))

@@ -21,8 +21,8 @@ const {
   buildWeekPages,
   publicationOf,
   weekPath,
-} = require("../scripts/make-week-pages.js");
-const sitemapDates = require("../scripts/sitemap-dates.js");
+} = require("../scripts/build/make-week-pages.js");
+const sitemapDates = require("../scripts/lib/sitemap-dates.js");
 
 const ROOT = path.join(__dirname, "..");
 const data = JSON.parse(fs.readFileSync(path.join(ROOT, "public", "rbi-data.json"), "utf8"));

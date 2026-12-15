@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { injectSnapshot, seoCopy, formatDate } = require("../scripts/inject-snapshot.js");
+const { injectSnapshot, seoCopy, formatDate } = require("../scripts/build/inject-snapshot.js");
 
 const root = path.join(__dirname, "..");
 const template = fs.readFileSync(path.join(root, "public/index.html"), "utf8");

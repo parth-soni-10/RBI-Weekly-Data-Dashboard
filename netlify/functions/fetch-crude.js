@@ -1,7 +1,7 @@
 const { get: httpGet, UA } = require("./_utils/http");
 const { withCache } = require("./_utils/cache");
 const { yahooLastClose } = require("./_utils/yahoo");
-const { datePart } = require("../../scripts/dublin-date");
+const { datePart } = require("../../scripts/lib/dublin-date");
 
 // ─── CONFIG ───────────────────────────────────────────────────
 // Fine to memoize: crude data moves on a daily scale, not per-request. Both the

@@ -59,7 +59,7 @@ httpStub.get = async (url) => {
 const fii = require("../netlify/functions/fetch-fii.js");
 const reer = require("../netlify/functions/fetch-reer.js");
 const gsec = require("../netlify/functions/fetch-gsec.js");
-const snapshot = require("../scripts/snapshot-macro.js");
+const snapshot = require("../scripts/snapshot/snapshot-macro.js");
 
 const NSDL = `
 <table>
@@ -266,7 +266,7 @@ test("a thrown error fails the snapshot check and never the deploy run", () => {
   }
   assert.match(said[0], /check failed: boom/);
   assert.match(said[1], /keeps the snapshot already on disk/);
-  const cli = readFileSync(path.join(ROOT, "scripts", "snapshot-macro.js"), "utf8");
+  const cli = readFileSync(path.join(ROOT, "scripts", "snapshot", "snapshot-macro.js"), "utf8");
   assert.match(cli, /process\.exitCode = reportFailure\(e, options\)/, "the CLI takes the exit code from the mode");
 });
 

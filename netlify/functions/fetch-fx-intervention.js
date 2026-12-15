@@ -13,10 +13,10 @@
 // AUTOMATICALLY - this array is the machine-updated source of truth the
 // function serves:
 //
-//   scripts/update-fwd-monthly.js  → reads the newest Bulletin issue's Table 4A
+//   scripts/fetch/update-fwd-monthly.js  → reads the newest Bulletin issue's Table 4A
 //     (runs in the daily cron + every deploy); --backfill walks every issue
 //     from May 2021 (all 65 month-ends are now official Bulletin figures).
-//   scripts/update-fwd-series.js   → appends/upgrades the Mar/Sep half-yearly
+//   scripts/fetch/update-fwd-series.js   → appends/upgrades the Mar/Sep half-yearly
 //     report anchors; where the two disagree at the same date the half-yearly
 //     report wins (RBI revised some early Bulletin figures, e.g. Sep-2021
 //     reads +49.61bn in the Nov-2021 Bulletin but the report - and later
@@ -49,7 +49,7 @@
 //     history: [ { date: "YYYY-MM", net_fwd, approx?, source } ]
 //   }
 
-const { fetchLatestOfficial } = require("../../scripts/update-fwd-monthly.js");
+const { fetchLatestOfficial } = require("../../scripts/fetch/update-fwd-monthly.js");
 
 const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=86400" };
 
@@ -180,7 +180,7 @@ exports.handler = async () => {
       stopped_reason: status === "stopped"
         ? `The newest published month is ${latest.date}, ${ageDays} days old. The series is stopped; this is the last real figure, not a new one.`
         : null,
-      note: "RBI's net forward position, month-end, USD bn (signed): net assets while long, net liabilities while short. Month-end figures come from the RBI Bulletin's Current Statistics table 4A (Maturity Breakdown of Outstanding Forwards); scripts/update-fwd-monthly.js folds new months into the committed series, and this endpoint also live-checks the newest table. Mar/Sep points are cross-checked to RBI's Half-Yearly FX Reserves Reports. RBI publishes no currency split, so there is no separate euro forward figure.",
+      note: "RBI's net forward position, month-end, USD bn (signed): net assets while long, net liabilities while short. Month-end figures come from the RBI Bulletin's Current Statistics table 4A (Maturity Breakdown of Outstanding Forwards); scripts/fetch/update-fwd-monthly.js folds new months into the committed series, and this endpoint also live-checks the newest table. Mar/Sep points are cross-checked to RBI's Half-Yearly FX Reserves Reports. RBI publishes no currency split, so there is no separate euro forward figure.",
     }),
   };
 };

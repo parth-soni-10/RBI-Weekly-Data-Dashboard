@@ -1,6 +1,6 @@
 // tests/split-files.test.mjs - the two god-file splits that could be proved.
 //
-// `scripts/make-week-pages.js` (787 lines) and `netlify/functions/fetch-data.js`
+// `scripts/build/make-week-pages.js` (787 lines) and `netlify/functions/fetch-data.js`
 // (755) each carried a second job. Both were split without touching the bytes
 // they produce: every week page, the sitemap, /this-week and its embed were
 // regenerated and diffed, and the scraper was run over the same stubbed pages in
@@ -23,8 +23,8 @@ const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8");
 
 test("the week page builders live in scripts/lib/week-pages.js", () => {
   const lib = require("../scripts/lib/week-pages.js");
-  const cli = read("scripts/make-week-pages.js");
-  assert.match(cli, /require\("\.\/lib\/week-pages\.js"\)/);
+  const cli = read("scripts/build/make-week-pages.js");
+  assert.match(cli, /require\("\.\.\/lib\/week-pages\.js"\)/);
   assert.doesNotMatch(cli, /function buildWeekPage\(/, "the CLI no longer carries the template");
   assert.equal(typeof lib.buildWeekPage, "function");
   assert.equal(typeof lib.buildThisWeekPage, "function");

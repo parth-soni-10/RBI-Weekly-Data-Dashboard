@@ -1,4 +1,4 @@
-// scripts/make-rss.js - generate public/feed.xml (RSS 2.0) from rbi-data.json.
+// scripts/build/make-rss.js - generate public/feed.xml (RSS 2.0) from rbi-data.json.
 // Lets people subscribe to "new RBI week published" in any reader without
 // visiting the dashboard. Runs in the weekly refresh (npm run fetch:data, and
 // the Friday workflow), so every refresh ships a feed whose newest item
@@ -15,9 +15,9 @@ const path = require('path');
 const SITE = process.env.RSS_SITE_URL || 'https://rbiweeklydashboard.pages.dev/';
 // CLI paths only: the weekly refresh hands buildFeedFile() the rbi-data text it
 // just built. `__dirname` does not exist in a Worker, so the guard keeps this
-// module importable there (same trap as scripts/update-fwd-monthly.js).
-const SRC = typeof __dirname === 'string' ? path.join(__dirname, '..', 'public', 'rbi-data.json') : '';
-const OUT = typeof __dirname === 'string' ? path.join(__dirname, '..', 'public', 'feed.xml') : '';
+// module importable there (same trap as scripts/fetch/update-fwd-monthly.js).
+const SRC = typeof __dirname === 'string' ? path.join(__dirname, '..', '..', 'public', 'rbi-data.json') : '';
+const OUT = typeof __dirname === 'string' ? path.join(__dirname, '..', '..', 'public', 'feed.xml') : '';
 
 const esc = s => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')

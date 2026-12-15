@@ -1,13 +1,13 @@
 // scripts/lib/week-pages.js - the page builders behind `npm run pages`.
 //
-// `scripts/make-week-pages.js` had grown to nearly 800 lines: three page
+// `scripts/build/make-week-pages.js` had grown to nearly 800 lines: three page
 // templates, their shared helpers, the sitemap and the file I/O. This file is
 // the templates and helpers; the CLI keeps the sitemap dates and the writes.
 // Every byte these functions produce is unchanged - the split was proved by
 // generating all week pages before and after and diffing them.
 
 const { publicationOf, formatNumber, formatDay } = require("../../netlify/functions/_utils/common");
-const { datePart } = require("../sitemap-dates.js");
+const { datePart } = require("./sitemap-dates.js");
 
 const DEFAULT_SITE = "https://rbiweeklydashboard.pages.dev";
 const WEEK_DIR = "public/forex-reserves";

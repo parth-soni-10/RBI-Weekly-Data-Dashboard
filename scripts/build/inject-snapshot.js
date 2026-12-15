@@ -1,5 +1,5 @@
-const { build: buildChanges, render: renderChanges } = require("../public/week-changes.js");
-const { formatNumber, formatDay } = require("../netlify/functions/_utils/common");
+const { build: buildChanges, render: renderChanges } = require("../../public/week-changes.js");
+const { formatNumber, formatDay } = require("../../netlify/functions/_utils/common");
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 

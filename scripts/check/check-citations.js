@@ -10,8 +10,8 @@
  * 404 while the page still called them the audited statements. This is the
  * live half of that guard.
  *
- *   node scripts/check-citations.js            # check, exit 1 on a dead link
- *   node scripts/check-citations.js --update   # check, then rewrite the snapshot
+ *   node scripts/check/check-citations.js            # check, exit 1 on a dead link
+ *   node scripts/check/check-citations.js --update   # check, then rewrite the snapshot
  *
  * A Range request keeps it cheap: the Trust Deed alone is 26 MB, and only the
  * status, the content type and the first bytes matter here. Run it weekly
@@ -27,9 +27,9 @@
  */
 const fs = require("fs");
 const path = require("path");
-const { dublinDate } = require("./dublin-date");
+const { dublinDate } = require("../lib/dublin-date");
 
-const ROOT = path.join(__dirname, "..");
+const ROOT = path.join(__dirname, "..", "..");
 const PUBLIC = path.join(ROOT, "public");
 const FIXTURE = path.join(ROOT, "tests", "fixtures", "pmcares-links.json");
 
@@ -154,7 +154,7 @@ async function checkOne(url) {
 
 /**
  * The Dublin calendar day, the repo's own rule for a published date
- * (scripts/dublin-date.js - not a second copy of the zone rule).
+ * (scripts/lib/dublin-date.js - not a second copy of the zone rule).
  */
 function today() {
   return dublinDate(new Date());
@@ -214,7 +214,7 @@ async function main() {
       `${JSON.stringify(
         {
           checked_at: checkedAt,
-          note: `Saved status of every PM CARES link on the site, checked with a GET on ${checkedAt} by scripts/check-citations.js. The test suite reads this snapshot instead of the network, so the check is deterministic. Re-run \`npm run citations -- --update\` when the Fund changes its download folder.`,
+          note: `Saved status of every PM CARES link on the site, checked with a GET on ${checkedAt} by scripts/check/check-citations.js. The test suite reads this snapshot instead of the network, so the check is deterministic. Re-run \`npm run citations -- --update\` when the Fund changes its download folder.`,
           links,
         },
         null,

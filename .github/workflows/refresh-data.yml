@@ -101,7 +101,7 @@ jobs:
       # above just wrote. Every view on `/` is a #fragment, which a search engine
       # treats as the same URL, so these pages are what let a single week rank.
       - name: Build the dated week pages and sitemap
-        run: node scripts/make-week-pages.js
+        run: node scripts/build/make-week-pages.js
 
       # Deliberately NOT one of the plan's steps: it walks the WSS archive with
       # deliberate delays, it is a one-shot backfill of the reserves
@@ -113,7 +113,7 @@ jobs:
       # persists after every filled week. Exit code stays 0 either way, so a hot
       # limiter just means the backlog resumes on a later run.
       - name: Backfill reserves decomposition fields (FCA/SDR/IMF)
-        run: node scripts/backfill-decomp.js
+        run: node scripts/fetch/backfill-decomp.js
 
       - name: Commit updated data (if changed)
         run: |
@@ -176,13 +176,13 @@ jobs:
       #   • can the DEPLOYED live check produce a week from the edge? RBI's file
       #     CDN is unreachable there, so the HTML-view fallback is what has to
       #     answer - an errorCode instead of a record means Reload is showing
-      #     "live week check unavailable" again. scripts/verify-live.js asks the
+      #     "live week check unavailable" again. scripts/check/verify-live.js asks the
       #     deployed function and judges the answer with judgeLive():
       #     `not_published` is a pass, `source_unreachable` is not.
       # A guard that fires is an error line plus a red run (and the usual
       # Actions failure mail), which is the alarm this pipeline did not have.
       - name: Guard the data path (freshness + live check)
-        run: node scripts/verify-live.js
+        run: node scripts/check/verify-live.js
 
       - name: Fail the run if a refresh step did
         if: steps.refresh.outputs.status != '0'

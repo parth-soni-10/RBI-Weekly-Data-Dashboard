@@ -26,17 +26,17 @@
 //     magic bytes, retries once after a cool-down, and reports weeks blocked
 //     by the challenge distinctly from unparseable ones.
 //
-// Run: node scripts/backfill-decomp.js [--dry-run] [--limit N]
+// Run: node scripts/fetch/backfill-decomp.js [--dry-run] [--limit N]
 //   --limit N   process at most N weeks this invocation (the script persists
 //               after every filled week, so repeated invocations resume where
 //               the last left off - useful under tight timeouts).
 
 const fs = require("fs");
 const path = require("path");
-const { get } = require("../netlify/functions/_utils/http");
-const { _findExcelUrls, _parseReservesExcel } = require("../netlify/functions/fetch-data");
+const { get } = require("../../netlify/functions/_utils/http");
+const { _findExcelUrls, _parseReservesExcel } = require("../../netlify/functions/fetch-data");
 
-const DATA = path.join(__dirname, "..", "public", "rbi-data.json");
+const DATA = path.join(__dirname, "..", "..", "public", "rbi-data.json");
 const WSS = "https://www.rbi.org.in/Scripts/WSSViewDetail.aspx?TYPE=Basic&PARAM1=";
 
 const dryRun = process.argv.includes("--dry-run");

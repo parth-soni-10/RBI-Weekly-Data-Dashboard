@@ -27,9 +27,9 @@
  *     page can show the last real value and its date.
  *
  * Usage:
- *   node scripts/snapshot-macro.js                 # write public/macro-snapshot.json
- *   node scripts/snapshot-macro.js --check         # report, write nothing
- *   node scripts/snapshot-macro.js --only=gsec,crude
+ *   node scripts/snapshot/snapshot-macro.js                 # write public/macro-snapshot.json
+ *   node scripts/snapshot/snapshot-macro.js --check         # report, write nothing
+ *   node scripts/snapshot/snapshot-macro.js --only=gsec,crude
  *
  * `--check` exits 1 on a problem, including a builder that throws. A plain run
  * always exits 0: it feeds the deploy and must keep the site up.
@@ -37,9 +37,9 @@
 
 const fs = require("fs");
 const path = require("path");
-const { STATUS, statusOfPayload, sourceEntry, keptEntry } = require("../netlify/functions/_utils/status.js");
+const { STATUS, statusOfPayload, sourceEntry, keptEntry } = require("../../netlify/functions/_utils/status.js");
 
-const ROOT = path.join(__dirname, "..");
+const ROOT = path.join(__dirname, "..", "..");
 const OUT = "public/macro-snapshot.json";
 
 /**
@@ -220,7 +220,7 @@ async function buildMacroSnapshot({ priorText = null, timeoutMs = SOURCE_TIMEOUT
 
   const doc = {
     fetched_at: iso(),
-    generated_by: "scripts/snapshot-macro.js",
+    generated_by: "scripts/snapshot/snapshot-macro.js",
     note: "Committed by the weekly GitHub Action (refresh-data.yml). A source marked stale kept its last good copy; fetched_at says when that copy was taken.",
     sources,
     em,

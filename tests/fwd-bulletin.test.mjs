@@ -1,6 +1,6 @@
 // tests/fwd-bulletin.test.mjs - one way to share the Bulletin read.
 //
-// fetch-fwd-latest.js is a deployed function; scripts/update-fwd-monthly.js is a
+// fetch-fwd-latest.js is a deployed function; scripts/fetch/update-fwd-monthly.js is a
 // build CLI that writes a source file. The function used to require the CLI to
 // reuse one parser, which bundled build code into the function. The read now
 // lives in _utils/fwd-bulletin.js and both sides import it.
@@ -41,8 +41,8 @@ test("the function reads the shared module, never the build script", () => {
 });
 
 test("the build script uses the same read and keeps only the write half", () => {
-  const script = readFileSync(path.join(ROOT, "scripts", "update-fwd-monthly.js"), "utf8");
-  assert.match(script, /require\("\.\.\/netlify\/functions\/_utils\/fwd-bulletin\.js"\)/);
+  const script = readFileSync(path.join(ROOT, "scripts", "fetch", "update-fwd-monthly.js"), "utf8");
+  assert.match(script, /require\("\.\.\/\.\.\/netlify\/functions\/_utils\/fwd-bulletin\.js"\)/);
   assert.doesNotMatch(script, /^function parseFwdTable/m, "one copy of the parser");
   assert.match(script, /^async function buildFwdMonthlyFile/m, "the write half stays here");
 });

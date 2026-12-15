@@ -1,7 +1,7 @@
 // tests/macro-status.test.mjs - one status, one meaning.
 //
 // A stored macro source used to carry two independent facts, `status` and
-// `stale`, written at four places in scripts/snapshot-macro.js. They could
+// `stale`, written at four places in scripts/snapshot/snapshot-macro.js. They could
 // disagree: a `stopped` source was stored with `stale: false`, and a `partial`
 // answer - a real reading missing part of its set - was stored as `ok`. A page
 // reading the record could say "stopped" and "fresh" at the same time.
@@ -82,7 +82,7 @@ const httpStub = {
 };
 require.cache[httpPath] = { id: httpPath, filename: httpPath, loaded: true, exports: httpStub };
 
-const snapshot = require("../scripts/snapshot-macro.js");
+const snapshot = require("../scripts/snapshot/snapshot-macro.js");
 const GOOD = JSON.stringify({
   sources: {
     gsec: {

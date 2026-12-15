@@ -21,7 +21,7 @@
 // shows "-", never a guess.
 //
 // A failed fetch answers `status: "unavailable"` with no figure, so the weekly
-// snapshot keeps its last good copy (`scripts/snapshot-macro.js`) instead of
+// snapshot keeps its last good copy (`scripts/snapshot/snapshot-macro.js`) instead of
 // publishing a stale number as a new one.
 //
 // Override: set REPO_TAX_OVERRIDE env var as JSON

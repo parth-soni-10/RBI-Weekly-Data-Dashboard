@@ -6,8 +6,8 @@
  *   node tools/build-sitemap-dates.mjs --print    show old and new, write nothing
  *   node tools/build-sitemap-dates.mjs --check    fail when the file disagrees with git
  *
- * The rules live in scripts/sitemap-dates.js and are shared with
- * scripts/make-week-pages.js (which writes the sitemap) and
+ * The rules live in scripts/lib/sitemap-dates.js and are shared with
+ * scripts/build/make-week-pages.js (which writes the sitemap) and
  * tools/deploy-pages.mjs (the build command, which applies them before staging).
  *
  * --check exits 0 when every written page's <lastmod> equals its commit date,
@@ -18,7 +18,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import datesModule from "../scripts/sitemap-dates.js";
+import datesModule from "../scripts/lib/sitemap-dates.js";
 
 const {
   SITEMAP,

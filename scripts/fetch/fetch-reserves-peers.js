@@ -20,13 +20,13 @@
  * repo and is marked stale; if there is nothing to keep it is listed in
  * `missing` with the reason, and the table and page say so rather than pad it.
  *
- * Usage: node scripts/fetch-reserves-peers.js   (npm run peers)
+ * Usage: node scripts/fetch/fetch-reserves-peers.js   (npm run peers)
  */
 const fs = require("fs");
 const path = require("path");
-const { formatNumber } = require("../netlify/functions/_utils/common");
+const { formatNumber } = require("../../netlify/functions/_utils/common");
 
-const ROOT = path.join(__dirname, "..");
+const ROOT = path.join(__dirname, "..", "..");
 const OUT = path.join(ROOT, "public/reserves-peers.json");
 const INDEX = path.join(ROOT, "public/index.html");
 
@@ -109,7 +109,7 @@ async function buildPeersPayload({ priorText = null, fetchImpl = fetch, log = ()
 
   const years = [...new Set(countries.flatMap((c) => c.series.map((p) => p.date)))].sort();
   return {
-    generated_by: "scripts/fetch-reserves-peers.js",
+    generated_by: "scripts/fetch/fetch-reserves-peers.js",
     fetched_at: new Date().toISOString(),
     source: SOURCE,
     source_url: "https://api.worldbank.org/v2/country/IND;BRA;CHN;RUS/indicator/" + INDICATOR,

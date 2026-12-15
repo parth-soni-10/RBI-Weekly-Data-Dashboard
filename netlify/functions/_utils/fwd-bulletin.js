@@ -3,14 +3,14 @@
 // WHY
 //
 // `netlify/functions/fetch-fwd-latest.js` (the Reload button's live forward-book
-// check) used to `require("../../scripts/update-fwd-monthly.js")`. That worked,
+// check) used to `require("../../scripts/fetch/update-fwd-monthly.js")`. That worked,
 // but it bundled a build CLI - file paths, a backfill walk, a write to a source
 // file - into a deployed function to reuse one parser. Two paths, one file.
 //
 // The reading half lives here now: discover the newest "4A. Maturity Breakdown
 // (by Residual Maturity) of Outstanding Forwards of RBI" table, read it, parse
 // it. The function imports this module. The build script
-// (scripts/update-fwd-monthly.js) imports the same module for the same read and
+// (scripts/fetch/update-fwd-monthly.js) imports the same module for the same read and
 // keeps the writing half to itself. Shared one way: function code never depends
 // on build code.
 

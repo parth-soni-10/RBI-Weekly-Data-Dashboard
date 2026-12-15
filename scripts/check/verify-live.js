@@ -1,4 +1,4 @@
-// scripts/verify-live.js - the two guards that make a broken data path loud.
+// scripts/check/verify-live.js - the two guards that make a broken data path loud.
 //
 // Run by the weekly workflow AFTER it commits, so a partial run still ships
 // whatever did change while the job reports red. Both questions a silent
@@ -30,8 +30,8 @@
 
 const fs = require("fs");
 const path = require("path");
-const { FALLBACK_MAX_DAYS, savedAgeDays, staleValueWarning } = require("./snapshot-macro.js");
-const { publicationOf } = require("../netlify/functions/_utils/common.js");
+const { FALLBACK_MAX_DAYS, savedAgeDays, staleValueWarning } = require("../snapshot/snapshot-macro.js");
+const { publicationOf } = require("../../netlify/functions/_utils/common.js");
 
 // Days after the newest week's PUBLICATION Friday. A healthy pipeline is 0-7
 // days past the newest publication whatever day the guard runs (the weekly job
@@ -41,8 +41,8 @@ const { publicationOf } = require("../netlify/functions/_utils/common.js");
 // this is measured on the publication date, not the as-on date.
 const MAX_AGE_DAYS = 8;
 const SITE = process.env.LIVE_SITE_URL || "https://rbiweeklydashboard.pages.dev";
-const DATA_FILE = path.join(__dirname, "..", "public", "rbi-data.json");
-const MACRO_FILE = path.join(__dirname, "..", "public", "macro-snapshot.json");
+const DATA_FILE = path.join(__dirname, "..", "..", "public", "rbi-data.json");
+const MACRO_FILE = path.join(__dirname, "..", "..", "public", "macro-snapshot.json");
 // A fresh push is deployed a minute or two after it lands, so a first answer
 // that looks broken is retried once before it fails the run - otherwise the
 // guard would report the previous deployment's code whenever it ships a fix.

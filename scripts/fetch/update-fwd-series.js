@@ -25,7 +25,7 @@
  * the result, while the CLI writes it to `FWD_FN`.
  *
  * Usage:
- *   node scripts/update-fwd-series.js
+ *   node scripts/fetch/update-fwd-series.js
  *   npm run update:fwd
  */
 const fs = require("fs");
@@ -38,7 +38,7 @@ const path = require("path");
 // CLI's default path under Node and leaves FN empty where there is no filesystem;
 // nothing the builder does reads it.
 const FN = process.env.FWD_FN
-  || (typeof __dirname === "string" ? path.join(__dirname, "..", "netlify", "functions", "fetch-fx-intervention.js") : "");
+  || (typeof __dirname === "string" ? path.join(__dirname, "..", "..", "netlify", "functions", "fetch-fx-intervention.js") : "");
 const INDEX_URL = "https://www.rbi.org.in/scripts/HalfYearlyPublications.aspx?head=Report%20on%20Foreign%20Exchange%20Reserves";
 const REPORT_URL = id => `https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=${id}`;
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36";

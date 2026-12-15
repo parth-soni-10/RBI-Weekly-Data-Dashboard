@@ -3,9 +3,9 @@
 // The stale-value warning used to cover the World Bank debt fallback and the
 // GST month only. The other four guarded sources (FII, the forward book, the
 // 10-year G-Sec yield and REER) could sit two months old on the page with no
-// sign. `scripts/verify-live.js` now ages all six through one rule
+// sign. `scripts/check/verify-live.js` now ages all six through one rule
 // (`FALLBACK_MAX_DAYS = 45`, `savedAgeDays()`, `staleValueWarning()` in
-// scripts/snapshot-macro.js) and names the source in the line.
+// scripts/snapshot/snapshot-macro.js) and names the source in the line.
 //
 // These tests pin the line itself, offline: a 92-day-old value warns for every
 // one of the six, a 29-day-old one warns for none, the warning names the right
@@ -19,8 +19,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(import.meta.url);
-const guards = require("../scripts/verify-live.js");
-const snapshot = require("../scripts/snapshot-macro.js");
+const guards = require("../scripts/check/verify-live.js");
+const snapshot = require("../scripts/snapshot/snapshot-macro.js");
 
 const NOW = new Date("2026-12-13T00:00:00Z");
 const dayAgo = (n) => new Date(NOW.getTime() - n * 86400000).toISOString().slice(0, 10);
@@ -91,11 +91,11 @@ test("a monthly value ages from the last day of its month", () => {
 });
 
 test("a stale value warns, and a value-age check that cannot run fails", () => {
-  const src = readFileSync(path.join(ROOT, "scripts", "verify-live.js"), "utf8");
+  const src = readFileSync(path.join(ROOT, "scripts", "check", "verify-live.js"), "utf8");
   assert.match(
     src,
-    /if \(!fresh\.ok \|\| !stale\.ok \|\| !live\.ok \|\| !statics\.ok\)/,
-    "the four data-path checks fail a run; a stale value sets no ok:false",
+    /if \(!fresh\.ok \|\| !stale\.ok \|\| !live\.ok \|\| !week\.ok \|\| !statics\.ok\)/,
+    "the five data-path checks fail a run, the live week check included; a stale value sets no ok:false",
   );
   assert.match(src, /console\.log\(`::warning::\$\{warning\}`\)/, "each stale source prints a warning annotation");
 });
