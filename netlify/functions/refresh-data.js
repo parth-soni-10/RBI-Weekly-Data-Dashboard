@@ -168,6 +168,10 @@ const STEPS = [
     id: "fwd-monthly",
     path: FX_INTERVENTION,
     label: "Forward-book Bulletin Table 4A",
+    // It edits the same file as fwd-series and must see the half-yearly anchor
+    // first. `needs` states that here: moving this step above fwd-series makes
+    // the driver skip it and say why, instead of building from an older file.
+    needs: ["fwd-series"],
     run: ({ priorText }) => buildFwdMonthlyFile(priorText),
   },
   {

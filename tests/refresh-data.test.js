@@ -177,6 +177,39 @@ test("the feed and seo steps name rbi-data, so the order is explicit, not array 
   assert.deepEqual(io.commits[0].files.map((f) => f.path), [RBI], "the feed is not built from a stale file");
 });
 
+test("the two forward-book steps agree: fwd-monthly needs fwd-series and comes after it", async () => {
+  const order = STEPS.map((s) => s.id);
+  const series = STEPS.find((s) => s.id === "fwd-series");
+  const monthly = STEPS.find((s) => s.id === "fwd-monthly");
+  assert.deepEqual(monthly.needs, ["fwd-series"], "fwd-monthly must declare its dependency");
+  assert.ok(order.indexOf("fwd-series") < order.indexOf("fwd-monthly"), "fwd-series must come first");
+
+  // Every dependency any step names must come before it in the array, so a
+  // reorder that changes what a step reads fails here instead of going quiet.
+  const bad = [];
+  for (const [i, s] of STEPS.entries()) {
+    for (const need of s.needs || []) {
+      const at = order.indexOf(need);
+      if (at < 0 || at > i) bad.push(`${s.id} needs ${need} (at ${at}, before it? ${at < i})`);
+    }
+  }
+  assert.deepEqual(bad, [], "needs and step order disagree");
+
+  // Move fwd-monthly above fwd-series: the driver skips it and says why.
+  const io = fakeIo({ "netlify/functions/fetch-fx-intervention.js": "const FWD_SERIES = [a];" });
+  const summary = await runRefresh({
+    io,
+    steps: [
+      { ...monthly, run: async () => ({ text: "should not run", detail: "" }) },
+      { ...series, run: async () => ({ text: "anchor first", detail: "" }) },
+    ],
+  });
+  assert.equal(summary.steps[0].id, "fwd-monthly");
+  assert.equal(summary.steps[0].status, "skipped");
+  assert.match(summary.steps[0].detail, /needs fwd-series first/);
+  assert.equal(summary.steps[1].status, "updated", "fwd-series still runs");
+});
+
 test("a failed commit is reported as such", async () => {
   const io = fakeIo({ [RBI]: "old" });
   io.commit = async () => ({ ok: false, error: "ref: HTTP 422 - Update is not a fast forward" });
