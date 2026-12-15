@@ -323,7 +323,14 @@ async function startFetch() {
     await mergeLiveUpdates();
     await refreshLiveSeries();
   } catch (err) {
-    document.getElementById('empty').hidden = false;
+    // The baked cards stay on screen from first paint (item 412). Label them
+    // as the last saved snapshot and clear any loading text, so a failed load
+    // never leaves a blank block or a "Loading..." line sitting there.
+    const vintage = document.getElementById('data-vintage');
+    if (vintage) {
+      vintage.textContent = 'Showing the last saved snapshot - the latest data could not be loaded.';
+      vintage.classList.add('stale');
+    }
     appendLog(navigator.onLine ? `✗ Could not load data: ${err.message}` : '✗ Offline - showing the last data this device cached (the service worker serves the newest saved week).', 'err');
     setStatus('error');
   }
