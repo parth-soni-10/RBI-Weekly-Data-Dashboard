@@ -114,7 +114,7 @@ test("a failed fetch keeps the last good GST value in the snapshot", async () =>
   const prior = {
     sources: {
       tax: {
-        label: "CBIC tax receipts (PIB)",
+        label: "GST receipts (GSTN monthly statistics)",
         status: "ok",
         stale: false,
         fetched_at: "2026-12-12T00:00:00.000Z",

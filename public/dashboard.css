@@ -391,7 +391,7 @@
   --jr-active-text: #18181b;
   --jr-gap: 8px;
   --jr-radius: 18px;
-  --jr-h: 36px;
+  --jr-h: 44px;
   --jr-font: 13px;
   --jr-px: 16px;
   --jr-pad-x: 0px;
@@ -506,7 +506,7 @@
   --rs-thumb: #fafafa;
   --rs-thumb-radius: 7px;
   --rs-inset: 3px;
-  --rs-h: 36px;
+  --rs-h: 44px;
   --rs-font: 13px;
   --rs-pad: 14px;
   --rs-min: 44px;
@@ -692,7 +692,7 @@
   fill: var(--ac-ink, currentColor);
   opacity: .55;
   font-family: inherit;
-  font-size: 10.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   letter-spacing: .02em;
 }
@@ -722,7 +722,7 @@
 }
 
 .ac-tip-label {
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: .04em;
   text-transform: uppercase;
   opacity: .6;
@@ -755,7 +755,7 @@
 .ac-live {
   margin: 6px 0 0;
   min-height: 1.4em;
-  font-size: 11.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--ac-ink, currentColor);
 }
@@ -1421,7 +1421,7 @@ label:has(> .squish-switch__input:checked) .squish-switch__track {
   border-color: var(--fw-line-front, rgba(148, 163, 184, .5));
 }
 
-.fw-label { font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; opacity: .72; }
+.fw-label { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; opacity: .72; }
 .fw-value { font-size: 26px; line-height: 1.18; font-weight: 600; letter-spacing: -.01em; }
 .fw-change { font-size: 12.5px; line-height: 1.4; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .fw-change[data-fw-dir='up'] { color: var(--fw-up, #2fb67c); }

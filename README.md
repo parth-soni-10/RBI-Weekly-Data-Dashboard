@@ -18,8 +18,8 @@ A 30-second trailer - click the poster to play:
 - **Context** - crude-oil import estimates, FII flows, the repo path with the live 10Y yield, REER, reserves composition, and RBI and Fed decisions marked on the rupee chart
 - **The world's biggest borrowers** - a quarterly World Bank ranking of external debt, with India's rank, its maturity split and a debt-to-reserves cover comparison
 - **A PM CARES section** - a snapshot of the COVID-era relief fund from its audited accounts
-- **Zoomable charts, PNG export, sticky headers, date filters, keys 1–5 and a हि/EN toggle**
-- **Installable and offline-friendly** - the last week it fetched still renders when the network is down
+- **Zoomable charts, PNG export, sticky headers, date filters and keys 1–5**
+- **Installable and offline-friendly** - the app shell opens offline; data loads once the connection returns
 
 ## How it stays current
 
