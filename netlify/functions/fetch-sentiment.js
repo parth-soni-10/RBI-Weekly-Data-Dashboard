@@ -43,7 +43,7 @@
 
 const { get, parseNum } = require("./_utils/http");
 const { withCache } = require("./_utils/cache");
-const { yahooChartUrl } = require("./_utils/common");
+const { yahooChartUrl, cacheHeaders } = require("./_utils/common");
 
 const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=900" };
 
@@ -266,14 +266,14 @@ exports.handler = async () => {
   try {
     const payload = await withCache("fg:" + new Date().toISOString().slice(0, 13), TTL_MS, buildPayload);
     lastGood = payload;
-    return { statusCode: 200, headers: CORS, body: JSON.stringify(payload) };
+    return { statusCode: 200, headers: cacheHeaders(CORS, payload.status), body: JSON.stringify(payload) };
   } catch (e) {
     if(lastGood){
       const p = { ...lastGood, status: "static fallback",
         note: "Live quotes unreachable (" + String(e.message || e) + ") - showing the last successful meter (" + lastGood.fetched_at + ")." };
-      return { statusCode: 200, headers: CORS, body: JSON.stringify(p) };
+      return { statusCode: 200, headers: cacheHeaders(CORS, p.status), body: JSON.stringify(p) };
     }
-    return { statusCode: 200, headers: CORS, body: JSON.stringify({
+    return { statusCode: 200, headers: cacheHeaders(CORS, "unavailable"), body: JSON.stringify({
       fetched_at: new Date().toISOString(),
       source: "Yahoo Finance (server-side)",
       score: null, label: null, change: null, as_of: null,

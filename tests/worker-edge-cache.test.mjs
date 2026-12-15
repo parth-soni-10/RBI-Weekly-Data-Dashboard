@@ -18,44 +18,63 @@ import assert from "node:assert/strict";
 
 import worker, { storeable } from "../functions/_router.js";
 
-const response = (headers) => new Response("{}", { headers });
+const response = (headers, body = "{}") => new Response(body, { headers });
 
 const allows = (cacheControl, extra = {}) =>
   storeable(response({ "Cache-Control": cacheControl, ...extra }));
 
-test("a handler that declares a public lifetime is stored", () => {
-  assert.equal(allows("public, max-age=900"), true, "the data-* endpoints");
-  assert.equal(allows("public, max-age=86400"), true);
-  assert.equal(allows("public, max-age=120"), true);
-  assert.equal(allows("public, max-age=900, must-revalidate"), true);
-  assert.equal(allows("PUBLIC, MAX-AGE=900"), true, "casing is not policy");
+const jsonStatus = (status) =>
+  storeable(new Response(JSON.stringify({ status }), {
+    headers: { "Cache-Control": "public, max-age=900", "Content-Type": "application/json" },
+  }));
+
+test("a handler that declares a public lifetime is stored", async () => {
+  assert.equal(await allows("public, max-age=900"), true, "the data-* endpoints");
+  assert.equal(await allows("public, max-age=86400"), true);
+  assert.equal(await allows("public, max-age=120"), true);
+  assert.equal(await allows("public, max-age=900, must-revalidate"), true);
+  assert.equal(await allows("PUBLIC, MAX-AGE=900"), true, "casing is not policy");
 });
 
-test("a no-store response is never stored", () => {
+test("a no-store response is never stored", async () => {
   // data-sync (reads and writes) and every error path in the data-* handlers.
-  assert.equal(allows("no-store"), false);
-  assert.equal(allows("public, max-age=900, no-store"), false, "no-store wins");
-  assert.equal(allows("no-store, public, max-age=900"), false);
+  assert.equal(await allows("no-store"), false);
+  assert.equal(await allows("public, max-age=900, no-store"), false, "no-store wins");
+  assert.equal(await allows("no-store, public, max-age=900"), false);
 });
 
-test("a response nothing asked to be cached is not stored", () => {
-  assert.equal(storeable(response({})), false, "no Cache-Control at all");
-  assert.equal(allows(""), false);
-  assert.equal(allows("max-age=900"), false, "private is the default");
-  assert.equal(allows("private, max-age=900"), false);
-  assert.equal(allows("no-cache"), false);
+test("a response nothing asked to be cached is not stored", async () => {
+  assert.equal(await storeable(response({})), false, "no Cache-Control at all");
+  assert.equal(await allows(""), false);
+  assert.equal(await allows("max-age=900"), false, "private is the default");
+  assert.equal(await allows("private, max-age=900"), false);
+  assert.equal(await allows("no-cache"), false);
 });
 
-test("a zero or unparseable lifetime is not stored", () => {
-  assert.equal(allows("public, max-age=0"), false);
-  assert.equal(allows("public"), false);
-  assert.equal(allows("public, max-age=soon"), false);
+test("a zero or unparseable lifetime is not stored", async () => {
+  assert.equal(await allows("public, max-age=0"), false);
+  assert.equal(await allows("public"), false);
+  assert.equal(await allows("public, max-age=soon"), false);
 });
 
-test("a response that sets a cookie is not stored", () => {
+test("a response that sets a cookie is not stored", async () => {
   // The colo cache is shared across visitors, so a Set-Cookie response must
   // never be handed to the next one.
-  assert.equal(allows("public, max-age=900", { "Set-Cookie": "a=b" }), false);
+  assert.equal(await allows("public, max-age=900", { "Set-Cookie": "a=b" }), false);
+});
+
+test("a 2xx JSON payload whose own status is a failure is not stored", async () => {
+  // Item 406: a handler that forgot no-store still cannot park a failed read in
+  // the colo cache for its max-age.
+  for (const status of ["unavailable", "stopped", "static fallback", "error", "no_recent_data"]) {
+    assert.equal(await jsonStatus(status), false, `status "${status}" is a failure, not a reading`);
+  }
+  assert.equal(await jsonStatus("ok"), true, "a real reading is stored as before");
+  assert.equal(await jsonStatus("partial"), true, "a partial reading is still a real reading");
+  const noStatus = new Response(JSON.stringify({ records: [] }), {
+    headers: { "Cache-Control": "public, max-age=900", "Content-Type": "application/json" },
+  });
+  assert.equal(await storeable(noStatus), true, "a JSON body with no status field is left to the header rule");
 });
 
 // ---------------------------------------------------------------------------

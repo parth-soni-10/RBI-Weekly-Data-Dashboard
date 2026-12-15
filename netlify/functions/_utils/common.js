@@ -64,4 +64,16 @@ function formatDay(isoDate, { month = "long", locale = "en-GB" } = {}) {
   });
 }
 
-module.exports = { publicationOf, yahooChartUrl, formatNumber, formatDay };
+/**
+ * The HTTP headers for one payload: only a payload whose own `status` is a real
+ * reading ("ok" or "partial") may be cached at the edge. Every other status -
+ * unavailable, stopped, "static fallback", error - is a failure answer and is
+ * sent with `Cache-Control: no-store`, so one failed read cannot sit in the
+ * colo cache for the handler's max-age (item 406).
+ */
+const CACHEABLE_STATUSES = Object.freeze(["ok", "partial"]);
+function cacheHeaders(base, status) {
+  return CACHEABLE_STATUSES.includes(status) ? base : { ...base, "Cache-Control": "no-store" };
+}
+
+module.exports = { publicationOf, yahooChartUrl, formatNumber, formatDay, cacheHeaders, CACHEABLE_STATUSES };

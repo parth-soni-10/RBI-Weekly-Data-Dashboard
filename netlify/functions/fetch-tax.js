@@ -30,6 +30,7 @@
 // CORS: open.
 
 const { get } = require("./_utils/http");
+const { cacheHeaders } = require("./_utils/common");
 const XLSX = require("node-xlsx");
 
 const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=86400" };
@@ -97,7 +98,7 @@ function publishedAt(month) {
 }
 
 function json(body) {
-  return { statusCode: 200, headers: CORS, body: JSON.stringify(body) };
+  return { statusCode: 200, headers: cacheHeaders(CORS, body && body.status), body: JSON.stringify(body) };
 }
 
 exports.handler = async () => {

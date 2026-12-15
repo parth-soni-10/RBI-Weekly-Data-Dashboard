@@ -541,6 +541,8 @@ exports.handler = async (event) => {
     "Content-Type": "application/json",
     "Cache-Control": "public, max-age=120", // 2 min edge/browser cache
   };
+  // A failure answer (status: "error") is never cached at the edge.
+  const NO_STORE = { ...CORS, "Cache-Control": "no-store" };
 
   if (event.httpMethod === "OPTIONS") {
     return { statusCode: 204, headers: CORS, body: "" };
@@ -556,7 +558,7 @@ exports.handler = async (event) => {
         fetchYahooPrice("CL=F"),
       ]);
       if (brentRes.price === null && wtiRes.price === null) {
-        return { statusCode: 502, headers: CORS, body: JSON.stringify({ status: "error", error: "Yahoo Finance unavailable - retry in a few minutes" }) };
+        return { statusCode: 502, headers: NO_STORE, body: JSON.stringify({ status: "error", error: "Yahoo Finance unavailable - retry in a few minutes" }) };
       }
       return {
         statusCode: 200, headers: CORS,
@@ -643,7 +645,7 @@ exports.handler = async (event) => {
 
   } catch (err) {
     return {
-      statusCode: 500, headers: CORS,
+      statusCode: 500, headers: NO_STORE,
       body: JSON.stringify({ status: "error", error: "crude fetch failed - " + err.message + "; retry shortly" }),
     };
   }

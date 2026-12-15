@@ -50,6 +50,7 @@
 //   }
 
 const { fetchLatestOfficial } = require("../../scripts/fetch/update-fwd-monthly.js");
+const { cacheHeaders } = require("./_utils/common");
 
 const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=86400" };
 
@@ -166,7 +167,7 @@ exports.handler = async () => {
 
   return {
     statusCode: 200,
-    headers: CORS,
+    headers: cacheHeaders(CORS, status),
     body: JSON.stringify({
       fetched_at: new Date().toISOString(),
       source: "RBI Bulletin Table 4A (monthly) - cross-checked to Half-Yearly FX Reserves Reports",

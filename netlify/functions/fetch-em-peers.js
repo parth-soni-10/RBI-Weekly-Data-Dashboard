@@ -26,7 +26,7 @@
 //   }
 
 const { get } = require("./_utils/http");
-const { yahooChartUrl } = require("./_utils/common");
+const { yahooChartUrl, cacheHeaders } = require("./_utils/common");
 
 const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=600" };
 
@@ -70,9 +70,10 @@ exports.handler = async (event) => {
     else errors.push({ code: SYMS[i].code, error: r.reason ? String(r.reason.message || r.reason) : "unknown" });
   });
 
+  const status = peers.length ? (errors.length ? "partial" : "ok") : "unavailable";
   return {
     statusCode: 200,
-    headers: CORS,
+    headers: cacheHeaders(CORS, status),
     body: JSON.stringify({
       fetched_at: new Date().toISOString(),
       source: "Yahoo Finance (proxied server-side by fetch-em-peers)",
@@ -80,7 +81,7 @@ exports.handler = async (event) => {
       interval,
       peers,
       errors,
-      status: peers.length ? (errors.length ? "partial" : "ok") : "unavailable",
+      status,
     }),
   };
 };

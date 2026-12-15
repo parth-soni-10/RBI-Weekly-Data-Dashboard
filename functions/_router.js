@@ -138,12 +138,16 @@ const DATA_PATH = /^\/data\/[^/]+\.json$/;
  * EDGE CACHE - the layer Netlify's CDN used to be.
  *
  * A response is stored only when the handler itself asked for it: `public` with
- * a positive `max-age`, and no `Set-Cookie`. That is deliberately narrower than
- * "anything with a Cache-Control header". Every error path in these handlers
- * sends `no-store`, and data-sync sends `no-store` on its reads as well as its
- * writes, so nothing that should stay fresh is held - the same policy the site
- * had in front of it before. A response we decline to store is simply returned,
- * which is the behaviour without this block.
+ * a positive `max-age`, no `Set-Cookie`, and - when the body is JSON with a
+ * `status` field - a status that is a real reading (`ok` or `partial`). That is
+ * deliberately narrower than "anything with a Cache-Control header": every
+ * failure status (`unavailable`, `stopped`, `static fallback`, `error`) is
+ * refused even if a handler forgot to send `no-store`, so one failed read can
+ * never sit in the colo cache for the handler's max-age (item 406). data-sync
+ * sends `no-store` on its reads as well as its writes, so nothing that should
+ * stay fresh is held - the same policy the site had in front of it before. A
+ * response we decline to store is simply returned, which is the behaviour
+ * without this block.
  *
  * The Cache API takes the entry's lifetime from the response's own Cache-Control,
  * so the handler's `max-age=900` is the TTL again, and no second copy of that
@@ -158,13 +162,31 @@ const DATA_PATH = /^\/data\/[^/]+\.json$/;
 const NO_STORE = /(?:^|,|\s)(?:no-store|private)\b/i;
 const PUBLIC_SHARED = /(?:^|,|\s)public\b/i;
 const MAX_AGE = /max-age\s*=\s*(\d+)/i;
+const CACHEABLE_STATUSES = new Set(["ok", "partial"]);
 
-export function storeable(response) {
+/** A 2xx JSON body whose own `status` field is a failure (anything present that
+    is not `ok` or `partial`). A body with no `status` field is not judged here.
+    The clone is read so the response handed to the cache keeps its body. */
+async function failureStatus(response) {
+  if (response.status < 200 || response.status >= 300) return false;
+  if (!/json/i.test(response.headers.get("Content-Type") || "")) return false;
+  let body;
+  try {
+    body = JSON.parse(await response.clone().text());
+  } catch (_) {
+    return false; // not JSON, or an empty body: leave it to the header rule
+  }
+  const status = body && typeof body === "object" ? body.status : undefined;
+  return status !== undefined && status !== null && !CACHEABLE_STATUSES.has(String(status).toLowerCase());
+}
+
+export async function storeable(response) {
   const cc = response.headers.get("Cache-Control") || "";
   if (!cc || NO_STORE.test(cc) || !PUBLIC_SHARED.test(cc)) return false;
   const ttl = cc.match(MAX_AGE);
   if (!ttl || Number(ttl[1]) <= 0) return false;
-  return !response.headers.has("Set-Cookie");
+  if (response.headers.has("Set-Cookie")) return false;
+  return !(await failureStatus(response));
 }
 
 /** The two calls data-sync made to a Netlify Blob, served from KV. */
@@ -373,7 +395,7 @@ export default {
       // reason a first visitor waits even longer.
       if (edge && ctx) {
         const copy = response.clone();
-        if (storeable(copy)) ctx.waitUntil(caches.default.put(request, copy).catch(() => {}));
+        if (await storeable(copy)) ctx.waitUntil(caches.default.put(request, copy).catch(() => {}));
       }
       return response;
     } catch (error) {
