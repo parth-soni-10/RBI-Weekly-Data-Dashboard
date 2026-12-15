@@ -33,6 +33,22 @@ on:
   workflow_dispatch: {} # manual "Run workflow" button in the Actions tab
   push:
     branches: [main]
+    # Only a push that can change the scrape, its inputs or the generated data
+    # starts a refresh. A docs-only push (README.md, CLAUDE.md, public/llms.txt,
+    # about/contact/privacy pages) does not.
+    paths:
+      - 'netlify/functions/**'
+      - 'scripts/**'
+      - 'functions/**'
+      - 'tools/**'
+      - 'public/*.json'
+      - 'public/week-changes.js'
+      - 'public/index.html'
+      - 'public/feed.xml'
+      - 'public/forex-reserves/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/refresh-data.yml'
 
 permissions:
   contents: write

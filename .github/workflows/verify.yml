@@ -1,0 +1,38 @@
+name: Verify
+
+# Run the repository's own checks on every pull request to main, so a merge
+# cannot land without them. The branch protection on main requires the
+# "Check and test" job below.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check and test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Some tests compare committed dates with git log; a depth-1 clone has no
+          # history for them to read.
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Syntax check
+        run: npm run check
+
+      - name: Tests
+        run: npm test

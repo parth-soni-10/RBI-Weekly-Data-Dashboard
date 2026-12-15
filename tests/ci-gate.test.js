@@ -1,0 +1,65 @@
+// tests/ci-gate.test.js - checks run before a merge, and the refresh starts only
+// for relevant pushes (item 418).
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const ROOT = path.join(__dirname, "..");
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+
+test("every pull request to main runs the syntax check and the test suite", () => {
+  const verify = read(".github/workflows/verify.yml");
+  assert.match(verify, /^name:\s*Verify\s*$/m);
+  assert.match(verify, /^on:\s*\n\s+pull_request:\s*\n\s+branches:\s*\[\s*main\s*\]/m);
+  assert.match(verify, /^\s+name:\s*Check and test\s*$/m, "the job name required on main is pinned");
+  assert.match(verify, /runs-on:\s*ubuntu-latest/);
+  assert.match(
+    verify,
+    /uses: actions\/checkout@v4[\s\S]*?fetch-depth:\s*0/,
+    "the checkout has the git history the sitemap date tests read"
+  );
+  assert.match(verify, /run:\s*npm ci/);
+  assert.match(verify, /run:\s*npm run check/);
+  assert.match(verify, /run:\s*npm test/);
+  assert.ok(
+    verify.indexOf("npm run check") < verify.indexOf("npm test"),
+    "the syntax check runs before the tests"
+  );
+});
+
+test("the weekly refresh push trigger skips a docs-only push", () => {
+  const refresh = read(".github/workflows/refresh-data.yml");
+  const onBlock = refresh.slice(refresh.indexOf("\non:"), refresh.indexOf("\npermissions:"));
+  const pushAt = onBlock.indexOf("\n  push:");
+  assert.ok(pushAt >= 0, "the push trigger is there");
+  const push = onBlock.slice(pushAt);
+  assert.match(push, /branches:\s*\[\s*main\s*\]/);
+  assert.match(push, /paths:\s*\n/);
+  const pathsBlock = push.slice(push.indexOf("paths:"));
+  const listed = [...pathsBlock.matchAll(/^\s+-\s+['"]?([^'"\n]+?)['"]?\s*$/gm)].map((m) => m[1].trim());
+  assert.ok(listed.length > 8, "the paths filter lists the refresh inputs");
+
+  for (const glob of [
+    "netlify/functions/**",
+    "scripts/**",
+    "functions/**",
+    "tools/**",
+    "public/*.json",
+    "public/week-changes.js",
+    "public/index.html",
+    "public/feed.xml",
+    "public/forex-reserves/**",
+    "package.json",
+    "package-lock.json",
+    ".github/workflows/refresh-data.yml",
+  ]) {
+    assert.ok(listed.includes(glob), `the paths filter covers ${glob}`);
+  }
+  for (const docs of ["README.md", "CLAUDE.md", "public/llms.txt", "public/privacy.html"]) {
+    assert.ok(
+      !listed.some((entry) => entry.includes(docs)),
+      `a docs-only change (${docs}) does not start the weekly refresh`
+    );
+  }
+});
