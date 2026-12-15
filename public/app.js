@@ -2560,7 +2560,7 @@ function renderImportBill(){
   if(!el || !sub) return;
   if(!bpd || !usdInr || !brent){
     el.textContent = '-';
-    sub.textContent = 'awaiting data - fetch RBI + crude first';
+    sub.textContent = 'waiting for the weekly reserves and crude price data';
     return;
   }
   const billUsd   = bpd * 30 * brent;
@@ -3156,7 +3156,7 @@ async function renderMacroCards(){
     if (gsec.repo_rate_pct != null) {
       document.getElementById('repo-rate').textContent = gsec.repo_rate_pct.toFixed(2) + '%';
       document.getElementById('repo-rate-detail').textContent =
-        `last MPC: ${gsec.repo_rate_date || '-'} · live-checked via fetch-gsec.js`;
+        `last MPC: ${gsec.repo_rate_date || '-'} · checked against RBI's press release`;
     }
   } catch (_) { /* never crash the page over a macro card */ }
 }
@@ -3242,7 +3242,7 @@ async function renderCrudePrice(){
     if(sub) sub.textContent = parts.join(' · ') + ' USD/bbl';
   } else {
     el.textContent = '-';
-    if(sub) sub.textContent = 'awaiting crude pipeline';
+    if(sub) sub.textContent = 'waiting for the crude price data';
   }
 }
 
@@ -3266,7 +3266,7 @@ function renderReserveForwardKpis(){
       (fx.net_fwd >= 0 ? 'net forward assets (long)' : 'net forward liabilities (short)')
       + (fx.month ? ' · as of ' + fwdDate(fx.month) : ' · RBI Bulletin');
   } else if(fwdSub){
-    fwdSub.textContent = 'awaiting fetch-fx-intervention.json';
+    fwdSub.textContent = 'this source has not answered yet';
   }
 
   const netSub = document.getElementById('kpi-net-res-sub');
@@ -3282,8 +3282,8 @@ function renderReserveForwardKpis(){
     }
   } else if(netSub){
     netEl.textContent = '-';
-    netSub.textContent = !hasRes ? (!hasFwd ? 'awaiting records + forward book' : 'awaiting records')
-                                 : 'awaiting forward book';
+    netSub.textContent = !hasRes ? (!hasFwd ? 'waiting for the weekly reserves and forward book' : 'waiting for the weekly reserves')
+                                 : 'waiting for the forward-book figure';
   }
 
   // USABLE FOREX: gross reserves − gold − forward book (USD bn). The forward
@@ -3307,7 +3307,7 @@ function renderReserveForwardKpis(){
       }
     } else {
       ufEl.textContent = '-';
-      if (ufSub) ufSub.textContent = 'awaiting records + forward book + gold';
+      if (ufSub) ufSub.textContent = 'waiting for the weekly reserves, gold and forward book';
     }
   }
 
