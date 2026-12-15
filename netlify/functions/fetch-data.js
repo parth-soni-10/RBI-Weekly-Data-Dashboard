@@ -584,6 +584,16 @@ async function recordFromHtmlView(view, iso, asOn) {
 }
 
 // ─── PROCESS ONE FRIDAY ───────────────────────────────────────
+// ONE result shape. Every path out of processOneFriday used to answer a
+// different object - { iso, code, error, hint }, { iso, record },
+// { iso, via, record } - so a caller had to know which branch had run before it
+// could read a field. Now every path returns the same keys, and `ok` says
+// whether a record came back.
+function resultOf({ iso, record = null, via = null, code = null, error = null, hint = null }) {
+  return { iso, ok: Boolean(record), record, via, code, error, hint };
+}
+const failure = (iso, code, error, hint) => resultOf({ iso, code, error, hint });
+
 async function processOneFriday(pubFriday) {
   // The publication Friday's WSS shows reserves/gold data "as on" the *previous* Friday
   const asOn = new Date(pubFriday);
@@ -596,12 +606,7 @@ async function processOneFriday(pubFriday) {
     const res = await get(`https://www.rbi.org.in/Scripts/WSSViewDetail.aspx?TYPE=Basic&PARAM1=${fmtRbi(pubFriday)}`, 10000);
     html = await res.text();
   } catch(e) {
-    return {
-      iso,
-      code: "page_unreachable",
-      error: `RBI's WSS page could not be reached from this runtime (${e.message})`,
-      hint: "This network cannot reach RBI - the committed Friday snapshot is the current data",
-    };
+    return failure(iso, "page_unreachable", `RBI's WSS page could not be reached from this runtime (${e.message})`, "This network cannot reach RBI - the committed Friday snapshot is the current data");
   }
 
   // 2. Find Excel links (now matches Python "Foreign Exchange Reserves" row logic primarily)
@@ -610,12 +615,7 @@ async function processOneFriday(pubFriday) {
     // Not an error: the publication Friday in question simply has no
     // supplement yet (RBI publishes later in the day), so the dashboard's
     // newest committed week is still the current one.
-    return {
-      iso,
-      code: "not_published",
-      error: "RBI has not published this week's supplement yet",
-      hint: "Nothing to merge - the committed Friday snapshot is current",
-    };
+    return failure(iso, "not_published", "RBI has not published this week's supplement yet", "Nothing to merge - the committed Friday snapshot is current");
   }
 
   // 3. Download the reserves Excel with F5-limiter validation + retries.
@@ -627,18 +627,18 @@ async function processOneFriday(pubFriday) {
     // The file host refused this network (Cloudflare's egress, always) - read
     // the same issue from its HTML view rather than giving up on the week.
     const view = await reservesFromHtmlView(html, pubFriday, iso);
-    if (view) return { iso, via: "html", record: await recordFromHtmlView(view, iso, asOn) };
+    if (view) return resultOf({ iso, via: "html", record: await recordFromHtmlView(view, iso, asOn) });
     const blocked = dl.reason === "timeout" || dl.reason === "network";
-    return {
+    return failure(
       iso,
-      code: blocked ? "source_unreachable" : "download_blocked",
-      error: blocked
+      blocked ? "source_unreachable" : "download_blocked",
+      blocked
         ? "RBI's document CDN is unreachable from this runtime (the request timed out)"
         : "RBI's document CDN served a bot-challenge page instead of the file",
-      hint: blocked
+      blocked
         ? "This network cannot reach RBI's file host - the committed Friday snapshot is the current data"
         : "RBI's limiter is serving a challenge page - the next attempt usually gets the file",
-    };
+    );
   }
   const resBuf = dl.buf;
 
@@ -653,18 +653,13 @@ async function processOneFriday(pubFriday) {
   const reserves = parseReservesExcel(resBuf);
   if (reserves.total_usd == null) {
     const view = await reservesFromHtmlView(html, pubFriday, iso);
-    if (view) return { iso, via: "html", record: await recordFromHtmlView(view, iso, asOn) };
-    return {
-      iso,
-      code: "parse_failed",
-      error: "could not parse total_usd from Excel - retry on next request",
-      hint: "The file arrived but did not carry the expected reserves row",
-    };
+    if (view) return resultOf({ iso, via: "html", record: await recordFromHtmlView(view, iso, asOn) });
+    return failure(iso, "parse_failed", "could not parse total_usd from Excel - retry on next request", "The file arrived but did not carry the expected reserves row");
   }
 
   const spot = spotDl && spotDl.buf ? parseSpotRateExcel(spotDl.buf) : { usd_inr: null, eur_inr: null };
 
-  return {
+  return resultOf({
     iso,
     record: {
       date:      iso,
@@ -683,8 +678,8 @@ async function processOneFriday(pubFriday) {
       eur_inr:   eurInr || spot.eur_inr,
       nifty,
       sensex,
-    }
-  };
+    },
+  });
 }
 
 // ─── HANDLER ─────────────────────────────────────────────────

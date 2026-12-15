@@ -112,7 +112,7 @@ test("a week RBI has not published yet is reported as such, not as a failure", a
   );
   assert.equal(out.iso, "2026-10-16", "the publication Friday's as-on week");
   assert.equal(out.code, "not_published");
-  assert.equal(out.record, undefined);
+  assert.equal(out.record, null);
 });
 
 test("an edge that cannot reach RBI's file host says so, with a stable code", async () => {
@@ -174,7 +174,7 @@ test("download retries against repeated F5 challenges before giving up", async (
     },
     () => fetchData._processOne(new Date("2026-10-23T00:00:00Z")),
   );
-  assert.equal(out.code, undefined, "no error code on success");
+  assert.equal(out.code, null, "no error code on success");
   assert.equal(out.iso, "2026-10-16");
   assert.ok(out.record, "parsed a record after retries");
   assert.equal(out.record.total_usd, 726027, "parsed total_usd from the retried spreadsheet");
@@ -255,7 +255,7 @@ test("an unreachable file host falls back to the HTML view and still merges the 
     },
     () => fetchData._processOne(new Date("2026-11-20T00:00:00Z")),
   );
-  assert.equal(out.code, undefined, "the refusal is no longer the end of the week");
+  assert.equal(out.code, null, "the refusal is no longer the end of the week");
   assert.equal(out.iso, "2026-11-13");
   assert.equal(out.via, "html");
   assert.equal(out.record.date, "2026-11-13");
@@ -279,7 +279,34 @@ test("an HTML view for a different week is refused, never merged", async () => {
     () => fetchData._processOne(new Date("2026-11-20T00:00:00Z")),
   );
   assert.equal(out.code, "source_unreachable", "the honest failure stands rather than a wrong week slipping in");
-  assert.equal(out.record, undefined);
+  assert.equal(out.record, null);
+});
+
+test("every result from processOneFriday has the same keys", async () => {
+  // It used to return four different objects, so a caller had to know which
+  // branch had run before it could read `record` or `code`.
+  const fetchData = require("../netlify/functions/fetch-data.js");
+  const keys = ["code", "error", "hint", "iso", "ok", "record", "via"];
+  const late = await withStubbedFetch(
+    async () => new Response(PAGE_WITHOUT_LINKS, { status: 200 }),
+    () => fetchData._processOne(new Date("2026-10-23T00:00:00Z")),
+  );
+  assert.deepEqual(Object.keys(late).sort(), keys, "a failure carries every key");
+  assert.equal(late.ok, false);
+  const reached = await withStubbedFetch(
+    async (url) => {
+      const u = String(url);
+      if (u.includes("WSSViewDetail")) return new Response(PAGE_WITH_HTML_VIEW, { status: 200 });
+      if (u.includes("WSSView.aspx?Id=28849")) return new Response(WSS_HTML_VIEW, { status: 200 });
+      if (u.includes("rbidocs")) throw new Error("fetch failed");
+      return new Response("{}", { status: 200 });
+    },
+    () => fetchData._processOne(new Date("2026-11-20T00:00:00Z")),
+  );
+  assert.deepEqual(Object.keys(reached).sort(), keys, "a success has the same shape as a failure");
+  assert.equal(reached.ok, true);
+  assert.equal(reached.code, null);
+  assert.equal(reached.record.date, "2026-11-13");
 });
 
 // ── The guards that make a silent breakage loud ─────────────────────────────
