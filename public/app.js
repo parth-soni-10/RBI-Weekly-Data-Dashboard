@@ -52,7 +52,18 @@ let macroSnapshotAt = 0;       // when this page last read it
    load leaves that pane empty and says so in the console: the dashboard, its
    charts and every other tab are untouched. */
 const TABS_SRC = 'app-tabs.js';
+const TABS_ERROR = 'This part of the page did not load, so reload the page to try again.';
 let tabsPromise = null;
+function setTabsError(show){
+  for(const pane of ['crude','compare']){
+    const box = document.getElementById('tabs-error-' + pane);
+    if(box){ box.textContent = TABS_ERROR; box.hidden = !show; }
+  }
+  const cmpEmpty = document.getElementById('cmp-empty');
+  if(cmpEmpty) cmpEmpty.hidden = show;
+  const crudeEmpty = document.getElementById('crude-daily-empty');
+  if(crudeEmpty) crudeEmpty.hidden = show;
+}
 function tabsLoaded(){
   return typeof renderCrudeSection === 'function' && typeof renderCompare === 'function';
 }
@@ -64,14 +75,19 @@ function loadTabs(){
     tag.src = TABS_SRC;
     tag.async = true;
     tag.onload = () => {
-      if(tabsLoaded()){ resolve(); return; }
+      if(tabsLoaded()){ setTabsError(false); resolve(); return; }
       tabsPromise = null;
+      setTabsError(true);
       reject(new Error(TABS_SRC + ' loaded but defined no tab renderer'));
     };
-    tag.onerror = () => { tabsPromise = null; reject(new Error(TABS_SRC + ' could not be loaded')); };
+    tag.onerror = () => {
+      tabsPromise = null;
+      setTabsError(true);
+      reject(new Error(TABS_SRC + ' could not be loaded'));
+    };
     document.head.appendChild(tag);
   });
-  tabsPromise.catch((error) => { console.warn('Tabs: ' + error.message); });
+  tabsPromise.catch((error) => { setTabsError(true); console.warn('Tabs: ' + error.message); });
   return tabsPromise;
 }
 function onTabs(run){
@@ -2185,7 +2201,7 @@ function toggleRidge(btn, forceClose){
   const open = forceClose ? false : !panel.classList.contains('open');
   if(btn){ btn.classList.toggle('on', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
   if(open){
-    if(!records.length){ document.getElementById('ridge-note').textContent = 'Load data first - then the ridge has weeks to stand on.'; }
+    if(!records.length){ document.getElementById('ridge-note').textContent = 'Waiting for the weekly data - the ridge needs weeks to stand on.'; }
     panel.classList.add('open');
     openRidge().catch(()=>{});
     const closeBtn = panel.querySelector('.ridge-close');

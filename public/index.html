@@ -630,7 +630,8 @@
       <button class="tab" data-click="return quickCompare(52)" title="Latest week vs 52 weeks earlier">52W</button>
     </div>
   </div>
-  <div id="cmp-empty" class="tbl-empty">Load data first - comparisons need at least one weekly record.</div>
+  <div id="tabs-error-compare" class="tbl-empty" role="status" hidden>This part of the page did not load, so reload the page to try again.</div>
+  <div id="cmp-empty" class="tbl-empty">Comparisons appear here when the weekly data loads.</div>
   <div id="cmp-body" hidden>
     <p id="cmp-summary" class="cmp-summary" aria-live="polite"></p>
     <div class="cmp-grid" id="cmp-grid"></div>
@@ -724,6 +725,7 @@
     <p><strong>What the numbers mean:</strong> barrels per day (BPD) is the estimated volume of crude arriving in India on that day; it is an estimate, not an official import total. Brent and WTI are world benchmark prices in US dollars per barrel. PPAC's own monthly import figure is the official number to compare against, and it is shown with its month.</p>
     <div id="crude-fetch-status" aria-live="polite"></div>
     <span id="crude-fetched-at"></span>
+    <div id="tabs-error-crude" class="tbl-empty" role="status" hidden>This part of the page did not load, so reload the page to try again.</div>
   </div>
 
   <!-- Crude KPIs -->
@@ -756,7 +758,7 @@
   <!-- Daily table (last 10 items within 10-week timeline) -->
   <div class="tbl-wrap mt1">
     <div class="tbl-header"><h2>Daily Estimates (last 10 days)</h2></div>
-    <div id="crude-daily-empty" class="tbl-empty">Load crude data to see table.</div>
+    <div id="crude-daily-empty" class="tbl-empty">The daily table appears here when the crude data loads.</div>
     <div id="crude-daily-container" class="tbl-scroll hidden">
       <table><thead><tr><th>Date</th><th class="num">BPD</th><th class="num">Tankers</th><th class="num" title="DWT = Deadweight Tonnage (see glossary below)">DWT</th><th class="num">Brent</th><th class="num">WTI</th></tr></thead><tbody id="crude-daily-body"></tbody></table>
     </div>
