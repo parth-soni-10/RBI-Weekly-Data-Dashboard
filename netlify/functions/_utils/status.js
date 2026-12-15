@@ -47,14 +47,17 @@ const DEFAULT_REASON = {
 
 /**
  * The status a payload reports about itself. `partial` is a real reading that
- * is missing part of its set, so it is not stored as `ok`.
+ * is missing part of its set, so it is not stored as `ok`. A payload with no
+ * status field at all (the committed crude snapshot) is a reading; any other
+ * status string the vocabulary does not name is a failed read, not `ok`.
  */
 function statusOfPayload(payload) {
   if (!payload) return STATUS.ERROR;
   if (payload.status === STATUS.STOPPED) return STATUS.STOPPED;
   if (payload.status === "static fallback" || payload.error) return STATUS.FALLBACK;
   if (payload.status === STATUS.PARTIAL) return STATUS.PARTIAL;
-  return STATUS.OK;
+  if (payload.status === STATUS.OK || payload.status === undefined || payload.status === null) return STATUS.OK;
+  return STATUS.ERROR;
 }
 
 /**
