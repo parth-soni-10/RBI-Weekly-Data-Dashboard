@@ -16,9 +16,9 @@
 
 # frame-ancestors names the Dashboard Portal alongside 'self': the portal shows
 # this dashboard in a preview frame, and 'none' made every preview refuse to
-# load. The legacy X-Frame-Options header is gone for the same reason - a DENY
-# there contradicts the allowance below. The allowance stays origin-scoped to
-# the portal rather than `*`, so no other site can frame us.
+# load. Only frame-ancestors controls framing now; a second legacy header can
+# only contradict it. The allowance stays origin-scoped to the portal rather
+# than `*`, so no other site can frame us.
 #
 # The portal's workers.dev hostname used to be listed here beside its Pages
 # address, because both hosts served it and a frame's origin is whichever it
@@ -30,10 +30,7 @@
   Strict-Transport-Security: max-age=31536000; includeSubDomains
 
   # No other site may frame the dashboard. The CSP's frame-ancestors below is
-  # the control browsers actually enforce; this header is the legacy half of
-  # the same rule, and browsers that understand frame-ancestors ignore it.
-  X-Frame-Options: DENY
-
+  # the one framing control; no legacy header sits beside it.
   X-Content-Type-Options: nosniff
 
   Referrer-Policy: strict-origin-when-cross-origin
@@ -52,16 +49,15 @@
 # one (Pages applies `_headers` blocks in file order, joins repeated headers, and
 # lets `!` remove what an earlier block added):
 #
-#   • `! X-Frame-Options` and `! Content-Security-Policy` detach the site-wide
-#     locks, then the embed gets its own: `frame-ancestors *` because that is the
-#     whole point of an embed, and `script-src 'none'` because Cloudflare appends
-#     its analytics beacon to HTML on the way out (measured on the live site:
-#     `no-transform` below does NOT stop that injection). The tag may appear; it
-#     cannot run. Turning the tag itself off is a dashboard action, not a repo one.
+#   • `! Content-Security-Policy` detaches the site-wide policy, then the embed
+#     gets its own: `frame-ancestors *` because that is the whole point of an
+#     embed, and `script-src 'none'` because Cloudflare appends its analytics
+#     beacon to HTML on the way out (measured on the live site: `no-transform`
+#     below does NOT stop that injection). The tag may appear; it cannot run.
+#     Turning the tag itself off is a dashboard action, not a repo one.
 #   • `no-transform` still says the payload should be served as committed.
 /embed/*
   ! Content-Security-Policy
-  ! X-Frame-Options
   Cache-Control: public, max-age=600, no-transform
   Content-Security-Policy: default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors *; base-uri 'self'; form-action 'none'
 

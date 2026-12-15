@@ -198,8 +198,8 @@ test("the embed path tells Cloudflare not to change the bytes", () => {
   // and detaches the site-wide locks first.
   assert.deepEqual(
     rule.detached.sort(),
-    ["content-security-policy", "x-frame-options"],
-    "the site-wide locks are detached before the embed's own policy"
+    ["content-security-policy"],
+    "the site-wide policy is detached before the embed's own policy"
   );
   const selectors = readPublic("_headers").split("\n").map((line) => line.trim());
   assert.ok(
@@ -210,7 +210,14 @@ test("the embed path tells Cloudflare not to change the bytes", () => {
   // The rule is only about the embed: the rest of the site keeps its policy.
   const site = headerRule(readPublic("_headers"), "/*");
   assert.ok(site, "the site-wide rule is still there");
-  assert.match(site.headers["content-security-policy"], /frame-ancestors 'self'/, "the dashboard stays unframeable by others");
+  const sitePolicy = site.headers["content-security-policy"].split(";").map((part) => part.trim());
+  assert.equal(
+    sitePolicy.find((part) => part.startsWith("frame-ancestors")),
+    "frame-ancestors 'self' https://dashboards-home-portal.pages.dev",
+    "the whole frame-ancestors allow-list is pinned; a change to it fails this test"
+  );
+  assert.equal(site.headers["x-frame-options"], undefined, "no X-Frame-Options header contradicts frame-ancestors");
+  assert.doesNotMatch(readPublic("_headers"), /X-Frame-Options/i, "the legacy framing header is gone from _headers");
   assert.equal(site.headers["cache-control"], undefined, "the site-wide rule does not set a cache policy");
 });
 
