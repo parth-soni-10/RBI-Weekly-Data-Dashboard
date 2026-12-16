@@ -1,5 +1,5 @@
 const { build: buildChanges, render: renderChanges } = require("../../public/week-changes.js");
-const { formatNumber, formatDay } = require("../../netlify/functions/_utils/common");
+const { formatNumber, formatDay, publicationOf } = require("../../netlify/functions/_utils/common");
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -73,6 +73,27 @@ function replaceElementText(html, id, text) {
   return html.replace(pattern, (_, open, close) => `${open}${text}${close}`);
 }
 
+function replaceTagAttr(html, id, attr, value) {
+  const escapedId = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const tagPattern = new RegExp(`<[^>]*\\bid="${escapedId}"[^>]*>`);
+  if (!tagPattern.test(html)) throw new Error(`snapshot target #${id} is missing`);
+  return html.replace(tagPattern, (tag) => {
+    const attrPattern = new RegExp(`(\\s${attr}=")[^"]*(")`);
+    if (!attrPattern.test(tag)) throw new Error(`snapshot target #${id} has no ${attr} attribute`);
+    return tag.replace(attrPattern, (_, open, close) => `${open}${escAttr(value)}${close}`);
+  });
+}
+
+/** The footer's source link for the newest WSS record. */
+function footerLastWeek(record) {
+  const published = publicationOf(record.date);
+  const [year, month, day] = published.split("-").map(Number);
+  return {
+    href: `https://www.rbi.org.in/Scripts/WSSViewDetail.aspx?TYPE=Basic&PARAM1=${month}/${day}/${year}`,
+    label: `RBI WSS - Latest available Friday (published ${formatDay(published, { locale: "en-IN" })})`,
+  };
+}
+
 function injectSnapshot(html, rbiDataText) {
   const data = JSON.parse(rbiDataText);
   if (!Array.isArray(data.records) || data.records.length === 0) throw new Error("RBI snapshot has no records");
@@ -128,6 +149,10 @@ function injectSnapshot(html, rbiDataText) {
   // "What changed this week", from the same records: see public/week-changes.js
   // for why the page ships this baked and not only drawn by a script.
   output = replaceBlock(output, "chg", renderChanges(buildChanges(records)));
+
+  const footer = footerLastWeek(latest);
+  output = replaceTagAttr(output, "footer-last-week", "href", footer.href);
+  output = replaceElementText(output, "footer-last-week-label", footer.label);
 
   for (const [id, value] of Object.entries({
     "snapshot-observation": dateText,

@@ -416,6 +416,71 @@ test("robots.txt and llms.txt agree on the sitemap", async () => {
   assert.ok(llms.includes(`${SITE}/sitemap.xml`));
 });
 
+test("the privacy wording names Cloudflare Web Analytics and never says no analytics", async () => {
+  const html = await readFile(new URL("privacy.html", PUBLIC), "utf8");
+  const llms = await readFile(new URL("llms.txt", PUBLIC), "utf8");
+  const guide = await read("CLAUDE.md");
+
+  for (const [where, text] of [
+    ["privacy.html", html],
+    ["privacy.md", PRIVACY_MARKDOWN],
+    ["llms.txt", llms],
+  ]) {
+    assert.match(text, /Cloudflare Web Analytics/, `${where} names Cloudflare Web Analytics`);
+    assert.match(text, /cookieless/i, `${where} says the count is cookieless`);
+    assert.match(text, /no personal data/i, `${where} says it collects no personal data`);
+    assert.doesNotMatch(text, /no analytics/i, `${where} no longer claims there are no analytics`);
+  }
+  assert.match(html, /<span class="fact-label">Analytics<\/span><span class="fact-value">[^<]*Cloudflare Web Analytics/);
+  assert.match(
+    guide,
+    /The site uses Cloudflare Web Analytics, a cookieless page-view count with no personal data/,
+    "CLAUDE.md describes the beacon truthfully"
+  );
+});
+
+test("the Cloudflare Web Analytics CSP origins stay in public/_headers", async () => {
+  const headers = await readFile(new URL("_headers", PUBLIC), "utf8");
+  assert.match(headers, /script-src 'self' https:\/\/static\.cloudflareinsights\.com/);
+  assert.match(headers, /connect-src 'self' https:\/\/cloudflareinsights\.com/);
+});
+
+test("About Markdown mirrors the visible and structured FAQ", async () => {
+  const about = await readFile(new URL("about.html", PUBLIC), "utf8");
+  const schema = JSON.parse(about.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const faq = schema["@graph"].find((node) => node["@type"] === "FAQPage");
+  assert.ok(ABOUT_MARKDOWN.includes("## Frequently asked questions"));
+  for (const question of faq.mainEntity) {
+    assert.ok(ABOUT_MARKDOWN.includes(question.name), `missing question: ${question.name}`);
+    assert.ok(ABOUT_MARKDOWN.includes(question.acceptedAnswer.text), `missing answer: ${question.name}`);
+  }
+});
+
+test("the trust pages use og:type website and carry no article tags", async () => {
+  for (const file of ["about.html", "contact.html", "privacy.html"]) {
+    const html = await readFile(new URL(file, PUBLIC), "utf8");
+    assert.match(html, /<meta property="og:type" content="website">/, `${file} uses og:type website`);
+    assert.doesNotMatch(html, /property="article:[^"]+"/, `${file} carries no article:* tag`);
+    assert.doesNotMatch(html, /<meta property="og:type" content="article">/, `${file} no longer uses og:type article`);
+  }
+});
+
+test("robots.txt promises Markdown only for the four negotiated pages", async () => {
+  const robots = await readFile(new URL("robots.txt", PUBLIC), "utf8");
+  const comment = robots.split("\n").filter((line) => line.startsWith("#")).join("\n");
+  for (const path of ["`/`", "`/about`", "`/contact`", "`/privacy`"]) {
+    assert.ok(comment.includes(path), `robots.txt names ${path}`);
+  }
+  assert.doesNotMatch(comment, /each page/i, "robots.txt does not promise Markdown for every page");
+  assert.doesNotMatch(comment, /\/this-week|\/forex-reserves/);
+});
+
+test("llms.txt sends the weekly page link to /this-week", async () => {
+  const llms = await readFile(new URL("llms.txt", PUBLIC), "utf8");
+  assert.ok(llms.includes(`[Weekly page](${SITE}/this-week)`));
+  assert.ok(!llms.includes("/forex-reserves/2026-11-13"));
+});
+
 test("the deploy stages public/ and the new pages are in it", async () => {
   // `public/` is the whole upload (tools/deploy-pages.mjs --assets public), so a
   // file that exists there is published unless .assetsignore excludes it - and

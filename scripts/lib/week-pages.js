@@ -271,7 +271,7 @@ function buildWeekPage(record, previous = null, { siteUrl = DEFAULT_SITE, record
         "@id": `${url}#breadcrumb`,
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Home", item: `${base}/` },
-          { "@type": "ListItem", position: 2, name: "Forex Reserves", item: `${base}/` },
+          { "@type": "ListItem", position: 2, name: "Forex Reserves", item: `${base}/#sec-dashboard` },
           { "@type": "ListItem", position: 3, name: `Week ended ${longDate(record.date)}`, item: url },
         ],
       },
@@ -339,7 +339,7 @@ ${JSON.stringify(schema, null, 2)}
     <meta itemprop="position" content="1">
   </span>
   <span itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
-    <a itemprop="item" href="/"><span itemprop="name">Forex Reserves</span></a>
+    <a itemprop="item" href="/#sec-dashboard"><span itemprop="name">Forex Reserves</span></a>
     <meta itemprop="position" content="2">
   </span>
   <span itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem" aria-current="page">
