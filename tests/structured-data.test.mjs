@@ -146,6 +146,48 @@ test("the FAQ markup answers every question it asks", () => {
   }
 });
 
+test("the FAQ markup is visible on the about page", () => {
+  const about = PAGES.find((page) => page.relative.endsWith("about.html")).html;
+  const faq = JSON.parse(blocks(about)[0])["@graph"].find((node) => node["@type"] === "FAQPage");
+  const visible = about
+    .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  assert.ok(about.includes('<h2 id="faq">Frequently asked questions</h2>'), "the FAQ has a visible heading");
+  for (const question of faq.mainEntity) {
+    assert.ok(visible.includes(question.name), `the question is visible: ${question.name}`);
+    assert.ok(visible.includes(question.acceptedAnswer.text), `the answer is visible: ${question.name}`);
+  }
+});
+
+test("about, contact and privacy define the Organization node they reference", () => {
+  const home = PAGES.find((page) => page.relative.endsWith("index.html"));
+  const homeOrg = JSON.parse(blocks(home.html)[0])["@graph"].find((node) => node["@type"] === "Organization");
+  assert.ok(homeOrg, "the home page defines the Organization");
+
+  for (const name of ["about.html", "contact.html", "privacy.html"]) {
+    const page = PAGES.find((entry) => entry.relative.endsWith(name));
+    const graph = JSON.parse(blocks(page.html)[0])["@graph"];
+    const org = graph.find((node) => node["@type"] === "Organization");
+    assert.ok(org, `${name} defines its Organization node`);
+    assert.deepEqual(org, homeOrg, `${name} uses the same Organization node as the home page`);
+
+    const defined = new Set(graph.map((node) => node["@id"]).filter(Boolean));
+    const references = [];
+    const collect = (value) => {
+      if (Array.isArray(value)) return value.forEach(collect);
+      if (!value || typeof value !== "object") return;
+      if (typeof value["@id"] === "string" && Object.keys(value).every((key) => key === "@id" || key === "@type")) {
+        references.push(value["@id"]);
+      }
+      for (const child of Object.values(value)) collect(child);
+    };
+    collect(graph);
+    for (const ref of references) assert.ok(defined.has(ref), `${name} references undefined ${ref}`);
+  }
+});
+
 test("the article markup carries the week it describes", () => {
   const dated = PAGES.filter((page) => page.relative.includes("forex-reserves"));
   assert.ok(dated.length >= 50, "the dated pages are scanned");

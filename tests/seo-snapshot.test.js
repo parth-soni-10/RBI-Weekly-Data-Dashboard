@@ -87,6 +87,41 @@ test("the committed home page already carries the newest stored week in title an
   ]) assert.equal(template.match(pattern)[1], copy.title);
 });
 
+test("the footer's latest-Friday link and label are baked from the newest record", () => {
+  const latest = data.records.at(-1);
+  const published = new Date(Date.UTC(...latest.date.split("-").map(Number).map((v, i) => (i === 1 ? v - 1 : v))) + 7 * 86400000)
+    .toISOString()
+    .slice(0, 10);
+  const [year, month, day] = published.split("-").map(Number);
+  const hrefFor = (iso) => {
+    const [y, m, d] = iso.split("-").map(Number);
+    return `https://www.rbi.org.in/Scripts/WSSViewDetail.aspx?TYPE=Basic&amp;PARAM1=${m}/${d}/${y}`;
+  };
+  const footerHref = (html) => html.match(/id="footer-last-week"[^>]*href="([^"]+)"/)[1];
+  const footerLabel = (html) => html.match(/id="footer-last-week-label">([^<]+)</)[1];
+
+  assert.equal(footerHref(template), hrefFor(published), "the served footer points at the newest week's RBI release");
+  assert.equal(
+    footerLabel(template),
+    `RBI WSS - Latest available Friday (published ${formatDate(published)})`,
+    "the served footer names the newest week's release date"
+  );
+
+  const moved = {
+    ...data,
+    records: [...data.records.slice(0, -1), { ...latest, date: "2026-12-11" }],
+  };
+  const after = injectSnapshot(template, JSON.stringify(moved));
+  assert.equal(footerHref(after), hrefFor("2026-12-18"));
+  assert.equal(footerLabel(after), "RBI WSS - Latest available Friday (published 18 December 2026)");
+});
+
+test("the home page links /this-week in the footer and declares mobile-web-app-capable", () => {
+  assert.match(template, /<nav class="footer-links"[\s\S]*?<a href="\/this-week">This week<\/a>[\s\S]*?<\/nav>/);
+  assert.match(template, /<meta name="apple-mobile-web-app-capable" content="yes">/);
+  assert.match(template, /<meta name="mobile-web-app-capable" content="yes">/);
+});
+
 test("no-data or malformed data cannot silently clear the crawlable snapshot", () => {
   assert.throws(() => injectSnapshot(template, JSON.stringify({ records: [] })), /no records/);
   assert.throws(() => injectSnapshot(template, "not json"), /JSON/);

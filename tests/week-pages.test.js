@@ -131,6 +131,18 @@ test("every record gets a page, and the pages link to their neighbours", () => {
   assert.ok(midHtml.includes(`href="/forex-reserves/${next.date}"`), `mid page links to next week ${next.date}`);
 });
 
+test("the Forex Reserves breadcrumb points at the dashboard section, not the home page again", () => {
+  const html = buildWeekPage(latest, previous, { records });
+  const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const breadcrumb = schema["@graph"].find((node) => node["@type"] === "BreadcrumbList");
+  assert.equal(breadcrumb.itemListElement[0].item, "https://rbiweeklydashboard.pages.dev/");
+  assert.equal(breadcrumb.itemListElement[1].item, "https://rbiweeklydashboard.pages.dev/#sec-dashboard");
+  assert.ok(
+    html.includes('<a itemprop="item" href="/#sec-dashboard"><span itemprop="name">Forex Reserves</span></a>'),
+    "the visible breadcrumb points at the dashboard section too"
+  );
+});
+
 test("the sitemap dates the home page from the snapshot and lists every week", () => {
   const sitemap = buildSitemap({ records: data.records, dataUpdatedAt: data.data_updated_at });
   const homeDay = sitemapDates.datePart(data.data_updated_at);

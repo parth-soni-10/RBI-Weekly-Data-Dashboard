@@ -7,7 +7,7 @@
 Live site: https://rbiweeklydashboard.pages.dev/
 Source: https://github.com/parth-soni-10/RBI-Weekly-Data-Dashboard
 Maintainer: Parth Soni - soni.soni.parth@gmail.com
-Cost: free, no account, no cookies, no analytics.
+Cost: free, no account, no cookies. Cloudflare Web Analytics gives a cookieless page-view count with no personal data.
 
 ## When to use this
 
@@ -111,7 +111,7 @@ memory. A failed scrape keeps the last good snapshot and labels the tile instead
 - [About](https://rbiweeklydashboard.pages.dev/about): what it shows, who runs it, sources, limits.
 - [Contact](https://rbiweeklydashboard.pages.dev/contact): email, issues, how to report a figure.
 - [Privacy](https://rbiweeklydashboard.pages.dev/privacy): localStorage, the data cache, logs.
-- [Weekly page](https://rbiweeklydashboard.pages.dev/forex-reserves/2026-11-13): one dated page per
+- [Weekly page](https://rbiweeklydashboard.pages.dev/this-week): one dated page per
   published week, `/forex-reserves/YYYY-MM-DD`, with that week's five components and its release date.
 - [Sitemap](https://rbiweeklydashboard.pages.dev/sitemap.xml): every page, including each dated week.
 

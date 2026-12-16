@@ -7,7 +7,7 @@
 <meta name="description" content="What the RBI Weekly Dashboard shows, who runs it, where each weekly reserves and market series comes from, how it is refreshed, and what it is not.">
 <link rel="canonical" href="https://rbiweeklydashboard.pages.dev/about">
 <link rel="alternate" type="text/markdown" href="/about.md">
-<meta property="og:type" content="article">
+<meta property="og:type" content="website">
 <meta property="og:site_name" content="RBI Weekly Dashboard">
 <meta property="og:title" content="About the RBI Weekly Dashboard">
 <meta property="og:description" content="An independent dashboard for India's weekly RBI reserves, gold, rupee and market context - sources, refresh cadence and limits.">
@@ -20,13 +20,50 @@
 <meta name="twitter:image" content="https://rbiweeklydashboard.pages.dev/og-image.png">
 <meta name="author" content="Parth Soni">
 <meta name="publisher" content="RBI Weekly Dashboard">
-<meta property="article:author" content="https://rbiweeklydashboard.pages.dev/#organization">
-<meta property="article:publisher" content="https://rbiweeklydashboard.pages.dev/#organization">
 <link rel="manifest" href="manifest.webmanifest">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://rbiweeklydashboard.pages.dev/#organization",
+      "name": "RBI Weekly Dashboard",
+      "alternateName": "RBI Weekly Data Dashboard",
+      "url": "https://rbiweeklydashboard.pages.dev/",
+      "description": "An independent dashboard for India's weekly RBI foreign-exchange reserves, gold, rupee and the market context around them. Not an RBI publication.",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://rbiweeklydashboard.pages.dev/icons/icon-512.png",
+        "width": 512,
+        "height": 512
+      },
+      "email": "soni.soni.parth@gmail.com",
+      "founder": {
+        "@type": "Person",
+        "name": "Parth Soni"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "technical support",
+        "email": "soni.soni.parth@gmail.com",
+        "url": "https://rbiweeklydashboard.pages.dev/contact",
+        "availableLanguage": [
+          "English",
+          "Hindi"
+        ]
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Dublin",
+        "addressCountry": "IE"
+      },
+      "sameAs": [
+        "https://github.com/parth-soni-10/RBI-Weekly-Data-Dashboard",
+        "https://www.linkedin.com/in/parth-soni/",
+        "https://x.com/parthsoni10"
+      ]
+    },
     {
       "@type": "CollectionPage",
       "@id": "https://rbiweeklydashboard.pages.dev/about#collectionpage",
@@ -209,6 +246,16 @@
       figure. Where an upstream page changes shape and a scrape fails, the dashboard keeps the last
       known value and labels it a fallback rather than presenting a guess as fresh data.
     </p>
+
+    <h2 id="faq">Frequently asked questions</h2>
+    <dl class="doc-faq">
+      <dt>Is this an official RBI publication?</dt>
+      <dd>No. This is an independent project by Parth Soni. It is not published, operated, or endorsed by the Reserve Bank of India.</dd>
+      <dt>How often is the data updated?</dt>
+      <dd>The committed data is refreshed every Friday after the RBI Weekly Statistical Supplement is published. A scheduled GitHub Actions workflow runs at 22:00 UTC on Fridays.</dd>
+      <dt>Where does the data come from?</dt>
+      <dd>Primary source: RBI Weekly Statistical Supplement (WSS). Market data from Yahoo Finance. External debt from World Bank QEDS. FII/DII flows from NSDL and NSE. Forward book from RBI Bulletin. Sentiment from Yahoo Finance + NSDL.</dd>
+    </dl>
 
     <p class="doc-note">
       <strong>Found a figure that disagrees with the source?</strong> A correction is the most useful

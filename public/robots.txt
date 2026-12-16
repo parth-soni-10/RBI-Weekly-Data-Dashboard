@@ -1,7 +1,7 @@
 # Everything published here is meant to be crawled: the dashboard, three
 # document pages, and the public /data/*.json API. Agents get a compact guide
-# at /llms.txt, Markdown by asking for `Accept: text/markdown`, and .md aliases
-# for each page.
+# at /llms.txt. Markdown is served for `/`, `/about`, `/contact` and `/privacy`
+# with `Accept: text/markdown`, and at their `.md` aliases.
 User-agent: *
 Allow: /
 
