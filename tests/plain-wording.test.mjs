@@ -3,9 +3,9 @@
 // Placeholder text on the page used to name the internal functions or files:
 // "awaiting fetch-gsec.json", "series from fetch-gsec", "once fetch-external-debt
 // returns data", "awaiting data - fetch RBI + crude first". A reader does not
-// know those names. They now read plain words such as "this source has not
-// answered yet". The filenames stay in the collapsed Pipeline log, where a
-// technical reader can still find them.
+// know those names. They now read plain words such as "not loaded yet". The
+// filenames stay in the collapsed Pipeline log, where a technical reader can
+// still find them.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -35,8 +35,8 @@ test("visible page text contains no fetch-* filename or developer placeholder", 
   assert.doesNotMatch(text, /awaiting fetch/i);
   assert.doesNotMatch(text, /awaiting records/i);
   assert.doesNotMatch(text, /Pipeline status/i);
-  assert.match(text, /this source has not answered yet/i, "plain waiting words are shown instead");
-  assert.match(text, /waiting for the World Bank data/i);
+  assert.match(text, /not loaded yet/i, "plain waiting words are shown instead");
+  assert.doesNotMatch(text, /this source has not answered yet/i);
   assert.match(html, /<div class="status-pill" id="status-pill" title="Data status">/);
 });
 

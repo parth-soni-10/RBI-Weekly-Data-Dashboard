@@ -16,9 +16,8 @@
  *
  * Bump CACHE_VERSION whenever the shell's asset list changes.
  */
-const CACHE_VERSION = 'rbi-dash-v9';
+const CACHE_VERSION = 'rbi-dash-v10';
 const SHELL = [
-  './',
   './index.html',
   './manifest.webmanifest',
   './icons/icon-192.png',
@@ -52,7 +51,7 @@ self.addEventListener('install', (event) => {
     const cache = await caches.open(CACHE_VERSION);
     // Individually tolerate a partial shell - a miss must never fail install.
     await Promise.all(SHELL.map((url) =>
-      cache.add(new Request(url, { cache: 'reload' })).catch(() => {})));
+      cache.add(new Request(url, { cache: 'no-cache' })).catch(() => {})));
     await self.skipWaiting();
   })());
 });

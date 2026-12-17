@@ -10,6 +10,8 @@
 // future edit cannot quietly reintroduce a refresh-proof rate.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 
 // The HTTP helper is stubbed before the function is required (same pattern as
 // data-sync.test.js stubbing @netlify/blobs): per-test pages make the handler
@@ -83,13 +85,21 @@ test("unparseable or absurd pages resolve to null (curated table stands)", () =>
   assert.equal(parseRepoDecision("<p>voted to increase the repo rate to 95.50 per cent.</p>"), null);
 });
 
-test("curated table head is the Oct 7 2026 hike (fallback path is current)", () => {
-  assert.deepEqual(REPO_HISTORY[0], { date: "2026-10-07", pct: 5.5, decision: "hike" });
+test("curated table head is the Dec 4 2026 hike (fallback path is current)", () => {
+  assert.deepEqual(REPO_HISTORY[0], { date: "2026-12-04", pct: 6.0, decision: "hike" });
 });
 
 test("resolved meetings leave the schedule (no stale hollow markers)", () => {
-  assert.ok(!MPC_SCHEDULE.some((s) => s.date <= "2026-10-07"),
-    "Oct 5-7 2026 resolved and must not linger in mpc_schedule");
+  assert.ok(!MPC_SCHEDULE.some((s) => s.date <= "2026-12-04"),
+    "Dec 2-4 2026 resolved and must not linger in mpc_schedule");
+});
+
+test("every curated repo decision has a MACRO_EVENTS marker", () => {
+  const app = fs.readFileSync(path.join(__dirname, "..", "public", "app.js"), "utf8");
+  const block = app.match(/const MACRO_EVENTS = \[([\s\S]*?)\];/)[1];
+  for (const row of REPO_HISTORY) {
+    assert.ok(block.includes(`date:'${row.date}'`), `MACRO_EVENTS has ${row.date}`);
+  }
 });
 
 test("handler adopts a live decision newer than the curated table", async () => {
@@ -116,8 +126,8 @@ test("handler keeps the curated table when the live check agrees", async () => {
   });
   const res = await gsec.handler();
   const b = JSON.parse(res.body);
-  assert.equal(b.repo_rate_pct, 5.5);
-  assert.equal(b.repo_rate_date, "2026-10-07");
+  assert.equal(b.repo_rate_pct, 6);
+  assert.equal(b.repo_rate_date, "2026-12-04");
   assert.match(b.repo_source, /^curated/);
 });
 
@@ -126,6 +136,6 @@ test("handler serves the curated table when RBI is unreachable", async () => {
   const res = await gsec.handler();
   const b = JSON.parse(res.body);
   assert.equal(res.statusCode, 200);
-  assert.equal(b.repo_rate_pct, 5.5);
-  assert.equal(b.repo_rate_date, "2026-10-07");
+  assert.equal(b.repo_rate_pct, 6);
+  assert.equal(b.repo_rate_date, "2026-12-04");
 });

@@ -217,7 +217,7 @@
   max-width: 68ch;
 }
 
-.doc-card ul {
+.doc-card ul:not(.doc-facts) {
   margin: 0 0 0.9rem;
   padding-left: 1.15rem;
   max-width: 68ch;
@@ -277,7 +277,7 @@
 /* The four-up fact strip: the short answers an agent or a reader wants first. */
 .doc-facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 0.55rem;
   margin: 1.15rem 0 0.3rem;
   padding: 0;
@@ -305,7 +305,7 @@
 .doc-facts .fact-value {
   display: block;
   color: var(--ink);
-  font-size: 0.84rem;
+  font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.45;
 }
@@ -463,6 +463,15 @@
 
 .doc-footer a:hover {
   text-decoration: underline;
+}
+
+@media (pointer: coarse) {
+  .doc-footer a,
+  .doc-breadcrumb a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
 }
 
 @media (max-width: 640px) {

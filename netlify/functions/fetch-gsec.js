@@ -46,6 +46,7 @@ const MONTH_ABBR = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug
 
 // RBI MPC meets bi-monthly. Update the top entry after every press release.
 const REPO_HISTORY = [
+  { date: "2026-12-04", pct: 6.00, decision: "hike" },
   { date: "2026-10-07", pct: 5.50, decision: "hike" },
   { date: "2026-08-08", pct: 5.25, decision: "hold" },
   { date: "2026-06-06", pct: 5.25, decision: "cut"  },
@@ -69,9 +70,8 @@ const REPO_HISTORY = [
 // decisions, so nothing that expects a decided rate ever sees a null. The
 // repo chart draws them as hollow diamonds on the in-force plateau. When a
 // meeting resolves: append the decision to the top of REPO_HISTORY, drop the
-// date from here, and add the matching line to MACRO_EVENTS in index.html.
+// date from here, and add the matching line to MACRO_EVENTS in public/app.js.
 const MPC_SCHEDULE = [
-  { date: "2026-12-04", meeting: "Dec 2–4, 2026" },
   { date: "2027-02-05", meeting: "Feb 3–5, 2027" },
 ];
 

@@ -1129,6 +1129,12 @@ label:has(> .squish-switch__input:checked) .squish-switch__track {
   padding: 2px;
 }
 
+@media (pointer: coarse) {
+  .stp[data-stp-size="sm"] {
+    --stp-btn: 44px;
+  }
+}
+
 .stp[data-stp-size="lg"] {
   --stp-btn: 40px;
   --stp-font: 23px;

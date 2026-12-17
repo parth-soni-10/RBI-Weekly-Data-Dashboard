@@ -89,7 +89,7 @@ function makeWorker() {
     assert.ok(pending, "the fetch handler called respondWith");
     return pending;
   }
-  return { request, store: () => stores.get("rbi-dash-v9") || new Map() };
+  return { request, store: () => stores.get("rbi-dash-v10") || new Map() };
 }
 
 test("SHELL covers every script boot.js loads and theme-init.js", () => {
@@ -109,7 +109,7 @@ test("SHELL covers every script boot.js loads and theme-init.js", () => {
 test("sentiment-history.json is a data file and CACHE_VERSION is bumped", () => {
   const dataBlock = SW.match(/const DATA_URLS = \[([^\]]+)\]/)?.[1] || "";
   assert.match(dataBlock, /'sentiment-history\.json'/, "sentiment-history.json is in DATA_URLS");
-  assert.match(SW, /const CACHE_VERSION = 'rbi-dash-v9'/);
+  assert.match(SW, /const CACHE_VERSION = 'rbi-dash-v10'/);
   assert.doesNotMatch(SW, /rbi-dash-v8/);
 });
 

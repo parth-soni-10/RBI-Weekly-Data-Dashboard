@@ -145,7 +145,7 @@
       The dashboard remembers your choices locally so the page opens where you left it:
       <code>rbi-theme</code> (light or dark), <code>rbi-macro</code> (whether the macro panel is
       expanded), and a merged-data cache written by the reload button so repeat reloads do not
-      re-scrape weeks it already has. A service-worker cache stores the app shell and the last data
+      re-download weeks it already has. An offline cache stores the page files and the last data
       files so the last week still renders when you are offline.
     </p>
     <p>
@@ -156,15 +156,15 @@
     <h2>What the server keeps</h2>
     <p>
       There is no account system, no newsletter and no contact form. The only durable server-side
-      state is a cache of figures the dashboard itself fetched - the merged weekly rows and a few
-      macro series - held in a Cloudflare KV namespace so a reload does not re-scrape the same weeks.
+      state is a cache of figures the dashboard itself collected - the merged weekly rows and a few
+      macro series - held in Cloudflare storage so a reload does not download the same weeks again.
       It holds numbers and timestamps, not visitors: no IP addresses, no user agents and no
       identifiers are written to it.
     </p>
 
     <h2>Requests to third parties</h2>
     <p>
-      Reserves and macro series are fetched by this site's own server-side functions, so your browser
+      Reserves and macro series are fetched by this site's own server-side code, so your browser
       does not contact RBI, NSDL, NSE, BSE, PPAC, the World Bank or Yahoo Finance for them, and those
       providers do not see your IP address from those requests. Fonts and styles load only from this
       domain; your browser also loads Cloudflare Web Analytics, a cookieless page-view count with no
@@ -174,7 +174,7 @@
     <h2>Hosting and logs</h2>
     <p>
       The site is hosted on Cloudflare Pages, which processes requests and keeps standard operational
-      logs - IP address, user agent, requested URL and timestamp - as any web host does, for security
+      logs - IP address, browser type, requested URL and timestamp - as any web host does, for security
       and reliability. This project does not build profiles from them, combine them with anything
       else, or sell or share data. There is no third-party embed on any page.
     </p>
@@ -200,7 +200,7 @@
     <p class="doc-note">
       <strong>Short version:</strong> no accounts, no cookies. Cloudflare Web Analytics gives a
       cookieless page-view count with no personal data. Preferences and the offline cache live in
-      your browser; the server caches only the figures it fetched.
+      your browser; the server caches only the figures it collected.
     </p>
 
     <a class="doc-back" href="/">Open the dashboard</a>
@@ -214,6 +214,7 @@
     <a href="/contact">Contact</a>
     <a href="/privacy">Privacy</a>
     <a href="/llms.txt">Agent guide</a>
+    <a href="/feed.xml">RSS feed</a>
     <a href="/sitemap.xml">Sitemap</a>
   </div>
 </footer>

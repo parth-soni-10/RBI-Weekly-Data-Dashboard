@@ -408,6 +408,7 @@ ${rows}
     <a href="/contact">Contact</a>
     <a href="/privacy">Privacy</a>
     <a href="/llms.txt">Agent guide</a>
+    <a href="/feed.xml">RSS feed</a>
     <a href="/sitemap.xml">Sitemap</a>
   </div>
 </footer>
@@ -446,7 +447,7 @@ function buildThisWeekPage(record, previous = null, { siteUrl = DEFAULT_SITE, re
     ? "This is the first week in the series, so there is no previous week to compare with."
     : delta === 0
       ? "Reserves were unchanged from the week before."
-      : `Reserves ${delta < 0 ? "fell" : "rose"} US$${num(Math.abs(delta))} million from the week before.`;
+      : `Reserves ${delta < 0 ? "fell by" : "rose by"} US$${num(Math.abs(delta))} million from the week before.`;
 
   const facts = COMPONENTS.map(
     (component) =>
@@ -546,7 +547,7 @@ ${JSON.stringify(schema, null, 2)}
 ${facts}
     </ul>
 
-    <p class="doc-lede">${esc(summary)}</p>
+    <p>${esc(summary)}</p>
 
     <h2>Share or link this week</h2>
     <p>
@@ -576,6 +577,8 @@ ${facts}
     <a href="/about">About</a>
     <a href="/contact">Contact</a>
     <a href="/privacy">Privacy</a>
+    <a href="/llms.txt">Agent guide</a>
+    <a href="/feed.xml">RSS feed</a>
     <a href="/sitemap.xml">Sitemap</a>
   </div>
 </footer>
