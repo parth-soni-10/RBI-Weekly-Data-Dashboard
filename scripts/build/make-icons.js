@@ -107,6 +107,7 @@ function build() {
         own[a.name] = a.value;
       });
       var merged = Object.assign({}, icon[1], { "data-lucide": name }, own);
+      if(!("aria-hidden" in own) && !("aria-label" in own) && !("aria-labelledby" in own) && !("role" in own)) merged["aria-hidden"] = "true";
       var classes = ["lucide", "lucide-" + name];
       if (own.class) classes.push(own.class);
       merged.class = classes.join(" ");

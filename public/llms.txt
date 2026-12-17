@@ -93,8 +93,8 @@ curl -sS 'https://rbiweeklydashboard.pages.dev/data/forex-weekly.json?weeks=8'
 
 A GitHub Actions job runs Friday 22:00 UTC - after the WSS is published - regenerates the committed
 `rbi-data.json`, the feed and the auxiliary series, and commits; the commit deploys. The dashboard's
-Reload button additionally live-checks RBI for a week newer than the committed file and merges it in
-memory. A failed scrape keeps the last good snapshot and labels the tile instead of guessing.
+Reload button re-reads the committed data files and merges any newer week the weekly job has
+committed. A failed scrape keeps the last good snapshot and labels the tile instead of guessing.
 
 ## Limits
 
@@ -111,8 +111,7 @@ memory. A failed scrape keeps the last good snapshot and labels the tile instead
 - [About](https://rbiweeklydashboard.pages.dev/about): what it shows, who runs it, sources, limits.
 - [Contact](https://rbiweeklydashboard.pages.dev/contact): email, issues, how to report a figure.
 - [Privacy](https://rbiweeklydashboard.pages.dev/privacy): localStorage, the data cache, logs.
-- [Weekly page](https://rbiweeklydashboard.pages.dev/this-week): one dated page per
-  published week, `/forex-reserves/YYYY-MM-DD`, with that week's five components and its release date.
+- [Weekly page](https://rbiweeklydashboard.pages.dev/this-week): the newest published week, with its five components and release date. Each week also has a permanent page at `/forex-reserves/YYYY-MM-DD`.
 - [Sitemap](https://rbiweeklydashboard.pages.dev/sitemap.xml): every page, including each dated week.
 
 ## Page state

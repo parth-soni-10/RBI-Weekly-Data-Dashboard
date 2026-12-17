@@ -177,14 +177,14 @@
       is not published, operated or endorsed by the Reserve Bank of India, and nothing here should be
       cited as an official RBI figure. The source is public at
       <a href="https://github.com/parth-soni-10/RBI-Weekly-Data-Dashboard" target="_blank" rel="noopener noreferrer">github.com/parth-soni-10/RBI-Weekly-Data-Dashboard</a>,
-      so every figure on the page can be traced back to the parser that produced it.
+      so every figure on the page can be traced back to the data file that produced it.
     </p>
 
     <h2>What it shows</h2>
     <ul>
       <li><strong>The latest week</strong> - total reserves, foreign currency assets, gold, SDRs and the IMF reserve position, in USD and in rupees, with each move against the previous Friday.</li>
       <li><strong>Markets for the same week</strong> - USD/INR, EUR/INR, NIFTY 50 and BSE SENSEX, each from its own dated series rather than derived from the reserves.</li>
-      <li><strong>History</strong> - a ten-week table, 10-, 26- and 52-week chart ranges, a searchable table and a CSV of the whole fetched history.</li>
+      <li><strong>History</strong> - a ten-week table, 10-, 26- and 52-week chart ranges, a searchable table and a CSV of the whole saved history.</li>
       <li><strong>Comparison</strong> - any two as-on Fridays side by side, with absolute and percentage moves, in a link you can send.</li>
       <li><strong>Context</strong> - FII/FPI flows, the 10-year G-Sec yield, REER, RBI's net forward book, monthly indirect-tax receipts, crude import values, a World Bank external-debt ranking and a market Fear &amp; Greed composite.</li>
       <li><strong>PM CARES</strong> - the Fund's audited receipts and payments, transcribed with the Fund's own caveats rather than presented as budget spending.</li>
@@ -192,22 +192,22 @@
 
     <h2>Where the numbers come from</h2>
     <p>
-      Every section names and links its source. In short: the
+      Every section names its source, and the main sources are linked on this page. In short: the
       <a href="https://www.rbi.org.in/Scripts/BS_ViewWss.aspx" target="_blank" rel="noopener noreferrer">RBI Weekly Statistical Supplement</a>
       for the weekly reserves and components; the
       <a href="https://www.fbil.org.in/" target="_blank" rel="noopener noreferrer">FBIL</a> reference rate for USD/INR;
       <a href="https://www.nseindia.com/reports-indices-historical-index-data" target="_blank" rel="noopener noreferrer">NSE</a> and
       <a href="https://www.bseindia.com/indices/indexarchivedata" target="_blank" rel="noopener noreferrer">BSE</a> historical index data;
       <a href="https://www.fpi.nsdl.co.in/" target="_blank" rel="noopener noreferrer">NSDL</a> for FII/FPI flows;
-      <a href="https://www.rbi.org.in/" target="_blank" rel="noopener noreferrer">RBI DBIE and the RBI Bulletin</a> for G-Sec, REER and the forward book;
+      <a href="https://www.rbi.org.in/Scripts/BS_NSDPDisplay.aspx?param=4" target="_blank" rel="noopener noreferrer">RBI Current Statistics</a> for the 10-year G-Sec yield; the <a href="https://www.rbi.org.in/" target="_blank" rel="noopener noreferrer">RBI Bulletin</a> for the forward book; the <a href="https://stats.bis.org/api/v1/data/WS_EER/M.R.B.IN?format=csv" target="_blank" rel="noopener noreferrer">BIS</a> for REER;
       <a href="https://ppac.gov.in/import-export" target="_blank" rel="noopener noreferrer">PPAC</a> for crude imports;
-      PIB/CBIC monthly releases for indirect taxes;
+      <a href="https://tutorial.gst.gov.in/offlineutilities/gst_statistics/Gross_Net_Tax_collection.xlsx" target="_blank" rel="noopener noreferrer">GSTN monthly statistics</a> for GST receipts;
       <a href="https://data.worldbank.org/indicator/DT.DOD.DECT.CD" target="_blank" rel="noopener noreferrer">World Bank</a> for external debt; and the
       <a href="https://pmcares.gov.in/en/web/page/about_us" target="_blank" rel="noopener noreferrer">PM CARES Fund's audited statements</a> for that section.
     </p>
     <p>
       Market quotes for the crude benchmarks and the equity and rupee series come from Yahoo
-      Finance, collected by the site's weekly job. Nothing is fetched from your browser.
+      Finance, collected by the site's weekly update. Nothing is fetched from your browser.
     </p>
     <p>
       <strong>What the headline number means.</strong> Foreign-exchange reserves are the dollars,
@@ -224,18 +224,17 @@
       A scheduled GitHub Actions run fires on Friday at 22:00 UTC - after the week's WSS is
       published - regenerates the committed data file and the auxiliary series, and commits what
       changed; that commit is what deploys. The dashboard's <strong>Reload data</strong> button
-      additionally live-checks RBI for a week newer than the committed file and merges it in memory.
+      re-reads the committed data files and merges any newer week the weekly job has committed.
       A failed scrape leaves the last good snapshot in place and marks the tile, rather than
       replacing a number with a guess.
     </p>
 
     <h2>Observation date versus generation time</h2>
     <p>
-      These are deliberately separate everywhere in the dashboard and in the JSON: the
+      These are deliberately separate everywhere in the dashboard: the
       <strong>observation date</strong> is the Friday the WSS reports (or the month/quarter for a
-      macro series), while <strong>fetched_at</strong> and <strong>snapshot_updated_at</strong> are
-      when this site built the response. Comparing the two is how you can tell a quiet week from a
-      stale one.
+      macro series), while the fetch date is when this site last collected the data. Comparing the
+      two is how you can tell a quiet week from a stale one.
     </p>
 
     <h2>What it is not</h2>
@@ -243,7 +242,7 @@
       It is not an RBI publication, a data vendor, an investment adviser or a real-time feed. No
       affiliation with or endorsement by the Reserve Bank of India is claimed, and no redistribution
       licence is asserted over the underlying data - consult each provider's terms before reusing a
-      figure. Where an upstream page changes shape and a scrape fails, the dashboard keeps the last
+      figure. Where a source page changes shape and a collection fails, the dashboard keeps the last
       known value and labels it a fallback rather than presenting a guess as fresh data.
     </p>
 
@@ -274,6 +273,7 @@
     <a href="/contact">Contact</a>
     <a href="/privacy">Privacy</a>
     <a href="/llms.txt">Agent guide</a>
+    <a href="/feed.xml">RSS feed</a>
     <a href="/sitemap.xml">Sitemap</a>
   </div>
 </footer>
