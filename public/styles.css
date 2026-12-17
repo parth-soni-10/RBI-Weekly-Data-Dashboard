@@ -120,6 +120,7 @@ body{
 /* One main landmark around every tab pane. The panes were direct children of
    body, so no landmark contained the page's content at all. */
 main{display:block}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 ::selection{background:var(--sel)}
 a{color:var(--brand)}
 :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
@@ -247,6 +248,7 @@ header.header-scrolled{box-shadow:var(--shadow);border-bottom-color:var(--border
 .note-strip strong{font-weight:650;color:var(--ink)}
 .accent-link{color:var(--brand);text-decoration:none;font-weight:550}
 .accent-link:hover{text-decoration:underline}
+.note-strip .accent-link{color:var(--brand2)}
 
 /* ─── Fetch / console panel ─────────────────────────────────────────── */
 .fetch-panel{padding:1rem 1.1rem;margin-bottom:1.1rem;display:flex;gap:1rem;align-items:flex-start;flex-wrap:wrap}
@@ -305,7 +307,7 @@ header.header-scrolled{box-shadow:var(--shadow);border-bottom-color:var(--border
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn .lucide{width:15px;height:15px}
 .dl{
-  height:44px;display:inline-flex;align-items:center;gap:.5rem;padding:0 .85rem;
+  min-width:44px;height:44px;display:inline-flex;align-items:center;gap:.5rem;padding:0 .85rem;
   background:var(--surface2);border:1px solid var(--border2);border-radius:var(--r2);
   color:var(--ink2);font-family:var(--font);font-size:12.5px;font-weight:550;cursor:pointer;
   transition:color .18s,border-color .18s,background .18s;
@@ -523,6 +525,7 @@ html{-webkit-tap-highlight-color:transparent}
 .tbl-header .hdr-actions .panel-label{margin:0;display:inline-flex;align-items:center;gap:.4rem}
 .tbl-scroll{overflow-x:auto}
 .tbl-scroll.hidden{display:none}
+.tbl-scroll tr.is-inactive td{color:var(--ink3)}
 .mt1{margin-top:1rem}.mt125{margin-top:1.25rem}
 table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px}
 .tbl-scroll table{min-width:640px}
@@ -861,6 +864,7 @@ html,body{overflow-x:clip}
    the dense desktop layout (design-audit: touch & interaction). */
 @media(pointer:coarse){
   .tab{min-height:44px}
+  .tab-row[data-jelly-radio] .tab{height:47px}
 }
 
 /* ═══════════ Reduced motion ═══════════ */
@@ -909,7 +913,7 @@ html,body{overflow-x:clip}
 .footer-links a{color:var(--ink2);text-decoration:none;transition:color .15s}
 .footer-links a:hover{color:var(--brand)}
 .footer-links a:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:3px}
-@media(pointer:coarse){.footer-links a{min-height:44px;display:inline-flex;align-items:center}}
+@media(pointer:coarse){.footer-links a{min-width:44px;min-height:44px;display:inline-flex;align-items:center}}
 
 /* ─── PM CARES corpus reel (Fund Widget) ─────────────────────────────────
    The Fund's year-by-year corpus as a reel the reader drags. The kit supplies
@@ -919,11 +923,13 @@ html,body{overflow-x:clip}
    kit's defaults. Height and gap live here, so the ring's density is a
    stylesheet decision like every other spacing on the page. */
 .pm-reel{margin:0 0 1rem;padding:1.05rem 1.1rem .55rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--r3)}
-.pm-reel .fw-host{--fw-gap:76px;--fw-h:236px;--fw-card-w:460px;--fw-up:var(--pos-c);--fw-down:var(--neg-c);--fw-focus:var(--brand)}
+.pm-reel .fw-host{--fw-gap:76px;--fw-h:236px;--fw-card-w:460px;--fw-up:var(--pos);--fw-down:var(--neg);--fw-focus:var(--brand)}
 .pm-reel .fw-item{padding:.7rem .95rem;background:var(--surface2);border-color:var(--border)}
 .pm-reel .fw-label{font-size:12px;font-weight:600;letter-spacing:.05em;color:var(--ink3);text-transform:uppercase;opacity:1}
 .pm-reel .fw-value{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:21px;font-weight:500;letter-spacing:-.02em;line-height:1.3;color:var(--ink)}
 .pm-reel .fw-change{font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:-.01em;margin-top:.2rem}
+.pm-reel .fw-item:not([data-fw-front]) .fw-label,
+.pm-reel .fw-item:not([data-fw-front]) .fw-change{color:var(--ink)}
 .pm-reel .fw-host[data-fw-ready] [data-fw-front]{border-color:var(--border3)}
 @media (max-width:560px){
   .pm-reel{padding:1rem .8rem .4rem}

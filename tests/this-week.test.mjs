@@ -266,7 +266,7 @@ test("the this-week page carries the paste-ready iframe for the embed", () => {
   assert.doesNotMatch(snippet, /<script/i, "the code needs no script");
 
   const escaped = snippet.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  assert.ok(html.includes(`<pre class="doc-snippet"><code>${escaped}</code></pre>`), "the code is on the page as selectable text");
+  assert.ok(html.includes(`<pre class="doc-snippet" tabindex="0"><code>${escaped}</code></pre>`), "the code is on the page as selectable text");
   assert.doesNotMatch(html, /<iframe/i, "the page shows the code, it does not frame itself");
   assert.doesNotMatch(html, /\sstyle="/, "still no inline style on the page");
 

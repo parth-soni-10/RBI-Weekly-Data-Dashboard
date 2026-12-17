@@ -197,7 +197,7 @@
        from rbi-data.json by scripts/build/inject-snapshot.js (public/week-changes.js)
        and re-rendered by app.js after the data loads, so a reader with no
        script still sees the week's moves. -->
-  <div class="chg-card" id="week-changes" aria-labelledby="chg-title">
+  <div class="chg-card" id="week-changes" role="region" aria-labelledby="chg-title">
     <div class="panel-label" id="chg-title">What changed this week</div>
     <ul class="chg-list" id="chg-list">
     <!-- chg:start -->
@@ -585,21 +585,21 @@
       <button class="dl range-clear tu-btn" id="range-clear" hidden>Clear dates</button>
     </div>
     <div id="tbl-empty" class="tbl-empty">Fetch data first to populate this table.</div>
-    <div id="tbl-container" class="tbl-scroll hidden">
+    <div id="tbl-container" class="tbl-scroll hidden" tabindex="0">
       <table><thead><tr><th rowspan="2">Date (Friday)</th><th class="th-group" colspan="2">Forex Reserves</th><th class="th-group" colspan="2">Gold Holdings</th><th class="th-group" colspan="2">Rupee Spot Rate</th><th class="th-group" colspan="2">Equity Markets</th></tr><tr><th class="th-sep">USD mn</th><th>INR cr</th><th class="th-sep">USD mn</th><th>INR cr</th><th class="th-sep">USD/INR</th><th>EUR/INR</th><th class="th-sep">Nifty 50</th><th>Sensex</th></tr></thead><tbody id="tbl-body"></tbody></table>
     </div>
   </div>
   <div class="tbl-wrap mt125">
     <div class="tbl-header"><h2>Nifty 50 &amp; Sensex: weekly detail <span id="eq-range-label"></span></h2><span id="eq-tbl-updated"></span></div>
     <div id="eq-tbl-empty" class="tbl-empty">Fetch data first to populate this table.</div>
-    <div id="eq-tbl-container" class="tbl-scroll hidden">
+    <div id="eq-tbl-container" class="tbl-scroll hidden" tabindex="0">
       <table><thead><tr><th rowspan="2">Date (Friday)</th><th class="th-group" colspan="4">Nifty 50</th><th class="th-group" colspan="4">Sensex</th></tr><tr><th class="th-sep">Close</th><th>Δ Points</th><th>Δ %</th><th>YTD %</th><th class="th-sep">Close</th><th>Δ Points</th><th>Δ %</th><th>YTD %</th></tr></thead><tbody id="eq-tbl-body"></tbody></table>
     </div>
   </div>
   <div class="tbl-wrap mt125">
     <div class="tbl-header"><h2>Rupee Spot Rate: weekly detail <span id="rupee-range-label"></span></h2><span id="rupee-eq-tbl-updated"></span></div>
     <div id="rupee-eq-tbl-empty" class="tbl-empty">Fetch data first to populate this table.</div>
-    <div id="rupee-eq-tbl-container" class="tbl-scroll hidden">
+    <div id="rupee-eq-tbl-container" class="tbl-scroll hidden" tabindex="0">
       <table><thead><tr><th rowspan="2">Date (Friday)</th><th class="th-group" colspan="4">USD/INR</th><th class="th-group" colspan="4">EUR/INR</th></tr><tr><th class="th-sep">Close</th><th>Δ</th><th>Δ %</th><th>YTD %</th><th class="th-sep">Close</th><th>Δ</th><th>Δ %</th><th>YTD %</th></tr></thead><tbody id="rupee-eq-tbl-body"></tbody></table>
     </div>
   </div>
@@ -637,14 +637,14 @@
     <p id="cmp-summary" class="cmp-summary" aria-live="polite"></p>
     <div class="cmp-grid" id="cmp-grid"></div>
     <div class="chart-card mt1">
-      <div class="chart-hdr"><div><h3 class="chart-title">Change between the two weeks</h3><div class="chart-note">Percent change, one bar per metric in the table below · a rise in USD/INR or EUR/INR means a weaker rupee</div></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(cmpChange,compare-change)" title="Download this chart as a PNG image" aria-label="Download the compare change chart as a PNG image"><i data-lucide="image-down"></i></button></span></div>
+      <div class="chart-hdr"><div><h2 class="chart-title">Change between the two weeks</h2><div class="chart-note">Percent change, one bar per metric in the table below · a rise in USD/INR or EUR/INR means a weaker rupee</div></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(cmpChange,compare-change)" title="Download this chart as a PNG image" aria-label="Download the compare change chart as a PNG image"><i data-lucide="image-down"></i></button></span></div>
       <div class="chart-wrap compact"><canvas id="cmpChange" role="img" aria-label="Bar chart of the percent change of each headline metric between the two selected weeks"></canvas></div>
     </div>
     <div class="tbl-wrap mt1">
       <div class="tbl-header"><h2>Every metric, side by side</h2>
         <div class="hdr-actions"><button class="dl" data-click="dlCompareCSV"><i data-lucide="download"></i> Download as CSV</button></div>
       </div>
-      <div class="tbl-scroll">
+      <div class="tbl-scroll" tabindex="0">
         <table><thead><tr><th>Metric</th><th class="th-sep" id="cmp-th-from">From</th><th id="cmp-th-to">To</th><th>Change</th><th>Change %</th></tr></thead><tbody id="cmp-tbody"></tbody></table>
       </div>
     </div>
@@ -669,7 +669,7 @@
     <p class="chart-note">Switch a country on or off with its button under the chart title. The table lists every value with its year, so the figures stay readable with no script. On a phone, swipe the table sideways to see all four countries.</p>
   </div>
   <div class="chart-card">
-    <div class="chart-hdr"><div><h3 class="chart-title">Reserves over time: India, Brazil, China and Russia</h3><div class="chart-note">USD billion, end of year · World Bank WDI FI.RES.TOTL.CD · annual · each line ends at that country's latest published year · the chart draws when you reach it</div></div></div>
+    <div class="chart-hdr"><div><h2 class="chart-title">Reserves over time: India, Brazil, China and Russia</h2><div class="chart-note">USD billion, end of year · World Bank WDI FI.RES.TOTL.CD · annual · each line ends at that country's latest published year · the chart draws when you reach it</div></div></div>
     <div class="tab-row" id="peer-toggles" role="group" aria-label="Show or hide a country">
       <button class="tab on" type="button" aria-pressed="true" data-click="return togglePeer($el,IND)"><span class="peer-dot" data-peer-dot="IND"></span>India</button>
       <button class="tab on" type="button" aria-pressed="true" data-click="return togglePeer($el,BRA)"><span class="peer-dot" data-peer-dot="BRA"></span>Brazil</button>
@@ -681,7 +681,7 @@
   </div>
   <div class="tbl-wrap">
     <div class="tbl-header"><h2>Every value, with its year</h2><div class="hdr-actions"><a class="dl" href="reserves-peers.json" download>Download JSON</a></div></div>
-    <div class="tbl-scroll">
+    <div class="tbl-scroll" tabindex="0">
       <!-- peers-table:start -->
 <table class="peers-table">
   <caption>Total reserves including gold, USD billion, end of year - World Bank World Development Indicators (WDI), indicator FI.RES.TOTL.CD. Latest World Bank year: 2025. Russia reports 2024, so its 2025 cell stays empty until the World Bank publishes it.</caption>
@@ -734,7 +734,7 @@
 
   <!-- Daily BPD chart -->
   <div class="chart-card">
-    <div class="chart-hdr"><div><h3 class="chart-title">Daily Crude Import Estimates (Barrels per Day)</h3><div class="chart-note">Reconciled from PPAC + Tanker arrivals</div></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(crudeDaily,crude-daily-bpd)" title="Download this chart as a PNG image" aria-label="Download the daily crude import estimates chart as a PNG image"><i data-lucide="image-down"></i></button></span></div>
+    <div class="chart-hdr"><div><h2 class="chart-title">Daily Crude Import Estimates (Barrels per Day)</h2><div class="chart-note">Reconciled from PPAC + Tanker arrivals</div></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(crudeDaily,crude-daily-bpd)" title="Download this chart as a PNG image" aria-label="Download the daily crude import estimates chart as a PNG image"><i data-lucide="image-down"></i></button></span></div>
     <div class="chart-wrap wide"><canvas id="crudeDaily" role="img" aria-label="Line chart of daily crude import estimates in barrels per day"></canvas></div>
   </div>
 
@@ -760,7 +760,7 @@
   <div class="tbl-wrap mt1">
     <div class="tbl-header"><h2>Daily Estimates (last 10 days)</h2></div>
     <div id="crude-daily-empty" class="tbl-empty">The daily table appears here when the crude data loads.</div>
-    <div id="crude-daily-container" class="tbl-scroll hidden">
+    <div id="crude-daily-container" class="tbl-scroll hidden" tabindex="0">
       <table><thead><tr><th>Date</th><th class="num">BPD</th><th class="num">Tankers</th><th class="num" title="DWT = Deadweight Tonnage (see glossary below)">DWT</th><th class="num">Brent</th><th class="num">WTI</th></tr></thead><tbody id="crude-daily-body"></tbody></table>
     </div>
   </div>
@@ -772,7 +772,7 @@
         <h2>Port Summary: All India Crude Terminals</h2>
         <span>12 monitored ports, TankerMap AIS, zeros = no activity or slug not matched</span>
       </div>
-      <div class="tbl-scroll">
+      <div class="tbl-scroll" tabindex="0">
         <table>
           <thead><tr>
             <th>Port</th>
@@ -792,7 +792,7 @@
   <div class="mt1">
     <div class="tbl-wrap">
       <div class="tbl-header"><h2>Live India-Bound Crude Tankers</h2><span>AIS-tracked · origin inferred from last port or position</span></div>
-      <div class="tbl-scroll">
+      <div class="tbl-scroll" tabindex="0">
         <table><thead><tr><th>Vessel</th><th>Class</th><th class="num" title="DWT = Deadweight Tonnage (see glossary below)">DWT</th><th class="num">Barrels Est.</th><th>Origin</th><th>Dest</th></tr></thead><tbody id="crude-tankers-body"></tbody></table>
       </div>
     </div>
@@ -836,7 +836,7 @@
   <div class="pm-reel" id="pm-reel" hidden>
     <div class="chart-hdr">
       <div>
-        <h3 class="chart-title">Corpus by year</h3>
+        <h2 class="chart-title">Corpus by year</h2>
         <div class="chart-note">Closing corpus at 31 March, ₹ crore · drag the reel, or focus it and use ↑ ↓ · change = receipts + interest − disbursed</div>
       </div>
     </div>
@@ -858,7 +858,7 @@
         <span class="panel-label inline">FY = 1 April - 31 March</span>
       </div>
     </div>
-    <div class="tbl-scroll">
+    <div class="tbl-scroll" tabindex="0">
       <table>
         <thead><tr>
           <th>Financial Year</th><th>Opening</th><th>Receipts (yr)</th><th>Interest (yr)</th><th>Disbursed (yr)</th><th>Closing</th><th>Calamities (yr)</th><th>PM CARES relief?</th><th>Highlights</th>
@@ -877,9 +877,9 @@
     <div class="tbl-intro">
     <p><strong>What these documents are:</strong> the Fund's own Receipt and Payment Account for each financial year, published on pmcares.gov.in. They show money received, interest earned and money spent. The table above transcribes them; open the PDF for the year you need. All seven files were checked on 12 December 2026 and answer from the Fund's current download folder.
     </div>
-    <div class="tbl-scroll">
+    <div class="tbl-scroll" tabindex="0">
       <table>
-        <thead><tr><th>Document</th><th>Period</th><th></th></tr></thead>
+        <thead><tr><th scope="col">Document</th><th scope="col">Period</th><th scope="col"><span class="sr-only">Download</span></th></tr></thead>
         <tbody>
           <tr><td class="date-cell">Receipt &amp; Payment Account (Audited) - FY 2019-20</td><td>27 Mar - 31 Mar 2020</td><td><a class="dl" href="https://pmcares.gov.in/assets/pdf/Audited%20Statement.pdf" target="_blank" rel="noopener"><i data-lucide="download"></i>PDF</a></td></tr>
           <tr><td class="date-cell">Receipt &amp; Payment Account (Audited) - FY 2020-21</td><td>Apr 2020 - Mar 2021</td><td><a class="dl" href="https://pmcares.gov.in/assets/pdf/Audited_Statement_2020_21.pdf" target="_blank" rel="noopener"><i data-lucide="download"></i>PDF</a></td></tr>

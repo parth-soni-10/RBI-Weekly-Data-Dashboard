@@ -359,7 +359,7 @@ ${facts}
     </ul>
 
     <h2>The five reserve components</h2>
-    <div class="doc-table-wrap">
+    <div class="doc-table-wrap" tabindex="0">
       <table class="doc-table">
         <caption>Week ended ${longDate(record.date)}; ₹ crore at that week's reference rate. Changes are the difference between the two weeks' published levels; RBI computes its own change column on unrounded figures, so a component can differ by US$1 million.</caption>
         <thead>
@@ -560,7 +560,7 @@ ${facts}
       <a href="/embed/this-week">/embed/this-week</a> block: no script, one small
       stylesheet, and it always shows the newest week with a link back here.
     </p>
-    <pre class="doc-snippet"><code>${esc(iframeSnippet(siteUrl))}</code></pre>
+    <pre class="doc-snippet" tabindex="0"><code>${esc(iframeSnippet(siteUrl))}</code></pre>
 
     <p class="doc-note">
       <strong>Independent project.</strong> This page is a transcription of public RBI data, not an RBI
@@ -623,7 +623,7 @@ function buildWeekEmbed(record, previous = null, { siteUrl = DEFAULT_SITE } = {}
 <link rel="stylesheet" href="/embed/this-week.css">
 </head>
 <body>
-<div class="wed" role="group" aria-label="India's foreign-exchange reserves, week ended ${longDate(record.date)}">
+<main class="wed" aria-label="India's foreign-exchange reserves, week ended ${longDate(record.date)}">
   <p class="wed-week">Week ended <strong>${longDate(record.date)}</strong> · RBI released ${longDate(published)}</p>
   <p class="wed-total">US$<strong>${num(totalBn, 1)}</strong>B ${move}</p>
   <p class="wed-caption">India's foreign-exchange reserves</p>
@@ -633,7 +633,7 @@ function buildWeekEmbed(record, previous = null, { siteUrl = DEFAULT_SITE } = {}
     ${cell("Nifty 50", record.nifty == null ? null : num(record.nifty, 1))}
   </div>
   <p class="wed-foot"><a href="${base}/this-week" target="_blank" rel="noopener">RBI Weekly Dashboard · this week →</a></p>
-</div>
+</main>
 </body>
 </html>
 `;

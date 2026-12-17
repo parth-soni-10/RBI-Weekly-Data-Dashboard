@@ -288,7 +288,7 @@
   background: var(--surface2);
   border: 1px solid var(--border);
   border-radius: var(--r2);
-  padding: 0.65rem 0.8rem;
+  padding: 0.65rem 0.7rem;
   margin: 0;
 }
 
@@ -305,9 +305,10 @@
 .doc-facts .fact-value {
   display: block;
   color: var(--ink);
-  font-size: 0.95rem;
+  font-size: 0.88rem;
   font-weight: 600;
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .doc-note {
@@ -466,8 +467,12 @@
 }
 
 @media (pointer: coarse) {
+  .doc-brand {
+    min-height: 44px;
+  }
   .doc-footer a,
   .doc-breadcrumb a {
+    min-width: 44px;
     min-height: 44px;
     display: inline-flex;
     align-items: center;

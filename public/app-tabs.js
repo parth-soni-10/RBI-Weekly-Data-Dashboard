@@ -197,7 +197,7 @@ async function renderCrudeSection() {
         const bbls     = Math.round((p.total_crude_dwt||0) * 0.9 * 7.33);
         const isActive = (p.crude_arrivals || 0) > 0 || (p.in_port || 0) > 0;
         const tr       = document.createElement('tr');
-        if (!isActive) tr.style.opacity = '0.5';
+        if (!isActive) tr.className = 'is-inactive';
         tr.innerHTML = `<td>${escHtml(p.name)}</td>`
           + `<td class="num">${p.crude_arrivals || 0}</td>`
           + `<td class="num">${p.in_port || 0}</td>`
