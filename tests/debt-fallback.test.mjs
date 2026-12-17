@@ -98,3 +98,71 @@ test("the committed snapshot is live today, so the page keeps its current look",
   assert.equal(guards.staleSourceWarning(debtSource, doc.sources.debt, new Date("2026-12-12T00:00:00Z")), null);
   assert.deepEqual(snapshot.sourceProblems(doc), [], "the weekly guard is clean on the committed file");
 });
+
+test("a guarded fallback keeps the prior live copy and marks it stale", async () => {
+  const priorPayload = {
+    status: "ok",
+    as_of_period: "2026Q2",
+    top_borrowers: [{ rank: 1, iso3: "USA", name: "United States", value_bn: 30467.3, period: "2026Q2" }],
+    india: { rank: 23, value_bn: 778.2, period: "2026Q2" },
+  };
+  const priorText = JSON.stringify({
+    sources: {
+      debt: {
+        label: "World Bank QEDS borrower ranking",
+        status: "ok",
+        stale: false,
+        fetched_at: "2026-12-15T11:17:23.680Z",
+        stale_reason: null,
+        payload: priorPayload,
+      },
+    },
+  });
+  const realHandler = debt.handler;
+  debt.handler = async () => ({ statusCode: 200, body: JSON.stringify(savedFallback) });
+  const logged = [];
+  try {
+    const built = await snapshot.buildMacroSnapshot({
+      priorText,
+      only: ["debt"],
+      log: (line) => logged.push(String(line)),
+    });
+    const entry = JSON.parse(built.text).sources.debt;
+    assert.deepEqual(entry.payload, priorPayload, "the live figures are kept");
+    assert.equal(entry.status, "error", "the failed read is recorded as an error");
+    assert.equal(entry.stale, true, "the kept copy is marked stale");
+    assert.equal(entry.fetched_at, "2026-12-15T11:17:23.680Z", "the date is when the live copy was fetched");
+    assert.match(entry.stale_reason, /saved fallback|HTTP 503/);
+    assert.ok(built.failed.some((line) => /^debt/.test(line)), "the step names the source");
+    assert.ok(logged.some((line) => /debt/.test(line) && /saved fallback|HTTP 503/.test(line)), "the log gives the reason");
+  } finally {
+    debt.handler = realHandler;
+  }
+});
+
+test("a failed debt refresh keeps the prior live external-debt.json", async () => {
+  const prior = {
+    fetched_at: "2026-12-15T11:17:23.680Z",
+    source: "World Bank Quarterly External Debt Statistics, SDDS+GDDS (gross external debt position, all sectors, USD) + WDI reserves (FI.RES.TOTL.CD)",
+    status: "ok",
+    as_of_period: "2026Q2",
+    ranked_count: 135,
+    top_borrowers: [{ rank: 1, iso3: "USA", name: "United States", value_bn: 30467.3, period: "2026Q2" }],
+    india: { rank: 23, value_bn: 778.2, period: "2026Q2" },
+    generated_by: "scripts/fetch/fetch-debt-rankings.js",
+  };
+  const priorText = JSON.stringify(prior, null, 2) + "\n";
+  const realBuild = debt._buildPayload;
+  debt._buildPayload = async () => { throw new Error("timeout after 15000ms on https://api.worldbank.org"); };
+  try {
+    const { buildExternalDebtFile } = require("../scripts/fetch/fetch-debt-rankings.js");
+    const built = await buildExternalDebtFile({ priorText });
+    assert.equal(built.text, priorText, "the prior live file is kept byte-for-byte");
+    assert.equal(built.payload.status, "ok");
+    assert.equal(built.payload.as_of_period, "2026Q2");
+    assert.match(built.detail, /kept prior live copy/);
+  } finally {
+    debt._buildPayload = realBuild;
+    delete require.cache[require.resolve("../scripts/fetch/fetch-debt-rankings.js")];
+  }
+});

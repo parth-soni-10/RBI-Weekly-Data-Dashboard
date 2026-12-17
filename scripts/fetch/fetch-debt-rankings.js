@@ -12,9 +12,10 @@
  * was the Netlify build command before that), so every run re-pulls the
  * authenticated source.
  *
- * Fails open: on network/parse errors the committed file is refreshed from
- * the function's curated fallback (clearly flagged), never left stale and
- * never deleted - a slow/blocked api.worldbank.org can't break a refresh.
+ * Fails open: on network/parse errors the prior live file is kept unchanged.
+ * Only when there is no live prior copy does it write the function's curated
+ * fallback (clearly flagged). A slow/blocked api.worldbank.org can't break a
+ * refresh or overwrite live data.
  *
  * buildExternalDebtFile() is the whole job as a pure function, so the CLI and
  * the weekly refresh produce the same bytes.
@@ -32,13 +33,43 @@ const path = require("path");
 const OUT = typeof __dirname === "string" ? path.join(__dirname, "..", "..", "public", "external-debt.json") : "";
 const { _buildPayload, _fallbackPayload } = require("../../netlify/functions/fetch-external-debt");
 
+/** The prior file only counts as a live copy when it is a complete live payload. */
+function priorLive(priorText) {
+  if (!priorText) return null;
+  try {
+    const prior = JSON.parse(priorText);
+    if (!prior || prior.status !== "ok" || prior.fallback === true) return null;
+    if (!Array.isArray(prior.top_borrowers) || !prior.top_borrowers.length || !prior.india) return null;
+    return prior;
+  } catch (_) {
+    return null;
+  }
+}
+
+function debtDetail(note, payload) {
+  const top = payload.top_borrowers[0];
+  return `${note} · #1 ${top.name} $${top.value_bn}bn (${top.period}) · ` +
+    `India #${payload.india.rank} $${payload.india.value_bn}bn (${payload.india.period}) · ` +
+    `${payload.top_borrowers.length} of ${payload.ranked_count} ranked economies`;
+}
+
 /** → { text, payload, note, detail }. Throws only on a bug - both failures below are data. */
-async function buildExternalDebtFile() {
+async function buildExternalDebtFile({ priorText = null } = {}) {
   let payload;
   let note = "live World Bank API";
   try {
     payload = await _buildPayload();
   } catch (e) {
+    const prior = priorLive(priorText);
+    if (prior) {
+      const keptNote = "kept prior live copy (API unreachable)";
+      return {
+        text: priorText,
+        payload: prior,
+        note: keptNote,
+        detail: debtDetail(keptNote, prior),
+      };
+    }
     payload = _fallbackPayload(e.message || "World Bank API unreachable");
     note = "curated fallback (API unreachable)";
   }
@@ -48,20 +79,18 @@ async function buildExternalDebtFile() {
   // file differ every week and commit on every run.
   payload.generated_by = "scripts/fetch/fetch-debt-rankings.js";
 
-  const top = payload.top_borrowers[0];
   return {
     text: JSON.stringify(payload, null, 2),
     payload,
     note,
-    detail:
-      `${note} · #1 ${top.name} $${top.value_bn}bn (${top.period}) · ` +
-      `India #${payload.india.rank} $${payload.india.value_bn}bn (${payload.india.period}) · ` +
-      `${payload.top_borrowers.length} of ${payload.ranked_count} ranked economies`,
+    detail: debtDetail(note, payload),
   };
 }
 
 async function main() {
-  const { text, detail } = await buildExternalDebtFile();
+  let priorText = null;
+  try { priorText = fs.readFileSync(OUT, "utf8"); } catch (_) { /* first run */ }
+  const { text, detail } = await buildExternalDebtFile({ priorText });
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, text);
   console.log(`✅ Wrote external-debt.json (${detail})`);

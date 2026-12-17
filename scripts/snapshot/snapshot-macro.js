@@ -22,7 +22,9 @@
  *   - Every entry carries `fetched_at`, so the page can say, in plain words,
  *     when each figure was fetched.
  *   - A source that returns its curated fallback is a failure, not a number:
- *     `sourceProblems()` names it and `--check` exits 1. A source that honestly
+ *     `sourceProblems()` names it and `--check` exits 1. For a guarded source
+ *     with a prior live copy, the fallback keeps that copy, marks it stale and
+ *     logs the reason instead of overwriting live data. A source that honestly
  *     says its series stopped is recorded as `stopped` with the reason, so the
  *     page can show the last real value and its date.
  *
@@ -145,29 +147,36 @@ async function buildMacroSnapshot({ priorText = null, timeoutMs = SOURCE_TIMEOUT
     const now = iso();
     try {
       const payload = await callHandler(source, source.query, timeoutMs);
+      const status = statusOfPayload(payload);
+      const stopped = status === STATUS.STOPPED;
+      const fallback = status === STATUS.FALLBACK;
       // A publisher's fallback is not data: it is the same number re-shown. A
       // source that says "stopped" is different - it carries a real last value
       // and its own date, and the page says so.
-      const stopped = payload && payload.status === "stopped";
-      // A GUARDED source that comes back stopped, or with no series at all, is
-      // not a fresh reading: it is a failed read. On 13 December 2026 one such
-      // read wrote an empty G-Sec series over six good week-end points and the
-      // run stayed green, so the guard is now explicit: keep the copy the file
-      // already had, and fail the step by name.
-      if (GUARDED.includes(source.id) && (stopped || !hasSeries(source.id, payload))) {
+      // A GUARDED source that comes back stopped, on its curated fallback, or
+      // with no series at all is not a fresh reading: it is a failed read. On
+      // 13 December 2026 one such read wrote an empty G-Sec series over six
+      // good week-end points and the run stayed green; on 16 December 2026 a
+      // World Bank timeout wrote its saved fallback over the live debt copy.
+      // The guard is explicit: keep the copy the file already had, mark it
+      // stale, and name the source and reason in the log.
+      if (GUARDED.includes(source.id) && (stopped || fallback || !hasSeries(source.id, payload))) {
         const kept = priorSources[source.id] || null;
         const reason = stopped
           ? String(payload.stopped_reason || payload.note || "the source reported its series stopped")
-          : "the source answered with no series";
-        const blockedSource = stopped && (payload.blocked === true || isBlockedReason(reason));
+          : fallback
+            ? String(payload.error || "the source answered with its curated fallback")
+            : "the source answered with no series";
+        const blockedSource = (stopped && (payload.blocked === true || isBlockedReason(reason))) ||
+          (fallback && isBlockedReason(reason));
         sources[source.id] = kept
           ? keptEntry(kept, { status: stopped ? STATUS.STOPPED : STATUS.ERROR, reason, fetchedAt: now })
           : sourceEntry({
               label: source.label,
-              status: stopped ? STATUS.STOPPED : STATUS.ERROR,
+              status: stopped ? STATUS.STOPPED : fallback ? STATUS.FALLBACK : STATUS.ERROR,
               fetchedAt: now,
               reason,
-              payload: stopped ? payload : null,
+              payload: stopped || fallback ? payload : null,
             });
         if (blockedSource) blocked.push(`${source.id}: ${reason}`);
         failed.push(
@@ -181,8 +190,6 @@ async function buildMacroSnapshot({ priorText = null, timeoutMs = SOURCE_TIMEOUT
         );
         continue;
       }
-      const status = statusOfPayload(payload);
-      const fallback = status === STATUS.FALLBACK;
       sources[source.id] = sourceEntry({
         label: source.label,
         status,

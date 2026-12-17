@@ -178,8 +178,8 @@ const STEPS = [
     id: "debt",
     path: DEBT,
     label: "World Bank biggest-borrower ranking",
-    run: async () => {
-      const built = await buildExternalDebtFile();
+    run: async ({ priorText }) => {
+      const built = await buildExternalDebtFile({ priorText });
       return { text: built.text, detail: built.detail };
     },
   },
