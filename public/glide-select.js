@@ -146,6 +146,7 @@
     this.menu.dataset.state = 'closed';
     this.menu.dataset.side = opts.placement || el.getAttribute('data-glide-side') || 'bottom';
     this.menu.dataset.align = 'left';
+    this.menu.style.display = 'none';
     this.list = document.createElement('div');
     this.list.className = 'glide-select__list';
     this.list.id = this.id + '-list';
