@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-16T08:47:48.570Z",
+  "updated_at": "2026-12-17T00:20:52.565Z",
   "source": "Yahoo Finance - Nifty 50, India VIX, Nifty Smallcap, USD/INR (server-side)",
   "points": [
     {
@@ -130,6 +130,11 @@
     {
       "date": "2026-12-16",
       "score": 70,
+      "label": "Greed"
+    },
+    {
+      "date": "2026-12-17",
+      "score": 72,
       "label": "Greed"
     }
   ]
