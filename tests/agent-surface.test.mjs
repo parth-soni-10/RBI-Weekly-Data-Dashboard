@@ -205,6 +205,12 @@ test("the .html files redirect to their clean URL", async () => {
   }
 });
 
+test("the weekly page .html alias redirects to /this-week", async () => {
+  const response = await get("/this-week.html", "text/html");
+  assert.equal(response.status, 308);
+  assert.equal(new URL(response.headers.get("Location")).pathname, "/this-week");
+});
+
 /* ------------------------------------------------------------------- 404 */
 
 test("a missing path asked for Markdown returns 404 with a Markdown body", async () => {

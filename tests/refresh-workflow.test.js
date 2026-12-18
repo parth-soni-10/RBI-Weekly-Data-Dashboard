@@ -40,7 +40,7 @@ test("the checkout has the history the sitemap dates need", () => {
   // make-week-pages dates /about, /contact and /privacy from each page's own
   // last commit, and actions/checkout defaults to a depth-1 clone in which
   // only the newest commit's files have history.
-  assert.match(workflow, /uses: actions\/checkout@v7[\s\S]*?\n\s+fetch-depth: 0\n/);
+  assert.match(workflow, /uses: actions\/checkout@[0-9a-f]{40}(?:\s+#.*)?[\s\S]*?\n\s+fetch-depth: 0\n/);
 });
 
 test("dependencies are installed before the refresh runs", () => {

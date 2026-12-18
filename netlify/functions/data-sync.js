@@ -29,20 +29,21 @@
 // visitor's browser renders. Three things keep that safe:
 //
 //   1. Same-origin writes. A browser sends Origin on a cross-site POST, so a
-//      page on another site is refused (403). Requests with no Origin at all
-//      (curl, a script, CI) pass through to the checks below - an operator may
-//      legitimately seed the cache that way. Note what this does and does not
-//      buy: shape validation (3) is what stops a write from becoming markup, but
-//      it cannot tell a *true* record from a well-formed false one. An
-//      unauthenticated writer can therefore put believable wrong numbers in
-//      front of every visitor. Set SYNC_WRITE_TOKEN to close that, which is the
-//      only defence against integrity rather than injection.
-//   2. An optional shared secret. Set SYNC_WRITE_TOKEN in the Netlify env and
-//      every write must present it as the x-sync-token header (401 otherwise);
-//      the dashboard sends it from localStorage("rbi-sync-token") when present.
-//      Left unset the write path stays open, because the dashboard is a static
-//      page with no server to hold a secret - which is exactly why nothing here
-//      is trusted on shape: see 3.
+//      page on another site is refused (403). A request with no Origin header
+//      at all (curl, a script, CI) is also refused (403) unless SYNC_WRITE_TOKEN
+//      is configured and the request presents it with the right x-sync-token
+//      header - so an operator can still seed the cache, but an unauthenticated
+//      script cannot write. Note what this does and does not buy: shape
+//      validation (3) is what stops a write from becoming markup, but it cannot
+//      tell a *true* record from a well-formed false one. Set SYNC_WRITE_TOKEN
+//      to close that too, which is the only defence against integrity rather
+//      than injection.
+//   2. An optional shared secret. Set SYNC_WRITE_TOKEN in the env and every
+//      write must present it as the x-sync-token header (401 otherwise); the
+//      dashboard sends it from localStorage("rbi-sync-token") when present.
+//      Left unset, same-origin browser writes stay open, because the dashboard
+//      is a static page with no server to hold a secret - which is exactly why
+//      nothing here is trusted on shape: see 3.
 //   3. Validation and sanitisation on the way in *and* on the way out. Any
 //      string that could become markup is stripped of < and >, dates must look
 //      like dates, numbers must be finite, and every collection has a cap - so
@@ -225,13 +226,18 @@ function cleanPmcares(pm) {
 
 /* ── write guards ────────────────────────────────────────────────────────── */
 
+function originHeader(event) {
+  const headers = event.headers || {};
+  return String(headers.origin || headers.Origin || "");
+}
+
 // Requests carrying an Origin must come from this site. A same-origin POST is
 // the only kind the dashboard makes, and an attacker's page cannot forge the
 // Origin of another origin - so this closes the drive-by write path entirely.
 function sameOrigin(event) {
+  const origin = originHeader(event);
+  if (!origin) return true; // no Origin is handled by the token requirement below
   const headers = event.headers || {};
-  const origin = headers.origin || headers.Origin;
-  if (!origin) return true; // curl / script / CI - validated below regardless
   const host = headers.host || headers.Host;
   if (!host) return false;
   try {
@@ -239,6 +245,10 @@ function sameOrigin(event) {
   } catch {
     return false;
   }
+}
+
+function tokenConfigured() {
+  return Boolean(process.env.SYNC_WRITE_TOKEN || "");
 }
 
 // Optional shared secret: enforced only when the operator sets it, so a plain
@@ -268,6 +278,12 @@ exports.handler = async (event) => {
     }
     if (!tokenOk(event)) {
       return json(401, { error: "write token required", code: "SYNC_TOKEN_REQUIRED" });
+    }
+    if (!originHeader(event) && !tokenConfigured()) {
+      return json(403, {
+        error: "writes need an Origin header, or a configured x-sync-token",
+        code: "SYNC_ORIGIN_REQUIRED",
+      });
     }
   } else if (method !== "GET") {
     return json(405, { error: "method not allowed" });

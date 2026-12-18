@@ -33,22 +33,8 @@ on:
   workflow_dispatch: {} # manual "Run workflow" button in the Actions tab
   push:
     branches: [main]
-    # Only a push that can change the scrape, its inputs or the generated data
-    # starts a refresh. A docs-only push (README.md, CLAUDE.md, public/llms.txt,
-    # about/contact/privacy pages) does not.
-    paths:
-      - 'netlify/functions/**'
-      - 'scripts/**'
-      - 'functions/**'
-      - 'tools/**'
-      - 'public/*.json'
-      - 'public/week-changes.js'
-      - 'public/index.html'
-      - 'public/feed.xml'
-      - 'public/forex-reserves/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/refresh-data.yml'
+    # Every push to main - including a merged pull request - runs the whole
+    # plan, even when the merge only touches docs or tests.
 
 permissions:
   contents: write
@@ -67,7 +53,7 @@ jobs:
     # GitHub's hosted runners have default egress; no restricted-network pool.
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Full history: the sitemap dates /about, /contact and /privacy from
           # each page's own last commit (`git log -1 --format=%cs -- <file>`),
@@ -75,7 +61,7 @@ jobs:
           fetch-depth: 0
 
       - name: Set up Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 20
           cache: npm
