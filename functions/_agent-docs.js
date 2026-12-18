@@ -400,6 +400,7 @@ export const HTML_ALIASES = new Map([
   ["/about.html", "/about"],
   ["/contact.html", "/contact"],
   ["/privacy.html", "/privacy"],
+  ["/this-week.html", "/this-week"],
 ]);
 
 /** Add Accept to a Vary header without dropping what is already there. */

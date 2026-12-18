@@ -1,5 +1,5 @@
-// tests/ci-gate.test.js - checks run before a merge, and the refresh starts only
-// for relevant pushes (item 418).
+// tests/ci-gate.test.js - checks run before a merge, the refresh runs on every
+// push to main, and workflow actions stay pinned to full commit SHAs.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -16,7 +16,7 @@ test("every pull request to main runs the syntax check and the test suite", () =
   assert.match(verify, /runs-on:\s*ubuntu-latest/);
   assert.match(
     verify,
-    /uses: actions\/checkout@v7[\s\S]*?fetch-depth:\s*0/,
+    /uses: actions\/checkout@[0-9a-f]{40}(?:\s+#.*)?[\s\S]*?fetch-depth:\s*0/,
     "the checkout has the git history the sitemap date tests read"
   );
   assert.match(verify, /run:\s*npm ci/);
@@ -28,39 +28,32 @@ test("every pull request to main runs the syntax check and the test suite", () =
   );
 });
 
-test("the weekly refresh push trigger skips a docs-only push", () => {
+test("a merge or push to main runs the full refresh, with no paths filter", () => {
   const refresh = read(".github/workflows/refresh-data.yml");
   const onBlock = refresh.slice(refresh.indexOf("\non:"), refresh.indexOf("\npermissions:"));
   const pushAt = onBlock.indexOf("\n  push:");
   assert.ok(pushAt >= 0, "the push trigger is there");
   const push = onBlock.slice(pushAt);
   assert.match(push, /branches:\s*\[\s*main\s*\]/);
-  assert.match(push, /paths:\s*\n/);
-  const pathsBlock = push.slice(push.indexOf("paths:"));
-  const listed = [...pathsBlock.matchAll(/^\s+-\s+['"]?([^'"\n]+?)['"]?\s*$/gm)].map((m) => m[1].trim());
-  assert.ok(listed.length > 8, "the paths filter lists the refresh inputs");
+  assert.doesNotMatch(push, /paths:/, "a merge to main must not skip the full live scrape");
+  assert.doesNotMatch(push, /paths-ignore:/, "a merge to main must not skip the full live scrape");
+});
 
-  for (const glob of [
-    "netlify/functions/**",
-    "scripts/**",
-    "functions/**",
-    "tools/**",
-    "public/*.json",
-    "public/week-changes.js",
-    "public/index.html",
-    "public/feed.xml",
-    "public/forex-reserves/**",
-    "package.json",
-    "package-lock.json",
-    ".github/workflows/refresh-data.yml",
-  ]) {
-    assert.ok(listed.includes(glob), `the paths filter covers ${glob}`);
-  }
-  for (const docs of ["README.md", "CLAUDE.md", "public/llms.txt", "public/privacy.html"]) {
-    assert.ok(
-      !listed.some((entry) => entry.includes(docs)),
-      `a docs-only change (${docs}) does not start the weekly refresh`
-    );
+test("every workflow action is pinned to a full commit SHA", () => {
+  const dir = path.join(ROOT, ".github", "workflows");
+  const workflows = fs.readdirSync(dir).filter((name) => /\.ya?ml$/.test(name));
+  assert.ok(workflows.length >= 4, "all four workflows are checked");
+  for (const file of workflows) {
+    const source = fs.readFileSync(path.join(dir, file), "utf8");
+    const uses = [...source.matchAll(/^\s*-?\s*uses:\s*(\S+)(?:\s+#.*)?$/gm)].map((m) => m[1]);
+    assert.ok(uses.length > 0, `${file} uses actions`);
+    for (const ref of uses) {
+      assert.match(
+        ref,
+        /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+@[0-9a-f]{40}$/,
+        `${file}: ${ref} must be pinned to a full commit SHA`
+      );
+    }
   }
 });
 
