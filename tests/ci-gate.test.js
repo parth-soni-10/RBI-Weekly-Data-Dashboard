@@ -16,7 +16,7 @@ test("every pull request to main runs the syntax check and the test suite", () =
   assert.match(verify, /runs-on:\s*ubuntu-latest/);
   assert.match(
     verify,
-    /uses: actions\/checkout@v4[\s\S]*?fetch-depth:\s*0/,
+    /uses: actions\/checkout@v7[\s\S]*?fetch-depth:\s*0/,
     "the checkout has the git history the sitemap date tests read"
   );
   assert.match(verify, /run:\s*npm ci/);
