@@ -330,8 +330,8 @@ function appendLog(msg, cls=''){
   d.textContent=msg; box.appendChild(d); box.scrollTop=box.scrollHeight;
 }
 
-// Load all RBI weekly records from the static data file (rbi-data.json),
-// which scripts/fetch/fetch-all.js regenerates on every build/deploy.
+// Load all RBI weekly records from the committed data file (rbi-data.json),
+// which scripts/refresh-static.js regenerates in the weekly refresh.
 async function startFetch(initial = false) {
   const btn = document.getElementById('start-btn');
   btn.disabled = true;
@@ -389,7 +389,7 @@ async function startFetch(initial = false) {
    ago"), turning amber past STALE_AFTER_MS (a missed refresh cycle) so a
    pinned tab can't silently present morning-stale data. #fresh-text is the
    compact mirror shown instead of the status word on dot-only phones. */
-const STALE_AFTER_MS = 26 * 60 * 60 * 1000; // > a full 30-min refresh cycle + slack
+const STALE_AFTER_MS = 45 * 60 * 1000; // > one 30-min refresh cycle + 15 min slack
 let lastDataLoadedAt = 0;
 function markDataFresh(ok){
   if(!ok) return;
@@ -545,12 +545,7 @@ async function refreshCrudeData() {
   }
 }
 
-// Write the current merged records back through data-sync so repeat reloads
-// restore them instead of re-scraping the same weeks from RBI.
-// Merge a single live-fetched record into the global set (dedupe by date).
-// Returns true when the record is new; upgrades in place when a same-date
-// record already exists.
-/* A record only joins the series if its date is a real ISO day. */
+// A record only joins the series if its date is a real ISO day.
 const ISO_DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 // Point the footer's "latest Friday" link at the most recent record we have.
 function updateFooterLink(){

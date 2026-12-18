@@ -79,6 +79,13 @@ function harness() {
   return { api, elements };
 }
 
+test("the stale window is one missed 30-minute refresh cycle plus slack", () => {
+  const stale = app.match(/const STALE_AFTER_MS\s*=\s*(\d+)\s*\*\s*60\s*\*\s*1000/);
+  assert.ok(stale, "STALE_AFTER_MS is minutes * 60 * 1000");
+  const minutes = Number(stale[1]);
+  assert.ok(minutes >= 45 && minutes <= 60, `stale after ${minutes} min, not a day`);
+});
+
 test("the status pill only puts the live region on a change of state", () => {
   const pill = html.match(/<div class="status-pill"[^>]*>/);
   assert.ok(pill, "the status pill exists");

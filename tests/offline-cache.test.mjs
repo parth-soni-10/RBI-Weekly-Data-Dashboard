@@ -9,7 +9,7 @@
 // installed copies take the fix.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
@@ -19,6 +19,8 @@ const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8");
 const SW = read("public/sw.js");
 const BOOT = read("public/boot.js");
 const ORIGIN = "https://rbiweeklydashboard.pages.dev";
+const CACHE = SW.match(/const CACHE_VERSION = '([^']+)'/)?.[1];
+const SHELL = [...(SW.match(/const SHELL = \[([\s\S]*?)\];/)?.[1] || "").matchAll(/'([^']+)'/g)].map((m) => m[1].replace(/^\.\//, ""));
 
 function makeWorker() {
   const handlers = {};
@@ -89,28 +91,48 @@ function makeWorker() {
     assert.ok(pending, "the fetch handler called respondWith");
     return pending;
   }
-  return { request, store: () => stores.get("rbi-dash-v10") || new Map() };
+  return { request, store: () => stores.get(CACHE) || new Map() };
 }
 
 test("SHELL covers every script boot.js loads and theme-init.js", () => {
   const bootFiles = [...BOOT.matchAll(/^\s+"([a-z0-9-]+\.js)",$/gm)].map((m) => m[1]);
   assert.ok(bootFiles.length >= 15, "boot.js lists the dashboard scripts");
-  const shellBlock = SW.match(/const SHELL = \[([\s\S]*?)\];/);
-  assert.ok(shellBlock, "sw.js has a SHELL list");
-  const shell = [...shellBlock[1].matchAll(/'([^']+)'/g)].map((m) => m[1].replace(/^\.\//, ""));
+  assert.ok(SHELL.length > 0, "sw.js has a SHELL list");
   for (const file of bootFiles) {
-    assert.ok(shell.includes(file), `SHELL precaches ${file}, a script boot.js loads`);
+    assert.ok(SHELL.includes(file), `SHELL precaches ${file}, a script boot.js loads`);
   }
-  for (const base of ["theme-init.js", "boot.js", "icons.js", "site.css", "index.html"]) {
-    assert.ok(shell.includes(base), `SHELL precaches ${base}`);
+  for (const base of ["theme-init.js", "boot.js", "icons.js", "index.html"]) {
+    assert.ok(SHELL.includes(base), `SHELL precaches ${base}`);
   }
+});
+
+test("SHELL precaches every stylesheet the app pages load", () => {
+  const stylesheets = new Set();
+  for (const page of ["index.html", "this-week.html", "about.html", "contact.html", "privacy.html"]) {
+    const html = read(`public/${page}`);
+    for (const match of html.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)) {
+      stylesheets.add(match[1].replace(/^\//, ""));
+    }
+  }
+  for (const expected of ["dashboard.css", "styles.css", "pages.css"]) {
+    assert.ok(stylesheets.has(expected), `${expected} is linked by the app pages`);
+  }
+  for (const css of stylesheets) {
+    assert.ok(existsSync(path.join(ROOT, "public", css)), `public/${css} exists`);
+    assert.ok(SHELL.includes(css), `SHELL precaches ${css}, a stylesheet the pages load`);
+  }
+  assert.ok(SHELL.includes("site.css"), "SHELL also precaches the packed home stylesheet the deploy generates");
 });
 
 test("sentiment-history.json is a data file and CACHE_VERSION is bumped", () => {
   const dataBlock = SW.match(/const DATA_URLS = \[([^\]]+)\]/)?.[1] || "";
   assert.match(dataBlock, /'sentiment-history\.json'/, "sentiment-history.json is in DATA_URLS");
-  assert.match(SW, /const CACHE_VERSION = 'rbi-dash-v10'/);
-  assert.doesNotMatch(SW, /rbi-dash-v8/);
+  assert.match(SW, /const CACHE_VERSION = 'rbi-dash-v11'/);
+  assert.doesNotMatch(SW, /rbi-dash-v10/);
+});
+
+test("the service worker has no dead Google Fonts branch", () => {
+  assert.doesNotMatch(SW, /fonts\.(googleapis|gstatic)\.com/);
 });
 
 function okResponse(body) {
@@ -137,13 +159,16 @@ test("an offline cached asset comes from the cache", async () => {
   assert.equal(cached.isError, undefined);
 });
 
-test("offline data files answer a real error, not a stale cached or empty body", async () => {
+test("offline data files answer a real error and are never cached", async () => {
   const worker = makeWorker();
   await worker.request("/sentiment-history.json", {}, () => okResponse('{"score":50}'));
-  assert.ok(worker.store().has(`${ORIGIN}/sentiment-history.json`), "a successful data read is cached");
+  assert.ok(!worker.store().has(`${ORIGIN}/sentiment-history.json`), "a successful data read is not cached");
+
+  await worker.request("/rbi-data.json?v=123456", {}, () => okResponse('{"records":[]}'));
+  assert.ok(!worker.store().has(`${ORIGIN}/rbi-data.json?v=123456`), "a versioned data read is not cached");
 
   const cachedOffline = await worker.request("/sentiment-history.json", {}, () => { throw new Error("offline"); });
-  assert.equal(cachedOffline.isError, true, "a cached data file still answers the offline error");
+  assert.equal(cachedOffline.isError, true, "a data file answers the offline error");
   assert.equal(cachedOffline.status, 0);
   assert.equal(cachedOffline.ok, false);
   assert.equal(cachedOffline.body, null, "no stale body");

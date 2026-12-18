@@ -38,6 +38,8 @@ test("README no longer advertises a removed language toggle or stale offline dat
     "offline data is not described as a stale cached week"
   );
   assert.match(readme, /app shell opens offline/i);
+  assert.ok(!readme.includes("no serverless function"), "README does not deny the serverless API");
+  assert.match(readme, /public JSON API at `\/data\/\*\.json` serves the same figures/);
 });
 
 test("CLAUDE describes the split frontend and the current offline service worker", () => {
@@ -51,6 +53,10 @@ test("CLAUDE describes the split frontend and the current offline service worker
   assert.match(claude, /public\/app\.js/);
   assert.match(claude, /Response\.error\(\)/);
   assert.match(claude, /scripts\/build\/make-icons\.js/);
+  assert.ok(!claude.includes("Google Fonts"), "CLAUDE no longer says fonts load from Google Fonts");
+  assert.ok(!claude.includes("past 26h"), "CLAUDE names the 45m stale window, not 26h");
+  assert.match(claude, /self-hosted under \/fonts\//);
+  assert.match(claude, /real page stylesheets/);
 });
 
 test("API docs describe crude-bpd errors and the GSTN tax source honestly", () => {
