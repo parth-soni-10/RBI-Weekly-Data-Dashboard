@@ -39,7 +39,7 @@ test("CSS loses its comments and its padding, and keeps its rules", () => {
   assert.ok(out.length < css.length, "shorter");
   assert.ok(!out.includes("a note nobody needs"), "comments are gone");
   assert.match(out, /\.doc-card \.doc-back\{color:var\(--on-brand\)\}/);
-  assert.match(out, /@media \(max-width: 900px\)/);
+  assert.match(out, /@media\s*\(max-width:\s*900px\)/);
 });
 
 test("JavaScript stays valid and behaves the same", () => {
