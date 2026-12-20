@@ -25,11 +25,11 @@ A 30-second trailer - click the poster to play:
 
 A scheduled job runs once a week, after Friday's RBI report. It pulls the RBI weekly figures, the World Bank ranking, the forward-book series, FII/DII flows, the rupee and index closes, crude imports and the macro tiles, and writes them into committed JSON files. The push that follows is what deploys the site, so the page serves what the job fetched.
 
-Every figure on the page prints the date it was fetched, in plain words, in the panel above the charts. The page reads only those committed files - no browser scrape - and the public JSON API at `/data/*.json` serves the same figures through the repo's serverless functions. A source that is down for an hour keeps its last good figure and says so, instead of freezing the site or failing the deploy.
+Every figure on the page prints the date it was fetched, in plain words, in the panel above the charts. The page itself reads only those committed files - no browser scrape - and the public JSON API at `/data/*.json` serves the same figures through the Pages Functions in `functions/`. A source that is down for an hour keeps its last good figure and says so, instead of freezing the site or failing the deploy.
 
 ## Built with
 
-Hand-written **HTML / CSS / JavaScript** on **Cloudflare Pages**, with **Node** automation behind the scrapers and a weekly **GitHub Actions** run refreshing the committed data. No database, no accounts, no sign-up.
+Hand-written **HTML / CSS / JavaScript** on **Cloudflare Pages**, with **Cloudflare Pages Functions** for the public JSON API, **Node** automation behind the scrapers and a weekly **GitHub Actions** run refreshing the committed data. No database, no accounts, no sign-up.
 
 ---
 
