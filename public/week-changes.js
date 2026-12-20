@@ -120,5 +120,137 @@
     }).join("\n      ");
   }
 
-  return { build, render, dateText, levelText, changeText, FIELDS };
+  /* ── The 3-week dollar verdict (headline KPI) ──────────────────────────
+   * One question in plain words: over the last 3 weeks, did RBI buy or sell
+   * dollars? The proxy is the total reserve level: a rise means RBI added to
+   * reserves (bought dollars), a fall means RBI sold dollars. Every move is
+   * the difference between two dated total_usd readings in rbi-data.json.
+   * When the weeks disagree the verdict is "mixed" and every weekly move is
+   * shown; no single buy or sell answer is forced. */
+  const TREND_WEEKS = 3;
+
+  /** "+$1.14 billion" / "-$30.15 billion" / "+$392 million"; null at zero. */
+  function signedAmountText(change) {
+    const abs = Math.abs(change);
+    if (!(abs > 0)) return null;
+    const body = abs < 1000 ? "$" + num(abs, 0) + " million" : "$" + num(abs / 1000, 2) + " billion";
+    return (change > 0 ? "+" : "-") + body;
+  }
+
+  /** "up $3.45 billion" / "down $802 million" / "no change". */
+  function moveText(change) {
+    const abs = Math.abs(change);
+    if (!(abs > 0)) return "no change";
+    const body = abs < 1000 ? "$" + num(abs, 0) + " million" : "$" + num(abs / 1000, 2) + " billion";
+    return (change > 0 ? "up " : "down ") + body;
+  }
+
+  /** "2 of 3 weeks, rose in 1 of 3 weeks" → joined plain list. */
+  function joinParts(parts) {
+    if (parts.length <= 1) return parts.join("");
+    if (parts.length === 2) return parts[0] + " and " + parts[1];
+    return parts.slice(0, -1).join(", ") + ", and " + parts[parts.length - 1];
+  }
+
+  /** { weeks, state, label, amountText, sentence, from, to, changes } for the headline KPI. */
+  function buildTrend(records, weeks) {
+    const span = Number.isInteger(weeks) && weeks > 0 ? weeks : TREND_WEEKS;
+    const rows = (Array.isArray(records) ? records : [])
+      .filter((row) => row && DATE_ONLY.test(String(row.date || "")) && typeof row.total_usd === "number" && Number.isFinite(row.total_usd))
+      .slice()
+      .sort((a, b) => a.date.localeCompare(b.date));
+    const missing = {
+      weeks: span,
+      state: "missing",
+      label: "Not enough weeks to compare",
+      amountText: "",
+      sentence: `The ${span}-week comparison needs ${span + 1} weekly reserve readings; the data has fewer.`,
+      from: null,
+      to: null,
+      changes: [],
+    };
+    if (rows.length < span + 1) return missing;
+
+    const window = rows.slice(-(span + 1));
+    const from = window[0];
+    const to = window[window.length - 1];
+    const changes = [];
+    for (let i = 1; i < window.length; i += 1) {
+      const change = window[i].total_usd - window[i - 1].total_usd;
+      changes.push({
+        date: window[i].date,
+        previousDate: window[i - 1].date,
+        change,
+        text: moveText(change),
+        direction: change > 0 ? "up" : change < 0 ? "down" : "flat",
+      });
+    }
+    const upCount = changes.filter((c) => c.direction === "up").length;
+    const downCount = changes.filter((c) => c.direction === "down").length;
+    const flatCount = changes.length - upCount - downCount;
+    const net = to.total_usd - from.total_usd;
+    const amount = signedAmountText(net);
+
+    let state;
+    let label;
+    let sentence;
+    if (downCount === 0 && flatCount === 0) {
+      state = "up";
+      label = "RBI bought dollars";
+      sentence = `Reserves rose in all ${span} weeks, so RBI added to reserves.`;
+    } else if (upCount === 0 && flatCount === 0) {
+      state = "down";
+      label = "RBI sold dollars";
+      sentence = `Reserves fell in all ${span} weeks, so RBI sold dollars.`;
+    } else if (upCount === 0 && downCount === 0) {
+      state = "flat";
+      label = `Reserves were flat over the last ${span} weeks`;
+      sentence = `Reserves did not change over the ${span} weeks, so there is no buy or sell to report.`;
+    } else {
+      state = "mixed";
+      if (downCount > upCount) label = `Mixed: RBI sold dollars in ${downCount} of ${span} weeks`;
+      else if (upCount > downCount) label = `Mixed: RBI bought dollars in ${upCount} of ${span} weeks`;
+      else label = `Mixed over the last ${span} weeks`;
+      const parts = [];
+      if (downCount) parts.push(`fell in ${downCount} of ${span} weeks`);
+      if (upCount) parts.push(`rose in ${upCount} of ${span} weeks`);
+      if (flatCount) parts.push(`was flat in ${flatCount} of ${span} weeks`);
+      sentence = `Reserves ${joinParts(parts)}, so the ${span} weeks were mixed and there is no single buy or sell verdict.`;
+    }
+
+    return {
+      weeks: span,
+      state,
+      label,
+      amountText: amount ? (state === "mixed" ? amount + " net" : amount) : "no change",
+      sentence,
+      from: { date: from.date, total: from.total_usd },
+      to: { date: to.date, total: to.total_usd },
+      changes,
+    };
+  }
+
+  /** The headline KPI markup both callers write. Everything is numeric or fixed wording. */
+  function renderTrend(model) {
+    const m = model || {};
+    const changes = Array.isArray(m.changes) ? m.changes : [];
+    const weeks = changes
+      .map((c) => `<li class="trend-week"><span class="trend-week-date">Week ended <time datetime="${c.date}">${dateText(c.date)}</time></span><span class="trend-week-move ${c.direction}">${c.text}</span></li>`)
+      .join("\n      ");
+    const amount = m.amountText ? ` <span class="trend-amount" id="trend-amount">${m.amountText}</span>` : "";
+    const base = m.from && m.to
+      ? `<p class="trend-base" id="trend-base">From week ended ${dateText(m.from.date)} (${levelText("usd", m.from.total)}) to week ended ${dateText(m.to.date)} (${levelText("usd", m.to.total)}). Latest week: ${dateText(m.to.date)}.</p>`
+      : "";
+    return `<div class="trend-inner" data-state="${m.state || "missing"}">
+      <div class="panel-label">RBI dollars over the last ${m.weeks} weeks</div>
+      <div class="trend-verdict" id="trend-verdict"><span class="trend-label">${m.label || ""}</span>${amount}</div>
+      <p class="trend-say" id="trend-say">${m.sentence || ""}</p>
+      ${weeks ? `<ul class="trend-weeks" id="trend-weeks">
+      ${weeks}
+      </ul>` : ""}
+      ${base}
+    </div>`;
+  }
+
+  return { build, render, buildTrend, renderTrend, dateText, levelText, changeText, FIELDS, TREND_WEEKS };
 });

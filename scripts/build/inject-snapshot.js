@@ -1,4 +1,4 @@
-const { build: buildChanges, render: renderChanges } = require("../../public/week-changes.js");
+const { build: buildChanges, render: renderChanges, buildTrend, renderTrend } = require("../../public/week-changes.js");
 const { formatNumber, formatDay, publicationOf } = require("../../netlify/functions/_utils/common");
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
@@ -149,6 +149,10 @@ function injectSnapshot(html, rbiDataText) {
   // "What changed this week", from the same records: see public/week-changes.js
   // for why the page ships this baked and not only drawn by a script.
   output = replaceBlock(output, "chg", renderChanges(buildChanges(records)));
+
+  // The headline 3-week dollar verdict, from the same records: one question
+  // (did RBI buy or sell dollars over the last 3 weeks?) answered in words.
+  output = replaceBlock(output, "trend", renderTrend(buildTrend(records)));
 
   const footer = footerLastWeek(latest);
   output = replaceTagAttr(output, "footer-last-week", "href", footer.href);

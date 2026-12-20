@@ -599,6 +599,7 @@ async function updateUI(){
   if (summary) summary.classList.add('show');
   renderWeeklySummary();
   renderWeekChanges();
+  renderReserveTrend();
   renderDataVintage();
   const snapshotText = {
     'snapshot-observation': fmtDate(latest.date),
@@ -4118,6 +4119,15 @@ function renderWeekChanges(){
   if(!list || !window.WeekChanges || !records.length) return;
   const html = WeekChanges.render(WeekChanges.build(records));
   if(html) list.innerHTML = html;
+}
+
+/* ─── RBI dollars over the last 3 weeks (headline KPI) ──────────────────
+   Baked into index.html by the same baker; re-rendered here so a week
+   merged by Reload data updates the verdict too. */
+function renderReserveTrend(){
+  const box = document.getElementById('reserve-trend');
+  if(!box || !window.WeekChanges || typeof WeekChanges.buildTrend !== 'function' || !records.length) return;
+  box.innerHTML = WeekChanges.renderTrend(WeekChanges.buildTrend(records));
 }
 
 /* ─── Reserves vs peers (World Bank WDI, annual) ────────────────────────

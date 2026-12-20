@@ -205,6 +205,25 @@
       <span aria-hidden="true">·</span>
       <span>Last updated <time id="hero-updated">18 Dec 2026, 11:50 am UTC</time></span>
     </div>
+    <!-- Headline KPI: over the last 3 weeks, did RBI buy dollars or sell dollars?
+         The block between the trend markers is baked from rbi-data.json by
+         scripts/build/inject-snapshot.js (public/week-changes.js) and
+         re-rendered by app.js after the data loads. -->
+    <section class="trend-kpi" id="reserve-trend" aria-label="RBI dollars over the last 3 weeks">
+    <!-- trend:start -->
+      <div class="trend-inner" data-state="mixed">
+      <div class="panel-label">RBI dollars over the last 3 weeks</div>
+      <div class="trend-verdict" id="trend-verdict"><span class="trend-label">Mixed: RBI sold dollars in 2 of 3 weeks</span> <span class="trend-amount" id="trend-amount">+$1.14 billion net</span></div>
+      <p class="trend-say" id="trend-say">Reserves fell in 2 of 3 weeks and rose in 1 of 3 weeks, so the 3 weeks were mixed and there is no single buy or sell verdict.</p>
+      <ul class="trend-weeks" id="trend-weeks">
+      <li class="trend-week"><span class="trend-week-date">Week ended <time datetime="2026-11-27">27 Nov 2026</time></span><span class="trend-week-move down">down $1.51 billion</span></li>
+      <li class="trend-week"><span class="trend-week-date">Week ended <time datetime="2026-12-04">4 Dec 2026</time></span><span class="trend-week-move down">down $802 million</span></li>
+      <li class="trend-week"><span class="trend-week-date">Week ended <time datetime="2026-12-11">11 Dec 2026</time></span><span class="trend-week-move up">up $3.45 billion</span></li>
+      </ul>
+      <p class="trend-base" id="trend-base">From week ended 20 Nov 2026 ($700.9 billion) to week ended 11 Dec 2026 ($702.0 billion). Latest week: 11 Dec 2026.</p>
+    </div>
+    <!-- trend:end -->
+    </section>
     <div class="chart-card hero">
       <div class="chart-hdr"><div><h2 class="chart-title">Foreign exchange reserves: the level</h2><div class="chart-note">Total reserves in USD million, weekly · last 52 weeks · point for the week it was published</div></div></div>
       <div class="chart-wrap hero"><div id="resLevel" class="res-level-chart" data-ac-label="total reserves"></div></div>
