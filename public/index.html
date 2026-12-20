@@ -170,10 +170,15 @@
       <a class="nav-link" href="#sec-pmcares" data-click="return showSection(pmcares,$el)"><i data-lucide="hand-heart"></i>PM CARES Fund</a>
     </nav>
     <span class="head-actions">
-      <button class="theme-toggle" id="share-btn" type="button" aria-label="Share this week's snapshot" title="Share / copy link with snapshot" hidden><i data-lucide="share-2"></i></button>
-      <button class="theme-toggle" id="print-btn" type="button" aria-label="Print this view" title="Print / save as PDF"><i data-lucide="printer"></i></button>
-      <button class="theme-toggle" id="install-btn" type="button" aria-label="Install app" title="Install app" hidden><i data-lucide="download"></i></button>
       <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch theme"><i data-lucide="moon"></i></button>
+      <details class="head-more" id="head-more">
+        <summary class="theme-toggle head-more-btn" aria-label="More actions" title="More actions">⋯</summary>
+        <div class="head-more-panel">
+          <button class="theme-toggle" id="share-btn" type="button" aria-label="Share this week's snapshot" title="Share / copy link with snapshot" hidden><i data-lucide="share-2"></i></button>
+          <button class="theme-toggle" id="print-btn" type="button" aria-label="Print this view" title="Print / save as PDF"><i data-lucide="printer"></i></button>
+          <button class="theme-toggle" id="install-btn" type="button" aria-label="Install app" title="Install app" hidden><i data-lucide="download"></i></button>
+        </div>
+      </details>
     </span>
     <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle menu">
       <span></span><span></span><span></span>
@@ -182,7 +187,6 @@
       <i data-lucide="calendar-plus"></i><span id="new-week-badge-text">New week</span>
     </button>
     <div class="status-pill" id="status-pill" title="Data status">
-      <i data-lucide="activity" aria-hidden="true"></i>
       <div class="dot" id="status-dot" aria-hidden="true"></div>
       <span id="status-text">Idle</span>
       <span id="fresh-text">Idle</span>
@@ -193,6 +197,36 @@
 
 <main id="main">
 <div class="section active" id="sec-dashboard">
+  <!-- Lead with the reserves chart and a one-line data status: the week the
+       figures describe and when the saved snapshot was last generated. -->
+  <section class="hero" id="dashboard-hero" aria-label="Latest reserves">
+    <div class="hero-status">
+      <span>RBI WSS week ended <time id="hero-week">11 December 2026</time></span>
+      <span aria-hidden="true">·</span>
+      <span>Last updated <time id="hero-updated">18 Dec 2026, 11:50 am UTC</time></span>
+    </div>
+    <div class="chart-card hero">
+      <div class="chart-hdr"><div><h2 class="chart-title">Foreign exchange reserves: the level</h2><div class="chart-note">Total reserves in USD million, weekly · last 52 weeks · point for the week it was published</div></div></div>
+      <div class="chart-wrap hero"><div id="resLevel" class="res-level-chart" data-ac-label="total reserves"></div></div>
+    </div>
+  </section>
+  <div id="snapshot-metrics" class="sr-snapshot" role="region" aria-label="Latest static weekly data snapshot">
+    Latest saved snapshot: RBI WSS week ended <time id="snapshot-observation">11 December 2026</time>. Generated <time id="snapshot-generated">18 Dec 2026, 11:50 am UTC</time>.
+    Forex reserves: <span id="snapshot-reserves">7,02,042</span> USD million. Gold holdings: <span id="snapshot-gold">95,379</span> USD million.
+    USD/INR: <span id="snapshot-usdinr">92.75</span>. Nifty 50: <span id="snapshot-nifty">25,921.8</span>. Sensex: <span id="snapshot-sensex">84,605.2</span>.
+  </div>
+  <!-- Four primary numbers as a plain list (no cards, no sparklines).
+       Reserves INR, Gold INR, EUR/INR and Sensex moved into the macro context block. -->
+  <div id="metrics" class="kpi-list" role="list" aria-label="Latest weekly figures">
+    <div class="mc"><div class="mc-label">Forex reserves</div><div class="mc-val" id="m-res-usd">7,02,042</div>
+      <div class="mc-sub">USD million · WSS week ended <time id="snapshot-date-res">11 December 2026</time></div><div class="mc-delta" id="d-res-usd"></div></div>
+    <div class="mc"><div class="mc-label">Gold</div><div class="mc-val" id="m-gold-usd">95,379</div>
+      <div class="mc-sub">USD million · WSS week ended <time id="snapshot-date-gold">11 December 2026</time></div><div class="mc-delta" id="d-gold-usd"></div></div>
+    <div class="mc"><div class="mc-label">USD/INR</div><div class="mc-val" id="m-usd-inr">92.75</div>
+      <div class="mc-sub">weekly observation · FBIL reference rate, source date <time id="snapshot-date-fx">11 December 2026</time></div><div class="mc-delta" id="d-usd-inr"></div></div>
+    <div class="mc"><div class="mc-label">Nifty 50</div><div class="mc-val" id="m-nifty">25,921.8</div>
+      <div class="mc-sub">Friday close · <time id="snapshot-date-nifty">11 December 2026</time></div><div class="mc-delta" id="d-nifty"></div></div>
+  </div>
   <!-- "What changed this week": the lines between the chg markers are baked
        from rbi-data.json by scripts/build/inject-snapshot.js (public/week-changes.js)
        and re-rendered by app.js after the data loads, so a reader with no
@@ -210,11 +244,9 @@
     </ul>
     <p class="chg-note">Two dated RBI Weekly Statistical Supplement observations. Only figures with a reading for both weeks are compared; a figure with no reading for the week says so.</p>
   </div>
-  <div id="snapshot-metrics" class="sr-snapshot" role="region" aria-label="Latest static weekly data snapshot">
-    Latest saved snapshot: RBI WSS week ended <time id="snapshot-observation">11 December 2026</time>. Generated <time id="snapshot-generated">18 Dec 2026, 11:50 am UTC</time>.
-    Forex reserves: <span id="snapshot-reserves">7,02,042</span> USD million. Gold holdings: <span id="snapshot-gold">95,379</span> USD million.
-    USD/INR: <span id="snapshot-usdinr">92.75</span>. Nifty 50: <span id="snapshot-nifty">25,921.8</span>. Sensex: <span id="snapshot-sensex">84,605.2</span>.
-  </div>
+  <details class="about-data" id="about-data">
+    <summary>About this data</summary>
+    <div class="about-data-body">
   <div class="note-strip">
     <i data-lucide="info" aria-hidden="true"></i>
     <div><strong>Independent data dashboard:</strong> This is not an RBI publication or endorsement. RBI Weekly Statistical Supplement figures are labeled by their observation date, usually the previous Friday; other series have their own sources and reporting periods. <a class="accent-link" href="/about">How this data is sourced</a>.</div>
@@ -225,24 +257,8 @@
     <p>Explore reserve totals and gold holdings, weekly rupee and market observations, and separately sourced macroeconomic context. The crude-oil section combines monthly import information from the <a class="accent-link" href="https://ppac.gov.in/import-export" target="_blank" rel="noopener noreferrer">Petroleum Planning &amp; Analysis Cell (PPAC)</a> with clearly identified vessel-tracking estimates; those estimates are not official monthly import totals. Each series should be interpreted using its displayed unit, date basis, and source.</p>
     <p id="snapshot-vintage" class="snapshot-vintage">Latest committed static RBI WSS observation: week ended 11 December 2026. Snapshot generated 18 Dec 2026, 11:50 am UTC. Other series may use different source dates.</p>
   </section>
-  <div id="metrics">
-    <div class="mc"><div class="mc-label">Forex reserves</div><div class="mc-val" id="m-res-usd">7,02,042</div>
-      <div class="mc-sub">USD million · WSS week ended <time id="snapshot-date-res">11 December 2026</time></div><div class="mc-delta" id="d-res-usd"></div></div>
-    <div class="mc"><div class="mc-label">Reserves INR</div><div class="mc-val" id="m-res-inr">-</div>
-      <div class="mc-sub">₹ crore (latest)</div><div class="mc-delta" id="d-res-inr"></div></div>
-    <div class="mc"><div class="mc-label">Gold</div><div class="mc-val" id="m-gold-usd">95,379</div>
-      <div class="mc-sub">USD million · WSS week ended <time id="snapshot-date-gold">11 December 2026</time></div><div class="mc-delta" id="d-gold-usd"></div></div>
-    <div class="mc"><div class="mc-label">Gold INR</div><div class="mc-val" id="m-gold-inr">-</div>
-      <div class="mc-sub">₹ crore (latest)</div><div class="mc-delta" id="d-gold-inr"></div></div>
-    <div class="mc"><div class="mc-label">USD/INR</div><div class="mc-val" id="m-usd-inr">92.75</div>
-      <div class="mc-sub">weekly observation · FBIL reference rate, source date <time id="snapshot-date-fx">11 December 2026</time></div><div class="mc-delta" id="d-usd-inr"></div></div>
-    <div class="mc"><div class="mc-label">EUR / INR</div><div class="mc-val" id="m-eur-inr">-</div>
-      <div class="mc-sub">spot rate (latest Friday)</div><div class="mc-delta" id="d-eur-inr"></div></div>
-    <div class="mc"><div class="mc-label">Nifty 50</div><div class="mc-val" id="m-nifty">25,921.8</div>
-      <div class="mc-sub">Friday close · <time id="snapshot-date-nifty">11 December 2026</time></div><div class="mc-delta" id="d-nifty"></div></div>
-    <div class="mc"><div class="mc-label">Sensex</div><div class="mc-val" id="m-sensex">84,605.2</div>
-      <div class="mc-sub">Friday close · <time id="snapshot-date-sensex">11 December 2026</time></div><div class="mc-delta" id="d-sensex"></div></div>
-  </div>
+    </div>
+  </details>
   <!-- Weekly summary is populated from the saved snapshot after data loads. -->
   <div id="weekly-summary" class="weekly-summary">
     <div class="panel-label">Latest RBI WSS snapshot</div>
@@ -329,6 +345,18 @@
               aria-controls="macro-grid" data-click="return toggleMacro"
               data-squish-switch data-ss-size="sm">Macro context</button>
     </h3>
+    <!-- Secondary weekly figures: the four cards that are not primary numbers.
+         They sit here, as plain macro-context items, without sparklines. -->
+    <div class="macro-minor" id="metrics-secondary" aria-label="Other weekly figures">
+      <div class="mctx"><div class="mctx-label">Reserves INR</div><div class="mctx-val" id="m-res-inr">-</div>
+        <div class="mctx-sub">₹ crore (latest)</div><div class="mc-delta" id="d-res-inr"></div></div>
+      <div class="mctx"><div class="mctx-label">Gold INR</div><div class="mctx-val" id="m-gold-inr">-</div>
+        <div class="mctx-sub">₹ crore (latest)</div><div class="mc-delta" id="d-gold-inr"></div></div>
+      <div class="mctx"><div class="mctx-label">EUR / INR</div><div class="mctx-val" id="m-eur-inr">-</div>
+        <div class="mctx-sub">spot rate (latest Friday)</div><div class="mc-delta" id="d-eur-inr"></div></div>
+      <div class="mctx"><div class="mctx-label">Sensex</div><div class="mctx-val" id="m-sensex">84,605.2</div>
+        <div class="mctx-sub">Friday close · <time id="snapshot-date-sensex">11 December 2026</time></div><div class="mc-delta" id="d-sensex"></div></div>
+    </div>
     <div class="mc-grid" id="macro-grid">
       <div class="mctx">
         <div class="mctx-label" data-glossary="Foreign Portfolio Investor (FPI) net equity flows for the most recent trading day in INR crores. Negative = selling. Source: NSDL.">FPI Equity (latest day)</div>
@@ -391,12 +419,12 @@
       <div class="chart-empty" id="reer-empty" hidden>Waiting for the REER series from BIS - the last-known monthly series draws here.</div>
     </div>
     <div class="chart-card">
-      <div class="chart-hdr"><div><h3 class="chart-title">RBI repo rate: MPC path</h3><div class="chart-note">Bi-monthly policy decisions · step = rate effective between meetings · <span class="tag-cut">▼ cut</span> / hold / <span class="tag-hike">▲ hike</span> · <span class="tag-sched">◇ scheduled MPC</span> · faint lines: Fed funds &amp; ECB refi</div></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(cRepo,repo-rate)" title="Download this chart as a PNG image" aria-label="Download the repo rate chart as a PNG image"><i data-lucide="image-down"></i></button></span></div>
+      <div class="chart-hdr"><div><h3 class="chart-title">RBI repo rate: MPC path</h3><div class="chart-note">Bi-monthly policy decisions · step = rate effective between meetings · <span class="tag-cut">▼ cut</span> / hold / <span class="tag-hike">▲ hike</span> · <span class="tag-sched">◇ scheduled MPC</span> · faint lines: Fed funds &amp; ECB refi</div></div><span class="chart-actions"><details class="xmenu"><summary title="Export" aria-label="Export chart or data">Export</summary><div class="xmenu-panel"><button class="dl" data-click="return dlChartPNG(cRepo,repo-rate)" title="Download this chart as a PNG image" aria-label="Download the repo rate chart as a PNG image"><i data-lucide="image-down"></i></button></div></details></span></div>
       <div class="chart-wrap compact"><canvas id="cRepo" role="img" aria-label="Step chart of the RBI repo rate across monetary policy committee decisions, with the US Fed funds and ECB refinancing rates as faint comparison lines"></canvas></div>
       <div class="chart-empty" id="repo-empty" hidden>Waiting for the RBI policy-rate series - the MPC decision path draws here.</div>
     </div>
     <div class="chart-card">
-      <div class="chart-hdr"><div><h3 class="chart-title">10Y − repo spread</h3><div class="chart-note">Market's policy expectations · wide = bond carry, near/below zero = easing priced in</div></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(cSpread,yield-repo-spread)" title="Download this chart as a PNG image" aria-label="Download the 10Y minus repo spread chart as a PNG image"><i data-lucide="image-down"></i></button></span></div>
+      <div class="chart-hdr"><div><h3 class="chart-title">10Y − repo spread</h3><div class="chart-note">Market's policy expectations · wide = bond carry, near/below zero = easing priced in</div></div><span class="chart-actions"><details class="xmenu"><summary title="Export" aria-label="Export chart or data">Export</summary><div class="xmenu-panel"><button class="dl" data-click="return dlChartPNG(cSpread,yield-repo-spread)" title="Download this chart as a PNG image" aria-label="Download the 10Y minus repo spread chart as a PNG image"><i data-lucide="image-down"></i></button></div></details></span></div>
       <div class="chart-wrap compact"><canvas id="cSpread" role="img" aria-label="Line chart of the India 10-year bond yield minus the repo rate, the market's implied policy expectations"></canvas></div>
       <div class="chart-empty" id="spread-empty" hidden>Needs both the week-end yield series and the MPC path - draws when both sources answer.</div>
     </div>
@@ -405,7 +433,7 @@
   <!-- Market sentiment: composite India fear & greed gauge (fetch-sentiment) -->
   <div class="chart-pair" id="sentiment-row">
     <div class="chart-card">
-      <div class="chart-hdr"><div><h3 class="chart-title">Market sentiment: Fear &amp; Greed (India)</h3><div class="chart-note">Yahoo + NSDL composite · 0 extreme fear → 100 extreme greed · not investment advice</div></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(cFng,fear-greed)" title="Download this chart as a PNG image" aria-label="Download the market sentiment chart as a PNG image"><i data-lucide="image-down"></i></button></span></div>
+      <div class="chart-hdr"><div><h3 class="chart-title">Market sentiment: Fear &amp; Greed (India)</h3><div class="chart-note">Yahoo + NSDL composite · 0 extreme fear → 100 extreme greed · not investment advice</div></div><span class="chart-actions"><details class="xmenu"><summary title="Export" aria-label="Export chart or data">Export</summary><div class="xmenu-panel"><button class="dl" data-click="return dlChartPNG(cFng,fear-greed)" title="Download this chart as a PNG image" aria-label="Download the market sentiment chart as a PNG image"><i data-lucide="image-down"></i></button></div></details></span></div>
       <div class="fng-flex">
         <div class="fng-gauge"><div class="fng-cv"><canvas id="cFng" role="img" aria-label="Gauge showing the composite India market fear and greed score"></canvas></div><div class="fng-scale" aria-hidden="true"><span>0 · fear</span><span>100 · greed</span></div></div>
         <div class="fng-side">
@@ -418,7 +446,7 @@
     </div>
 
     <div class="chart-card">
-      <div class="chart-hdr"><div><h3 class="chart-title">Sentiment history: Fear &amp; Greed over time</h3><div class="chart-note">Daily composite · zone bands (extreme fear → extreme greed) · snapshot taken at each weekly refresh</div></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(cFngHist,sentiment-history)" title="Download this chart as a PNG image" aria-label="Download the sentiment history chart as a PNG image"><i data-lucide="image-down"></i></button></span></div>
+      <div class="chart-hdr"><div><h3 class="chart-title">Sentiment history: Fear &amp; Greed over time</h3><div class="chart-note">Daily composite · zone bands (extreme fear → extreme greed) · snapshot taken at each weekly refresh</div></div><span class="chart-actions"><details class="xmenu"><summary title="Export" aria-label="Export chart or data">Export</summary><div class="xmenu-panel"><button class="dl" data-click="return dlChartPNG(cFngHist,sentiment-history)" title="Download this chart as a PNG image" aria-label="Download the sentiment history chart as a PNG image"><i data-lucide="image-down"></i></button></div></details></span></div>
       <div class="chart-wrap compact"><canvas id="cFngHist" role="img" aria-label="Line chart of the composite India fear and greed score over time"></canvas></div>
       <div class="chart-empty" id="fng-hist-empty" hidden>Sentiment history builds one point per day - the first readings arrive with the next weekly refresh.</div>
     </div>
@@ -437,11 +465,7 @@
   </noscript>
   <div id="charts">
     <div class="chart-card">
-      <div class="chart-hdr"><div><h3 class="chart-title">Foreign exchange reserves: the level</h3><div class="chart-note">Total reserves in USD million, weekly &middot; last 52 weeks &middot; point for the week it was published</div></div></div>
-      <div class="chart-wrap compact"><div id="resLevel" class="res-level-chart" data-ac-label="total reserves"></div></div>
-    </div>
-    <div class="chart-card">
-      <div class="chart-hdr"><div><h3 class="chart-title">Foreign exchange reserves: weekly change</h3><div class="chart-note">Week-on-week Δ · green = increase, red = decrease</div></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(cRes,reserves-change)" title="Download this chart as a PNG image" aria-label="Download the foreign exchange reserves chart as a PNG image"><i data-lucide="image-down"></i></button><button class="tab" data-click="return copyChartCSV(res,$el)" title="Copy the underlying weekly figures as CSV" aria-label="Copy CSV: weekly reserves figures">Copy CSV</button></span></div>
+      <div class="chart-hdr"><div><h3 class="chart-title">Foreign exchange reserves: weekly change</h3><div class="chart-note">Week-on-week Δ · green = increase, red = decrease</div></div><span class="chart-actions"><details class="xmenu"><summary title="Export" aria-label="Export chart or data">Export</summary><div class="xmenu-panel"><button class="dl" data-click="return dlChartPNG(cRes,reserves-change)" title="Download this chart as a PNG image" aria-label="Download the foreign exchange reserves chart as a PNG image"><i data-lucide="image-down"></i></button><button class="tab" data-click="return copyChartCSV(res,$el)" title="Copy the underlying weekly figures as CSV" aria-label="Copy CSV: weekly reserves figures">Copy CSV</button></div></details></span></div>
       <div class="tab-row"><button class="tab on" aria-pressed="true" data-click="sw($el,res,usd)">USD mn</button><button class="tab" aria-pressed="false" data-click="sw($el,res,inr)">INR cr</button><button class="tab" aria-pressed="false" data-click="sw($el,res,lvl1y)" title="Level of total reserves over the last year">1Y level</button><button class="tab" id="ridge-toggle" aria-expanded="false" aria-controls="ridge-panel" data-click="return toggleRidge($el)"><i data-lucide="box"></i> 3D ridge</button></div>
       <div class="chart-wrap"><canvas id="cRes" role="img" aria-label="Bar chart of weekly change in foreign exchange reserves"></canvas></div>
       <div class="ridge-wrap" id="ridge-panel">
@@ -451,25 +475,25 @@
       </div>
     </div>
     <div class="chart-card">
-      <div class="chart-hdr"><div><h3 class="chart-title">Gold reserves: weekly change</h3><div class="chart-note">Week-on-week Δ</div></div><button class="tab" data-click="return copyChartCSV(gold,$el)" title="Copy the underlying weekly figures as CSV" aria-label="Copy CSV: weekly gold reserves figures">Copy CSV</button></div>
+      <div class="chart-hdr"><div><h3 class="chart-title">Gold reserves: weekly change</h3><div class="chart-note">Week-on-week Δ</div></div><span class="chart-actions"><details class="xmenu"><summary title="Export" aria-label="Export chart or data">Export</summary><div class="xmenu-panel"><button class="tab" data-click="return copyChartCSV(gold,$el)" title="Copy the underlying weekly figures as CSV" aria-label="Copy CSV: weekly gold reserves figures">Copy CSV</button></div></details></span></div>
       <div class="tab-row" data-jelly-radio data-jelly-bare data-jelly-size="sm" data-jelly-radius="999" data-jelly-swell="0.1" data-jelly-barge="3"><button class="tab on" aria-pressed="true" data-click="sw($el,gold,usd)">USD mn</button><button class="tab" aria-pressed="false" data-click="sw($el,gold,inr)">INR cr</button></div>
       <div class="chart-wrap"><canvas id="cGold" role="img" aria-label="Bar chart of weekly change in gold reserves"></canvas></div>
     </div>
     <!-- Usable forex: gross reserves − gold − forward book (USD bn) -->
-    <div class="chart-card span2">
-      <div class="chart-hdr"><div><h3 class="chart-title">Usable forex: reserves − gold − forward book</h3><div class="chart-note">Gross RBI forex reserves minus gold minus RBI's net forward book (USD bn) · weekly · forward book from RBI Bulletin month-end · lower = less immediately spendable firepower</div></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(cUsableForex,usable-forex)" title="Download this chart as a PNG image" aria-label="Download the usable forex chart as a PNG image"><i data-lucide="image-down"></i></button><button class="tab" data-click="return copyChartCSV(usable,$el)" title="Copy the underlying weekly figures as CSV" aria-label="Copy CSV: usable forex figures">Copy CSV</button></span></div>
+    <div class="chart-card">
+      <div class="chart-hdr"><div><h3 class="chart-title">Usable forex: reserves − gold − forward book</h3><div class="chart-note">Gross RBI forex reserves minus gold minus RBI's net forward book (USD bn) · weekly · forward book from RBI Bulletin month-end · lower = less immediately spendable firepower</div></div><span class="chart-actions"><details class="xmenu"><summary title="Export" aria-label="Export chart or data">Export</summary><div class="xmenu-panel"><button class="dl" data-click="return dlChartPNG(cUsableForex,usable-forex)" title="Download this chart as a PNG image" aria-label="Download the usable forex chart as a PNG image"><i data-lucide="image-down"></i></button><button class="tab" data-click="return copyChartCSV(usable,$el)" title="Copy the underlying weekly figures as CSV" aria-label="Copy CSV: usable forex figures">Copy CSV</button></div></details></span></div>
       <div class="chart-wrap"><canvas id="cUsableForex" role="img" aria-label="Line chart of usable forex reserves (USD bn) over time"></canvas></div>
       <div class="chart-empty" id="usable-forex-empty" hidden>Needs reserves, gold and forward-book figures - draws once all three are loaded.</div>
     </div>
-    <div class="chart-card span2">
-      <div class="chart-hdr"><div><h3 class="chart-title">Rupee spot rate: Friday close</h3><div class="chart-note">USD/INR &amp; EUR/INR from Yahoo Finance · higher = weaker rupee</div></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(cFx,rupee)" title="Download this chart as a PNG image" aria-label="Download the rupee spot rate chart as a PNG image"><i data-lucide="image-down"></i></button><button class="tab" data-click="return copyChartCSV(fx,$el)" title="Copy the underlying weekly figures as CSV" aria-label="Copy CSV: rupee rates">Copy CSV</button></span></div>
+    <div class="chart-card">
+      <div class="chart-hdr"><div><h3 class="chart-title">Rupee spot rate: Friday close</h3><div class="chart-note">USD/INR &amp; EUR/INR from Yahoo Finance · higher = weaker rupee</div></div><span class="chart-actions"><details class="xmenu"><summary title="Export" aria-label="Export chart or data">Export</summary><div class="xmenu-panel"><button class="dl" data-click="return dlChartPNG(cFx,rupee)" title="Download this chart as a PNG image" aria-label="Download the rupee spot rate chart as a PNG image"><i data-lucide="image-down"></i></button><button class="tab" data-click="return copyChartCSV(fx,$el)" title="Copy the underlying weekly figures as CSV" aria-label="Copy CSV: rupee rates">Copy CSV</button></div></details></span></div>
       <div class="tab-row"><button class="tab on" aria-pressed="true" data-click="sw($el,fx,usd)">USD/INR</button><button class="tab" aria-pressed="false" data-click="sw($el,fx,eur)">EUR/INR</button><button class="tab" aria-pressed="false" data-click="sw($el,fx,both)">Both</button><button class="tab" aria-pressed="false" data-click="sw($el,fx,em)">EM Peers</button><button class="tab" aria-pressed="false" data-click="sw($el,fx,events)" title="Toggle macro event annotations"><i data-lucide="flag"></i> Events</button></div>
       <div class="tab-row is-hidden" id="emRanges" role="group" aria-label="EM peer lookback range"><button class="tab" aria-pressed="false" data-click="sw($el,em,1mo)">1M</button><button class="tab" aria-pressed="false" data-click="sw($el,em,3mo)">3M</button><button class="tab on" aria-pressed="true" data-click="sw($el,em,6mo)">6M</button><button class="tab" aria-pressed="false" data-click="sw($el,em,1y)">1Y</button></div>
       <div id="events-last-note"></div>
       <div class="chart-wrap"><canvas id="cFx" role="img" aria-label="Line chart of rupee spot rate"></canvas></div>
     </div>
     <div class="chart-card">
-      <div class="chart-hdr"><div><h3 class="chart-title">Nifty 50 &amp; Sensex: Friday close</h3><div class="chart-note">Source: Yahoo Finance · "Both" shows % return from first data point</div></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(cIdx,indices)" title="Download this chart as a PNG image" aria-label="Download the Nifty 50 and Sensex chart as a PNG image"><i data-lucide="image-down"></i></button><button class="tab" data-click="return copyChartCSV(idx,$el)" title="Copy the underlying weekly figures as CSV" aria-label="Copy CSV: Nifty 50 and Sensex closes">Copy CSV</button></span></div>
+      <div class="chart-hdr"><div><h3 class="chart-title">Nifty 50 &amp; Sensex: Friday close</h3><div class="chart-note">Source: Yahoo Finance · "Both" shows % return from first data point</div></div><span class="chart-actions"><details class="xmenu"><summary title="Export" aria-label="Export chart or data">Export</summary><div class="xmenu-panel"><button class="dl" data-click="return dlChartPNG(cIdx,indices)" title="Download this chart as a PNG image" aria-label="Download the Nifty 50 and Sensex chart as a PNG image"><i data-lucide="image-down"></i></button><button class="tab" data-click="return copyChartCSV(idx,$el)" title="Copy the underlying weekly figures as CSV" aria-label="Copy CSV: Nifty 50 and Sensex closes">Copy CSV</button></div></details></span></div>
       <!-- The index switcher is one single-choice row inside its own track, so
            Rubber Segment carries the thumb: the chosen tab drops its fill and
            the gold thumb stretches across the track between two indices. -->
@@ -484,7 +508,7 @@
     </div>
 
     <!-- Reserves decomposition chart - populated by rebuildDecomp() when decomposition fields are present -->
-    <div class="chart-card span2">
+    <div class="chart-card">
       <div class="chart-hdr"><div><h3 class="chart-title">Reserves composition: latest snapshot</h3><div class="chart-note">Foreign Currency Assets + Gold + SDR + IMF Reserve Position (USD mn)</div></div></div>
       <div class="chart-wrap"><canvas id="cDecomp" role="img" aria-label="Doughnut chart of reserves composition"></canvas></div>
     </div>
@@ -497,7 +521,7 @@
     </div>
 
     <!-- FII + DII daily history (accumulated) -->
-    <div class="chart-card span2">
+    <div class="chart-card">
       <div class="chart-hdr"><div><h3 class="chart-title">FII + DII net daily flows (₹ cr): rolling 6 months, daily</h3><div class="chart-note">Three bars per day - green = FII equity, amber = FII debt, blue = DII. NSDL daily FPI split + NSE DII (latest published session); bars are net, hover for gross buy/sell. History accumulates daily.</div></div></div>
       <div class="chart-wrap tall"><canvas id="cFiiHist" role="img" aria-label="Bar chart of FII and DII net daily flows"></canvas></div>
       <div class="chart-empty" id="fii-empty" hidden>Awaiting the daily flow feed - FII (NSDL) and DII (NSE) bars appear here once the accumulated history or the live feed arrives.</div>
@@ -505,14 +529,14 @@
 
     <!-- World's biggest borrowers - World Bank QEDS ranking via fetch-external-debt.js -->
     <div class="chart-card span2">
-      <div class="chart-hdr"><div><h3 class="chart-title">World's biggest borrower countries (external-debt stock, USD)</h3><div class="chart-note">Among economies reporting to the World Bank's Quarterly External Debt Statistics (IMF SDDS/GDDS - incl. high-income economies: USA #1, UK #2, China #14). Each bar uses that economy's latest published quarter; India highlighted. "Debt vs reserves" shows external debt ÷ FX reserves (WDI 2025; India's line uses the live RBI weekly figure), dashed amber = India's cover. "Maturity split" stacks India's short- vs long-term external debt (QEDS), line = short-term share of total. "Rank since 2021" rebuilds India's borrower rank each quarter from the full QEDS panel (rank counts that quarter's reporters; the newest quarter is still filling in). <a class="accent-link" href="https://api.worldbank.org/v2/country/all/indicator/DT.DOD.DECT.CD.AR.US?format=json&source=22&mrnev=1" target="_blank" rel="noopener">World Bank QEDS API</a></div></div><button class="tab" data-click="return copyDebtCSV($el)" aria-label="Copy CSV: external debt rankings" title="Copy the borrower ranking as CSV">Copy CSV</button></div>
+      <div class="chart-hdr"><div><h3 class="chart-title">World's biggest borrower countries (external-debt stock, USD)</h3><div class="chart-note">Among economies reporting to the World Bank's Quarterly External Debt Statistics (IMF SDDS/GDDS - incl. high-income economies: USA #1, UK #2, China #14). Each bar uses that economy's latest published quarter; India highlighted. "Debt vs reserves" shows external debt ÷ FX reserves (WDI 2025; India's line uses the live RBI weekly figure), dashed amber = India's cover. "Maturity split" stacks India's short- vs long-term external debt (QEDS), line = short-term share of total. "Rank since 2021" rebuilds India's borrower rank each quarter from the full QEDS panel (rank counts that quarter's reporters; the newest quarter is still filling in). <a class="accent-link" href="https://api.worldbank.org/v2/country/all/indicator/DT.DOD.DECT.CD.AR.US?format=json&source=22&mrnev=1" target="_blank" rel="noopener">World Bank QEDS API</a></div></div><span class="chart-actions"><details class="xmenu"><summary title="Export" aria-label="Export chart or data">Export</summary><div class="xmenu-panel"><button class="tab" data-click="return copyDebtCSV($el)" aria-label="Copy CSV: external debt rankings" title="Copy the borrower ranking as CSV">Copy CSV</button></div></details></span></div>
       <div class="tab-row"><button class="tab on" aria-pressed="true" data-click="sw($el,debt,top)">Top 12</button><button class="tab" aria-pressed="false" data-click="sw($el,debt,india)">India vs neighbours</button><button class="tab" aria-pressed="false" data-click="sw($el,debt,cover)">Debt vs reserves</button><button class="tab" aria-pressed="false" data-click="sw($el,debt,maturity)">Maturity split</button><button class="tab" aria-pressed="false" data-click="sw($el,debt,rank)">Rank since 2021</button><button class="tab" aria-pressed="false" data-click="sw($el,debt,history)">India history</button></div>
       <div class="chart-wrap"><canvas id="cDebt" role="img" aria-label="Bar chart of the world's biggest borrower countries by external-debt stock, India highlighted"></canvas></div>
       <div class="chart-empty" id="debt-empty" hidden>Waiting for the World Bank data - the biggest-borrower chart appears here once it arrives.</div>
     </div>
 
     <!-- RBI forward book - curated disclosure series from fetch-fx-intervention.js -->
-    <div class="chart-card span2">
+    <div class="chart-card">
       <div class="chart-hdr"><div><h3 class="chart-title">RBI forward book: net position (USD bn)</h3><details class="read-more"><summary>How to read this</summary><div class="chart-note">Outstanding net forward contracts. Above zero = net forward assets (RBI buying USD forward); below = net forward liabilities (RBI selling USD forward). Month-end figures from the RBI Bulletin's forward-maturity table, cross-checked to RBI's half-yearly FX reserves reports (the two match). Each weekly view steps a released figure across weeks until the next one lands - flat stretches mean no newer disclosure yet. RBI publishes no currency split, so this is the aggregate USD figure. The since-2021 view draws a dashed zero baseline and flags the Apr-2024 week the book turned net short for good.</div></details></div></div>
       <div class="tab-row"><button class="tab on" aria-pressed="true" data-click="sw($el,fwd,week)">Weekly · recent</button><button class="tab" aria-pressed="false" data-click="sw($el,fwd,full)">Weekly · since 2021</button><button class="tab" aria-pressed="false" data-click="sw($el,fwd,month)">Monthly · all figures</button></div>
       <div class="chart-wrap"><canvas id="cFwd" role="img" aria-label="Line chart of RBI net forward position in USD billion"></canvas></div>
@@ -637,7 +661,7 @@
     <p id="cmp-summary" class="cmp-summary" aria-live="polite"></p>
     <div class="cmp-grid" id="cmp-grid"></div>
     <div class="chart-card mt1">
-      <div class="chart-hdr"><div><h2 class="chart-title">Change between the two weeks</h2><div class="chart-note">Percent change, one bar per metric in the table below · a rise in USD/INR or EUR/INR means a weaker rupee</div></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(cmpChange,compare-change)" title="Download this chart as a PNG image" aria-label="Download the compare change chart as a PNG image"><i data-lucide="image-down"></i></button></span></div>
+      <div class="chart-hdr"><div><h2 class="chart-title">Change between the two weeks</h2><div class="chart-note">Percent change, one bar per metric in the table below · a rise in USD/INR or EUR/INR means a weaker rupee</div></div><span class="chart-actions"><details class="xmenu"><summary title="Export" aria-label="Export chart or data">Export</summary><div class="xmenu-panel"><button class="dl" data-click="return dlChartPNG(cmpChange,compare-change)" title="Download this chart as a PNG image" aria-label="Download the compare change chart as a PNG image"><i data-lucide="image-down"></i></button></div></details></span></div>
       <div class="chart-wrap compact"><canvas id="cmpChange" role="img" aria-label="Bar chart of the percent change of each headline metric between the two selected weeks"></canvas></div>
     </div>
     <div class="tbl-wrap mt1">
@@ -734,24 +758,24 @@
 
   <!-- Daily BPD chart -->
   <div class="chart-card">
-    <div class="chart-hdr"><div><h2 class="chart-title">Daily Crude Import Estimates (Barrels per Day)</h2><div class="chart-note">Reconciled from PPAC + Tanker arrivals</div></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(crudeDaily,crude-daily-bpd)" title="Download this chart as a PNG image" aria-label="Download the daily crude import estimates chart as a PNG image"><i data-lucide="image-down"></i></button></span></div>
+    <div class="chart-hdr"><div><h2 class="chart-title">Daily Crude Import Estimates (Barrels per Day)</h2><div class="chart-note">Reconciled from PPAC + Tanker arrivals</div></div><span class="chart-actions"><details class="xmenu"><summary title="Export" aria-label="Export chart or data">Export</summary><div class="xmenu-panel"><button class="dl" data-click="return dlChartPNG(crudeDaily,crude-daily-bpd)" title="Download this chart as a PNG image" aria-label="Download the daily crude import estimates chart as a PNG image"><i data-lucide="image-down"></i></button></div></details></span></div>
     <div class="chart-wrap wide"><canvas id="crudeDaily" role="img" aria-label="Line chart of daily crude import estimates in barrels per day"></canvas></div>
   </div>
 
   <!-- Crude Prices (standalone) -->
   <div class="chart-card mt1">
-    <div class="chart-hdr"><div><h3 class="chart-title">Crude Prices (USD/barrel)</h3></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(crudePrices,crude-prices)" title="Download this chart as a PNG image" aria-label="Download the crude prices chart as a PNG image"><i data-lucide="image-down"></i></button></span></div>
+    <div class="chart-hdr"><div><h3 class="chart-title">Crude Prices (USD/barrel)</h3></div><span class="chart-actions"><details class="xmenu"><summary title="Export" aria-label="Export chart or data">Export</summary><div class="xmenu-panel"><button class="dl" data-click="return dlChartPNG(crudePrices,crude-prices)" title="Download this chart as a PNG image" aria-label="Download the crude prices chart as a PNG image"><i data-lucide="image-down"></i></button></div></details></span></div>
     <div class="chart-wrap compact"><canvas id="crudePrices" role="img" aria-label="Line chart of crude prices in US dollars per barrel"></canvas></div>
   </div>
 
   <!-- Port and Vessel -->
   <div class="chart-pair">
     <div class="chart-card">
-      <div class="chart-hdr"><div><h3 class="chart-title">Port Arrivals (Crude Tankers)</h3></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(crudePorts,crude-ports)" title="Download this chart as a PNG image" aria-label="Download the crude tanker arrivals chart as a PNG image"><i data-lucide="image-down"></i></button></span></div>
+      <div class="chart-hdr"><div><h3 class="chart-title">Port Arrivals (Crude Tankers)</h3></div><span class="chart-actions"><details class="xmenu"><summary title="Export" aria-label="Export chart or data">Export</summary><div class="xmenu-panel"><button class="dl" data-click="return dlChartPNG(crudePorts,crude-ports)" title="Download this chart as a PNG image" aria-label="Download the crude tanker arrivals chart as a PNG image"><i data-lucide="image-down"></i></button></div></details></span></div>
       <div class="chart-wrap compact"><canvas id="crudePorts" role="img" aria-label="Bar chart of crude tanker arrivals by port"></canvas></div>
     </div>
     <div class="chart-card">
-      <div class="chart-hdr"><div><h3 class="chart-title">India-Bound by Vessel Class</h3></div><span class="chart-actions"><button class="dl" data-click="return dlChartPNG(crudeVessels,crude-vessels)" title="Download this chart as a PNG image" aria-label="Download the India-bound tankers by vessel class chart as a PNG image"><i data-lucide="image-down"></i></button></span></div>
+      <div class="chart-hdr"><div><h3 class="chart-title">India-Bound by Vessel Class</h3></div><span class="chart-actions"><details class="xmenu"><summary title="Export" aria-label="Export chart or data">Export</summary><div class="xmenu-panel"><button class="dl" data-click="return dlChartPNG(crudeVessels,crude-vessels)" title="Download this chart as a PNG image" aria-label="Download the India-bound tankers by vessel class chart as a PNG image"><i data-lucide="image-down"></i></button></div></details></span></div>
       <div class="chart-wrap compact"><canvas id="crudeVessels" role="img" aria-label="Pie chart of India-bound tankers by vessel class"></canvas></div>
     </div>
   </div>

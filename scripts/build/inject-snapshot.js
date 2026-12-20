@@ -155,6 +155,8 @@ function injectSnapshot(html, rbiDataText) {
   output = replaceElementText(output, "footer-last-week-label", footer.label);
 
   for (const [id, value] of Object.entries({
+    "hero-week": dateText,
+    "hero-updated": generatedText,
     "snapshot-observation": dateText,
     "snapshot-generated": generatedText,
     "snapshot-reserves": formatNumber(latest.total_usd),
