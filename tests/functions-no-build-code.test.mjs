@@ -29,7 +29,9 @@ test("no deployed function reaches fs, path or scripts/ build code", async () =>
   const originalLoad = Module._load;
   const before = new Set(Object.keys(require.cache));
   Module._load = function (request, parent) {
-    const parentFile = parent && parent.filename ? path.relative(ROOT, parent.filename) : null;
+    const parentFile = parent && parent.filename
+      ? path.relative(ROOT, parent.filename).split(path.sep).join("/")
+      : null;
     requests.push({ request: String(request), parent: parentFile });
     return originalLoad.apply(this, arguments);
   };
