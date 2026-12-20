@@ -590,6 +590,11 @@ async function updateUI(){
     : 'generation time unavailable';
   const vintage = document.getElementById('snapshot-vintage');
   if (vintage) vintage.textContent = `Latest static RBI WSS observation: week ended ${fmtDate(latest.date)}. Snapshot generated ${generatedText}. Other series may use different source dates.`;
+  // One-line data status above the hero reserves chart.
+  const heroWeek = document.getElementById('hero-week');
+  if (heroWeek) heroWeek.textContent = fmtDate(latest.date);
+  const heroUpdated = document.getElementById('hero-updated');
+  if (heroUpdated) heroUpdated.textContent = generatedText;
   const summary = document.getElementById('weekly-summary');
   if (summary) summary.classList.add('show');
   renderWeeklySummary();
@@ -690,11 +695,10 @@ async function updateUI(){
   renderCrudeHighlights().catch(()=>{});
 }
 
-/* ─── KPI sparklines + 52-week context ──────────────────────────
-   Each headline card gains a tiny trend line (plain 2d canvas, no
-   Chart.js instance - eight cards don't need eight charts) and its
-   week-on-week delta line gains a "52w" percent for the same metric a
-   year ago. Drawn on every updateUI so merged weeks refresh them. */
+/* ─── 52-week context for the headline figures ──────────────────
+   Each figure's week-on-week delta line gains a "52w" percent for the
+   same metric a year ago. No sparkline canvas per card: the four primary
+   numbers are a plain list and the other four sit in the macro context. */
 const SPARK_METRICS = [
   ['m-res-usd', 'total_usd'], ['m-res-inr', 'total_inr'],
   ['m-gold-usd', 'gold_usd'], ['m-gold-inr', 'gold_inr'],
@@ -708,9 +712,10 @@ const SPARK_METRICS = [
 function renderReserveLevel(){
   const host = document.getElementById('resLevel');
   if(!host || !window.AnalyticsChart || !records.length) return;
-  // Hand-written SVG, so it needs no library - but it still sits below the
-  // first screen, so it waits for the screen through the same gate as the
-  // Chart.js charts. The second call (from the gate) draws at once.
+  // Hand-written SVG, so it needs no library - but it still waits for the
+  // screen through the same gate as the Chart.js charts, so a tab that is
+  // never opened or a chart below the fold never draws early. The second
+  // call (from the gate) draws at once.
   if(typeof ChartGate !== 'undefined' && !ChartGate.whenOnScreen('res-level', host, renderReserveLevel)) return;
   const rows = records.filter(r => r.total_usd != null).slice(-52);
   if(rows.length < 2) return;
@@ -725,15 +730,7 @@ function renderReserveLevel(){
 
 function renderSparklines(){
   if(!records.length) return;
-  const cs = getComputedStyle(document.documentElement);
-  const upC = (cs.getPropertyValue('--pos-c') || '#2fb67c').trim();
-  const dnC = (cs.getPropertyValue('--neg-c') || '#f97070').trim();
-  const gridC = (cs.getPropertyValue('--border') || 'rgba(148,163,184,.2)').trim();
   for(const [id, key] of SPARK_METRICS){
-    const valEl = document.getElementById(id);
-    if(!valEl) continue;
-    const card = valEl.closest('.mc');
-    if(!card) continue;
     const series = records.map(r => r[key]).filter(v => v != null);
     // 52-week percent for the delta line
     const last = series[series.length - 1];
@@ -745,39 +742,6 @@ function renderSparklines(){
       if(!w52){ w52 = document.createElement('span'); w52.className = 'w52'; deltaEl.appendChild(w52); }
       w52.textContent = ` · 52w ${p52 >= 0 ? '+' : '−'}${Math.abs(p52).toFixed(1)}%`;
     }
-    // Sparkline canvas (created once per card)
-    let cv = card.querySelector('canvas.spark');
-    if(!cv){
-      cv = document.createElement('canvas');
-      cv.className = 'spark';
-      cv.setAttribute('aria-hidden', 'true');
-      card.appendChild(cv);
-    }
-    const w = cv.clientWidth || card.clientWidth - 24;
-    const h = 26;
-    if(!w) continue;
-    cv.width = w; cv.height = h;
-    const ctx = cv.getContext('2d');
-    ctx.clearRect(0, 0, w, h);
-    if(series.length < 2) continue;
-    const lo = Math.min(...series), hi = Math.max(...series), span = (hi - lo) || 1;
-    const px = i => 2 + (w - 4) * (i / (series.length - 1));
-    const py = v => h - 4 - (h - 8) * ((v - lo) / span);
-    ctx.strokeStyle = gridC;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(2, h - 4); ctx.lineTo(w - 2, h - 4);
-    ctx.stroke();
-    const trendUp = last >= series[0];
-    ctx.strokeStyle = trendUp ? upC : dnC;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    series.forEach((v, i) => { const x = px(i), y = py(v); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
-    ctx.stroke();
-    ctx.fillStyle = trendUp ? upC : dnC;
-    ctx.beginPath();
-    ctx.arc(px(series.length - 1), py(last), 2.2, 0, Math.PI * 2);
-    ctx.fill();
   }
 }
 
@@ -4542,6 +4506,25 @@ function dispatchAct(event, attr) {
 
 document.addEventListener('click', (e) => dispatchAct(e, 'data-click'));
 document.addEventListener('change', (e) => dispatchAct(e, 'data-change'));
+
+/* ─── Export and overflow menus ──────────────────────────────────────────
+   Each chart's export menu and the header overflow menu are native <details>.
+   Close them when a click lands outside, when an item inside is chosen, and
+   on Escape, so two menus are never open at once. */
+function closeMenus(except){
+  document.querySelectorAll('details.xmenu[open], details.head-more[open]').forEach((d) => {
+    if (d !== except) d.removeAttribute('open');
+  });
+}
+document.addEventListener('click', (e) => {
+  const inside = e.target.closest ? e.target.closest('details.xmenu, details.head-more') : null;
+  if (inside && e.target.closest('.xmenu-panel button, .head-more-panel button')) {
+    inside.removeAttribute('open');
+    return;
+  }
+  closeMenus(inside);
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenus(null); });
 
 /* ─── Time Undo on "Clear dates" ─────────────────────────────────────
    Clearing the range is immediate, and the same button keeps the filter row

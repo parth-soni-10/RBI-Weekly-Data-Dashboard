@@ -208,13 +208,11 @@ header.header-scrolled{box-shadow:var(--shadow);border-bottom-color:var(--border
   cursor:pointer;transition:color .18s,border-color .18s,background .18s;
 }
 .theme-toggle:hover{color:var(--brand);border-color:var(--brand-line);background:var(--brand-soft)}
-/* status pill */
+/* status: quiet mono text with a small dot (no pill) */
 .status-pill{
-  height:34px;display:inline-flex;align-items:center;gap:.5rem;
-  background:var(--surface2);border:1px solid var(--border);border-radius:var(--pill);
-  padding:0 .8rem 0 .65rem;font-size:12px;font-weight:500;color:var(--ink2);white-space:nowrap;
+  min-height:34px;display:inline-flex;align-items:center;gap:.4rem;
+  padding:0;font-family:var(--mono);font-size:12px;font-weight:400;letter-spacing:.01em;color:var(--ink3);white-space:nowrap;
 }
-.status-pill .lucide{width:13px;height:13px;color:var(--ink3)}
 /* Compact data-freshness mirror of #status-text for dot-only phones */
 #fresh-text{display:none;font-variant-numeric:tabular-nums}
 .status-pill.stale #status-text,.status-pill.stale #fresh-text{color:var(--warn-fg)}
@@ -428,17 +426,15 @@ html{-webkit-tap-highlight-color:transparent}
      an empty div that grows a line late is a layout shift in every hero card. */
   min-height:1.5em}
 .mc-delta .w52{color:var(--ink3);font-weight:400;letter-spacing:0}
-/* KPI sparkline: a tiny trend line under each headline card */
-.mc canvas.spark{display:block;width:100%;height:26px;margin-top:.4rem}
 .up{color:var(--pos)}
 .dn{color:var(--neg)}
 .mctx-sub{font-family:var(--font);font-size:12px}
 
-/* volatility pill */
-.vol-pill{display:inline-block;padding:1px 8px;border-radius:var(--pill);font-size:12px;font-weight:600;font-family:var(--mono);margin-left:.35rem}
-.vol-pill.low{background:var(--info-bg);color:var(--info-fg)}
-.vol-pill.med{background:var(--warn-bg);color:var(--warn-fg)}
-.vol-pill.high{background:rgba(233,64,64,.14);color:var(--neg)}
+/* volatility tier: quiet mono text, no pill */
+.vol-pill{display:inline;padding:0;font-size:12px;font-weight:500;font-family:var(--mono);margin-left:.35rem}
+.vol-pill.low{color:var(--info-fg)}
+.vol-pill.med{color:var(--warn-fg)}
+.vol-pill.high{color:var(--neg)}
 
 /* ─── Macro context ─────────────────────────────────────────────────── */
 .macro-context{padding:1.05rem 1.1rem;margin-bottom:1.1rem}
@@ -755,11 +751,11 @@ details.read-more .chart-note{margin-top:.35rem}
 .fng-verdict{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
 .fng-verdict #fng-label{font-size:1.45rem;font-weight:750;letter-spacing:-.01em}
 .fng-chip{
-  font-size:12px;font-weight:700;padding:.18rem .5rem;border-radius:99px;
-  color:var(--on-brand);background:var(--ink3);letter-spacing:.02em;
+  font-family:var(--mono);font-size:12px;font-weight:500;padding:0;
+  color:var(--ink3);background:none;letter-spacing:.01em;
 }
-.fng-chip.up{background:var(--chip-pos-bg);color:var(--chip-pos-fg)}
-.fng-chip.dn{background:var(--chip-neg-bg);color:var(--chip-neg-fg)}
+.fng-chip.up{background:none;color:var(--pos)}
+.fng-chip.dn{background:none;color:var(--neg)}
 .fng-meta{font-size:12px;color:var(--ink3);margin:.25rem 0 .7rem}
 .fng-bars{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.45rem}
 .fng-bars li{display:grid;grid-template-columns:minmax(150px,1.25fr) 1fr auto;gap:.6rem;align-items:center;font-size:12px}
@@ -817,12 +813,12 @@ details.read-more .chart-note{margin-top:.35rem}
 }
 .new-week-toast .toast-x:hover{color:var(--ink);background:var(--row-hover)}
 .new-week-badge{
-  height:44px;display:inline-flex;align-items:center;gap:.4rem;padding:0 .75rem;
-  background:var(--brand-soft);border:1px solid var(--brand-line);border-radius:var(--pill);
-  color:var(--brand2);font-family:var(--font);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;
-  transition:background .18s,border-color .18s;
+  height:44px;display:inline-flex;align-items:center;gap:.4rem;padding:0 .25rem;
+  background:none;border:none;border-radius:0;
+  color:var(--brand2);font-family:var(--mono);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;
+  transition:color .18s;
 }
-.new-week-badge:hover{background:var(--brand-line)}
+.new-week-badge:hover{color:var(--brand);text-decoration:underline}
 .new-week-badge .lucide{width:13px;height:13px}
 .new-week-badge[hidden]{display:none}
 @media(max-width:1440px){
@@ -866,6 +862,83 @@ html,body{overflow-x:clip}
   .tab{min-height:44px}
   .tab-row[data-jelly-radio] .tab{height:47px}
 }
+
+/* ═══════════ Unslop audit fixes (R1-R5) ═══════════
+   R1: lead with the reserves chart and a one-line data status; the
+   independent-dashboard note and the intro sit in a closed disclosure. */
+.hero{margin-bottom:1.1rem}
+.hero-status{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem .6rem;margin:0 0 .7rem;
+  font-family:var(--mono);font-size:12px;letter-spacing:.01em;color:var(--ink3)}
+.hero-status time{color:var(--ink);font-variant-numeric:tabular-nums}
+.hero .chart-card{margin-bottom:0}
+.hero .chart-wrap.hero{height:320px}
+.hero .res-level-chart{--ac-height:280px}
+@media(max-width:780px){
+  .hero .chart-wrap.hero{height:250px}
+  .hero .res-level-chart{--ac-height:210px}
+}
+.about-data{margin:0 0 1.1rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);
+  box-shadow:var(--shadow-sm);padding:.25rem 1.1rem}
+.about-data summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:.45rem;min-height:44px;
+  font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3)}
+.about-data summary::-webkit-details-marker{display:none}
+.about-data summary::before{content:"+";font-family:var(--mono);color:var(--brand)}
+.about-data[open] summary::before{content:"–"}
+.about-data summary:hover{color:var(--ink)}
+.about-data-body{padding:.1rem 0 .9rem}
+.about-data-body .note-strip,.about-data-body .tbl-intro{box-shadow:none;margin-bottom:.8rem}
+.about-data-body .tbl-intro{margin-bottom:0}
+
+/* R2: four primary numbers as a plain list (no cards, no sparklines); the
+   other four live in the macro-context block. */
+#metrics{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-bottom:1.1rem;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);
+  box-shadow:var(--shadow-sm);overflow:hidden;
+}
+#metrics .mc{background:transparent;border:none;border-radius:0;box-shadow:none;padding:.85rem 1.05rem;min-width:0}
+#metrics .mc + .mc{border-left:1px solid var(--border)}
+#metrics .mc:hover{box-shadow:none;border-color:transparent}
+#metrics .mc-val{font-size:22px}
+#metrics .mc-sub{line-height:1.5}
+.macro-minor{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.7rem;margin-bottom:1rem;
+  padding-bottom:1rem;border-bottom:1px solid var(--border)}
+.macro-minor .mctx{background:var(--surface2);border:1px solid var(--border)}
+.macro-minor .mctx-val{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:17.5px;font-weight:500;line-height:1.3;color:var(--ink);letter-spacing:-.02em}
+@media(max-width:780px){
+  #metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #metrics .mc:nth-child(3){border-left:none}
+  #metrics .mc:nth-child(n+3){border-top:1px solid var(--border)}
+  #metrics .mc-val{font-size:19px}
+}
+
+/* R3: secondary charts share rows, with slightly shorter canvas boxes. */
+.chart-wrap{height:200px}
+.chart-wrap.compact{height:190px}
+.chart-wrap.tall{height:225px}
+.chart-wrap.wide{height:260px}
+
+/* R4: one small export menu per chart; Share, Print and Install sit in the
+   header overflow menu. */
+.chart-actions{align-items:flex-start}
+.xmenu,.head-more{position:relative}
+.xmenu summary{list-style:none;cursor:pointer;height:44px;min-width:44px;padding:0 .6rem;display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid var(--border);border-radius:var(--r2);background:var(--surface2);color:var(--ink2);
+  font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.01em;transition:color .18s,border-color .18s,background .18s}
+.xmenu summary::-webkit-details-marker,.head-more summary::-webkit-details-marker{display:none}
+.xmenu summary:hover,.xmenu[open] summary{color:var(--brand);border-color:var(--brand-line);background:var(--brand-soft)}
+.xmenu-panel,.head-more-panel{position:absolute;right:0;top:calc(100% + 6px);z-index:320;min-width:170px;
+  display:flex;flex-direction:column;gap:4px;padding:.4rem;
+  background:var(--surface);border:1px solid var(--border2);border-radius:var(--r2);box-shadow:var(--shadow-lg)}
+.xmenu:not([open]) .xmenu-panel,.head-more:not([open]) .head-more-panel{display:none}
+.head-more-panel{min-width:0;flex-direction:row}
+.xmenu-panel .dl,.xmenu-panel .tab{width:100%;height:44px;min-height:44px;justify-content:flex-start;padding:0 .7rem;
+  background:transparent;border:none;border-radius:calc(var(--r2) - 2px);color:var(--ink2);font-family:var(--font);font-size:13px;font-weight:550}
+.xmenu-panel .dl:hover,.xmenu-panel .tab:hover{background:var(--row-hover);color:var(--ink)}
+.xmenu-panel .dl::after{content:"PNG image"}
+.xmenu-panel .dl .lucide{width:15px;height:15px;margin-right:.45rem}
+.head-more-btn{font-family:var(--mono);font-size:16px;line-height:1;color:var(--ink2)}
+.head-more-panel .theme-toggle{width:44px;height:44px}
 
 /* ═══════════ Reduced motion ═══════════ */
 @media(prefers-reduced-motion:reduce){
