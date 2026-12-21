@@ -90,12 +90,17 @@ test("a past-window debt warning names the day the saved copy was captured", () 
   assert.match(late, /saved fallback of 2026-09-11/);
 });
 
-test("the committed snapshot is live today, so the page keeps its current look", () => {
+test("the committed snapshot carries a real debt reading, not the saved fallback", () => {
+  // A World Bank timeout keeps the last live copy and marks it stale with the
+  // reason (see the guard test below). That honest stale state must not fail the
+  // test suite before the next refresh runs - only a curated fallback is wrong.
   const doc = JSON.parse(read("public/macro-snapshot.json"));
   const entry = doc.sources.debt;
-  assert.equal(entry.status, "ok", "the committed debt entry is a live fetch");
-  assert.notEqual(entry.payload.status, "static fallback");
-  assert.equal(guards.staleSourceWarning(debtSource, doc.sources.debt, new Date("2026-12-12T00:00:00Z")), null);
+  assert.ok(entry && entry.payload, "the committed debt entry carries a payload");
+  assert.notEqual(entry.status, "fallback", "the kept entry is not a fallback");
+  assert.notEqual(entry.payload.status, "static fallback", "the committed debt payload is never the saved fallback");
+  assert.notEqual(entry.payload.fallback, true, "the curated fallback flag is absent");
+  assert.equal(guards.staleSourceWarning(debtSource, entry, new Date("2026-12-12T00:00:00Z")), null);
   assert.deepEqual(snapshot.sourceProblems(doc), [], "the weekly guard is clean on the committed file");
 });
 

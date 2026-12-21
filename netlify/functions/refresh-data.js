@@ -317,6 +317,11 @@ async function runRefresh({ io, steps = STEPS, options = {}, log = () => {} }) {
 
     if (!out || out.text == null) {
       results.push({ id: step.id, path: step.path, status: "skipped", detail: (out && out.detail) || "nothing to do" });
+      // The step ran and found nothing to write (up to date, or an upstream it
+      // could not read and reported). It still ran before its dependents, so a
+      // later step that needs it must not be skipped. A step that threw did
+      // not reach this line and still blocks its dependents.
+      done.add(step.id);
       continue;
     }
 

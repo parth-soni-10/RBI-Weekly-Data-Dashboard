@@ -52,9 +52,15 @@ function fmtMonth(mo){ return String(mo).padStart(2, "0"); }
 function pad(v){ return v.toFixed(2); }
 
 async function getText(url){
-  const res = await fetch(url, { headers: { "User-Agent": UA, "Accept": "text/html" } });
-  if (!res.ok) throw new Error(`${url} → HTTP ${res.status}`);
-  return res.text();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 30000);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal, headers: { "User-Agent": UA, "Accept": "text/html" } });
+    if (!res.ok) throw new Error(`${url} → HTTP ${res.status}`);
+    return await res.text();
+  } finally {
+    clearTimeout(timer);
+  }
 }
 function strip(html){
   return html
@@ -90,7 +96,9 @@ async function newestReport(){
 // ── Figure extraction (I.3 Forward Outstanding) ─────────────────────────
 async function reportFigure(id){
   const t = strip(await getText(REPORT_URL(id)));
-  const m = t.match(/net forward asset \((receivable|payable)\)[\s\S]{0,160}?USD\s*([\d.]+)\s*billion[\s\S]{0,80}?as at the end of ([A-Za-z]+) (\d{4})/i);
+  // RBI writes the currency as "USD" in older reports and "US$" in newer ones
+  // (the April - September 2026 report uses "US$ 239.18 billion").
+  const m = t.match(/net forward asset \((receivable|payable)\)[\s\S]{0,160}?US(?:D|\$)\s*([\d.]+)\s*billion[\s\S]{0,80}?as at the end of ([A-Za-z]+) (\d{4})/i);
   if (!m) return null;
   const mo = monthNum(m[3]);
   if (!mo) return null;
@@ -153,9 +161,10 @@ function applyEdit(src, action){
 
 /**
  * The current source → { text, detail, warn? }. `text` is null when the series
- * already matches the newest official report, i.e. when there is nothing to
- * write. Throws on a failure worth surfacing (no FWD_SERIES block, RBI down) -
- * both callers fail open around it.
+ * already matches the newest official report, or when RBI's page could not be
+ * read (warn: true, the series is left unchanged). Only a source file without a
+ * usable FWD_SERIES block throws - an upstream block (HTTP 418, timeout) is a
+ * failed read to report, not a broken refresh.
  */
 async function buildFwdSeriesFile(src, { log = () => {} } = {}) {
   const series = loadSeries(src);
@@ -163,12 +172,22 @@ async function buildFwdSeriesFile(src, { log = () => {} } = {}) {
   series.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const byDate = new Map(series.map(e => [e.date, e]));
 
-  const report = await newestReport();
-  if (!report) return { text: null, detail: "No half-yearly FX report found on the index", warn: true };
+  let report;
+  try {
+    report = await newestReport();
+  } catch (e) {
+    return { text: null, detail: `Could not read the half-yearly FX report index (${(e && e.message) || e}) - keeping FWD_SERIES unchanged`, warn: true };
+  }
+  if (!report) return { text: null, detail: "No half-yearly FX report found on the index - keeping FWD_SERIES unchanged", warn: true };
   log(`Report index: newest = ${report.title.replace(/\s+/g, " ").slice(0, 90)} (id ${report.id}, period ${report.date})`);
 
-  const fig = await reportFigure(report.id);
-  if (!fig) return { text: null, detail: `Could not extract the I.3 figure from report ${report.id}`, warn: true };
+  let fig;
+  try {
+    fig = await reportFigure(report.id);
+  } catch (e) {
+    return { text: null, detail: `Could not read half-yearly FX report ${report.id} (${(e && e.message) || e}) - keeping FWD_SERIES unchanged`, warn: true };
+  }
+  if (!fig) return { text: null, detail: `Could not extract the I.3 figure from report ${report.id} - keeping FWD_SERIES unchanged`, warn: true };
   log(`I.3 figure: ${fig.raw}`);
 
   const existing = byDate.get(fig.date);

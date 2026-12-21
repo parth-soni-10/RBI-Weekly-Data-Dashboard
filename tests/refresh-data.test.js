@@ -210,6 +210,32 @@ test("the two forward-book steps agree: fwd-monthly needs fwd-series and comes a
   assert.equal(summary.steps[1].status, "updated", "fwd-series still runs");
 });
 
+test("a step that reports nothing to change still satisfies the steps that need it", async () => {
+  // fwd-series returns no text on a normal run (the half-yearly anchor is
+  // already current). That used to leave fwd-monthly skipped with "needs
+  // fwd-series first" on every healthy week, so the Bulletin Table 4A never
+  // ran. The dependency is about order, not about producing a changed file.
+  const path = "netlify/functions/fetch-fx-intervention.js";
+  const io = fakeIo({ [path]: "const FWD_SERIES = [a];" });
+  let monthlyRan = false;
+  const summary = await runRefresh({
+    io,
+    steps: [
+      step("fwd-series", path, async () => ({ text: null, detail: "Up to date - period 2026-09 already matches the official figure." })),
+      { id: "fwd-monthly", path, label: "fwd-monthly", needs: ["fwd-series"], run: async () => {
+        monthlyRan = true;
+        return { text: "const FWD_SERIES = [a, b];", detail: "inserted 2026-10" };
+      } },
+    ],
+  });
+  assert.equal(monthlyRan, true, "fwd-monthly runs after an up-to-date fwd-series");
+  assert.equal(summary.steps[0].status, "skipped");
+  assert.equal(summary.steps[1].status, "updated");
+  assert.equal(summary.ok, true);
+  assert.deepEqual(io.commits[0].files.map(f => f.path), [path]);
+  assert.match(summary.steps[0].detail, /Up to date/);
+});
+
 test("a failed commit is reported as such", async () => {
   const io = fakeIo({ [RBI]: "old" });
   io.commit = async () => ({ ok: false, error: "ref: HTTP 422 - Update is not a fast forward" });
