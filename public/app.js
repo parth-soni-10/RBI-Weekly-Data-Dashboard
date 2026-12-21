@@ -97,7 +97,8 @@ function onTabs(run){
   );
 }
 
-function showSection(name, el) {
+let instantSectionSwitch = false;
+function applySection(name, el) {
   document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
   const sec = document.getElementById('sec-'+name);
   sec.classList.add('active');
@@ -114,7 +115,20 @@ function showSection(name, el) {
   // updateUI() re-renders it once they do (its guard is "loaded and open").
   if(name==='compare') onTabs(() => { if(records.length){ cmpEnsureDefaults(); fillCompareSelects(); renderCompare(); } });
   if(name==='peers') armPeers();
+  refreshReveal();
   hashSave();
+}
+function showSection(name, el, opts) {
+  const instant = instantSectionSwitch || (opts && opts.instant) || prefersReducedMotion()
+    || typeof document.startViewTransition !== 'function';
+  if(instant){
+    instantSectionSwitch = false;
+    applySection(name, el);
+    return false;
+  }
+  // Smooth tab change where View Transitions exist; older browsers jump at once.
+  try { document.startViewTransition(() => applySection(name, el)); }
+  catch (_) { applySection(name, el); }
   return false;
 }
 
@@ -262,11 +276,10 @@ function chartGate(key, el, run){
   if(!el || typeof ChartGate === 'undefined') return false;
   return ChartGate.whenVisible(key, el, run);
 }
-/* Animated number setter. First paint renders instantly (a data dashboard
-   must never flash wrong numbers); later live updates tween from the
-   previously shown value (kept in dataset.v). Non-numeric or null targets
-   render instantly as '-' - the dashboard's empty-value convention - never
-   as a tween artifact. */
+/* Animated number setter. The first appearance count-up is handled by the
+   one-shot KPI observer below; this setter only tweens later live updates from
+   the previously shown value (kept in dataset.v). Non-numeric or null targets
+   render instantly as '-' - the dashboard's empty-value convention. */
 function countUp(el, target, format){
   if(!el) return;
   if(target == null || isNaN(Number(target))){ el.textContent = '-'; el.dataset.v = ''; return; }
@@ -275,7 +288,16 @@ function countUp(el, target, format){
   const seen = el.dataset.v !== undefined && el.dataset.v !== '';
   const from = seen ? Number(el.dataset.v) : to;
   el.dataset.v = String(to);
-  if(!canAnimate() || !seen || from === to){ el.textContent = fmtFn(to); return; }
+  if(el.dataset.kpiCounted === '1' && el._kpiAnimating){
+    const nextMeta = parseKpiText(fmtFn(to));
+    if(nextMeta) el._kpiMeta = nextMeta;
+    else el.textContent = fmtFn(to);
+    return;
+  }
+  if(!canAnimate() || !seen || from === to || el.dataset.kpiCounted !== '1'){
+    el.textContent = fmtFn(to);
+    return;
+  }
   // The same 350ms power1.out tween GSAP ran, in a dozen lines and no library.
   const started = performance.now();
   const tick = now => {
@@ -285,6 +307,143 @@ function countUp(el, target, format){
     else el.textContent = fmtFn(to);
   };
   requestAnimationFrame(tick);
+}
+
+/* ─── One-shot KPI count-up ────────────────────────────────────────────
+   A KPI number counts from zero the first time it enters the viewport, then
+   keeps its final text. It never runs again on a scroll back, and reduced
+   motion renders the final figures immediately. */
+const KPI_SELECTOR = '.mc-val,.mctx-val,.mex-val,.crude-hl-val';
+let kpiObserver = null;
+function parseKpiText(raw){
+  const text = String(raw == null ? '' : raw).trim();
+  const m = /^(\D*?)(\d[\d,]*(?:\.\d+)?)(.*)$/.exec(text);
+  if(!m) return null;
+  const num = Number(m[2].replace(/,/g, ''));
+  if(!isFinite(num)) return null;
+  return { prefix:m[1], value:num, decimals:(m[2].split('.')[1] || '').length, suffix:m[3], text };
+}
+function formatKpiMoment(value, meta){
+  const d = Math.max(0, meta.decimals || 0);
+  return meta.prefix + Number(value).toLocaleString('en-IN', { minimumFractionDigits:d, maximumFractionDigits:d }) + meta.suffix;
+}
+function animateKpiOnce(el, meta){
+  if(!el || el.dataset.kpiCounted === '1') return;
+  el.dataset.kpiCounted = '1';
+  el._kpiAnimating = true;
+  if(!canAnimate() || !meta.value){
+    el.textContent = meta.text;
+    el._kpiAnimating = false;
+    return;
+  }
+  const started = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  let first = true;
+  const finish = () => {
+    if(!el._kpiAnimating) return;
+    el.textContent = (el._kpiMeta || meta).text;
+    el._kpiAnimating = false;
+  };
+  const tick = now => {
+    const live = el._kpiMeta || meta;
+    if(first){ first = false; el.textContent = formatKpiMoment(0, live); }
+    const p = Math.min(1, (now - started) / 550);
+    if(p < 1){
+      el.textContent = formatKpiMoment(live.value * (1 - Math.pow(1 - p, 3)), live);
+      requestAnimationFrame(tick);
+    } else finish();
+  };
+  requestAnimationFrame(tick);
+  setTimeout(finish, 900);
+}
+function scanKpis(root){
+  const scope = root && typeof root.querySelectorAll === 'function' ? root : document;
+  if(!scope || typeof scope.querySelectorAll !== 'function') return;
+  const list = [];
+  if(scope.matches && scope.matches(KPI_SELECTOR)) list.push(scope);
+  scope.querySelectorAll(KPI_SELECTOR).forEach(el => list.push(el));
+  for(const el of list){
+    if(el.dataset.kpiCounted === '1' || el._kpiAnimating) continue;
+    const meta = parseKpiText(el.textContent);
+    if(!meta){ el._kpiMeta = null; continue; }
+    el._kpiMeta = meta;
+    if(el._kpiObserved) continue;
+    el._kpiObserved = true;
+    if(typeof IntersectionObserver !== 'function' || prefersReducedMotion()){
+      animateKpiOnce(el, meta);
+      continue;
+    }
+    if(!kpiObserver){
+      kpiObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if(!entry.isIntersecting) return;
+          kpiObserver.unobserve(entry.target);
+          const live = entry.target._kpiMeta || parseKpiText(entry.target.textContent);
+          if(live) animateKpiOnce(entry.target, live);
+        });
+      }, { threshold:0.2 });
+    }
+    kpiObserver.observe(el);
+  }
+}
+
+/* ─── Scroll reveal (progressive enhancement) ──────────────────────────
+   Only blocks below the first screen are marked; the hero and header never
+   move on load. The class .reveal-ready is added only after the marks exist,
+   and content stays visible when scripting or observers are unavailable. */
+const REVEAL_SELECTOR = '.section .chart-card,.section .macro-context,.section .metric-extra-row,.section .tbl-wrap,.section .tbl-intro,.section .weekly-summary,.section .fetch-panel,.section .chg-card,.section .about-data,.section .kpi-list,.section .crude-hl,.section .pm-reel,.section .trend-kpi,.section .cmp-picker,.section .cmp-grid';
+let revealObserver = null;
+function refreshReveal(){
+  if(!revealObserver || prefersReducedMotion()) return;
+  if(!document || typeof document.querySelectorAll !== 'function') return;
+  let pending = false;
+  document.querySelectorAll(REVEAL_SELECTOR).forEach(el => {
+    if(!el || el.dataset.revealBound === '1' || el.hasAttribute('data-reveal')) return;
+    if(el.closest && el.closest('.hero')) return;
+    if(typeof el.getBoundingClientRect !== 'function') return;
+    const r = el.getBoundingClientRect();
+    const hiddenPane = el.offsetParent === null;
+    const inView = (window.innerHeight || 0) > 0 && r.top < window.innerHeight && r.bottom > 0;
+    el.dataset.revealBound = '1';
+    if(inView && !hiddenPane) return;
+    el.setAttribute('data-reveal', '');
+    pending = true;
+    revealObserver.observe(el);
+  });
+  if(pending) document.documentElement.classList.add('reveal-ready');
+}
+function initScrollReveal(){
+  if(prefersReducedMotion() || typeof IntersectionObserver !== 'function') return;
+  revealObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if(!entry.isIntersecting) return;
+      entry.target.classList.add('is-revealed');
+      revealObserver.unobserve(entry.target);
+    });
+  }, { rootMargin:'0px 0px -40px 0px', threshold:0.06 });
+  refreshReveal();
+  // Safety net: if an observer callback is delayed or unavailable, a scroll
+  // still reveals any marked block that is now on screen.
+  window.addEventListener('scroll', () => {
+    if(!document.querySelector('[data-reveal]:not(.is-revealed)')) return;
+    document.querySelectorAll('[data-reveal]:not(.is-revealed)').forEach(el => {
+      if(typeof el.getBoundingClientRect !== 'function') return;
+      const r = el.getBoundingClientRect();
+      if(r.top < (window.innerHeight || 0) && r.bottom > 0) el.classList.add('is-revealed');
+    });
+  }, { passive:true });
+}
+function initMotionObservers(){
+  initScrollReveal();
+  scanKpis(document);
+  if(typeof MutationObserver !== 'function' || !document.body) return;
+  let queued = false;
+  const run = () => { queued = false; scanKpis(document); refreshReveal(); };
+  new MutationObserver(() => {
+    if(queued) return;
+    queued = true;
+    if(typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+    else setTimeout(run, 50);
+  }).observe(document.body, { subtree:true, childList:true, characterData:true });
 }
 const diff = arr => arr.map((v,i)=>i===0?null:(v!=null&&arr[i-1]!=null?v-arr[i-1]:null));
 
@@ -1764,7 +1923,9 @@ function fngMaybeZoneAlert(d){
     `The Fear & Greed meter ${dir} into ${zone.toLowerCase()} at ${d.score}/100.`,
     () => {
       const link = navLinkFor('dashboard');
+      instantSectionSwitch = true;
       if(link) showSection('dashboard', link);
+      instantSectionSwitch = false;
       const row = document.getElementById('sentiment-row');
       if(row) row.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
     });
@@ -1784,6 +1945,15 @@ function paintFngBars(bars){
     i.style.setProperty('--w', (Number.isFinite(w) ? Math.max(0, Math.min(100, w)) : 0) + '%');
     i.style.setProperty('--c', i.dataset.c || 'transparent');
   }
+}
+/* CSS fills grow on the first draw only; later re-renders keep their width. */
+function growOnce(el, cls){
+  if(!el) return;
+  const name = cls || 'is-growing';
+  if(el.dataset.grown === '1' || !canAnimate()){ el.dataset.grown = '1'; return; }
+  el.dataset.grown = '1';
+  el.classList.add(name);
+  setTimeout(() => el.classList.remove(name), 700);
 }
 function renderFngGauge(d){
   const empty = document.getElementById('fng-empty');
@@ -1834,6 +2004,7 @@ function renderFngGauge(d){
       + '</li>';
     }).join('');
     paintFngBars(bars);
+    growOnce(bars);
   }
 
   // Half-doughnut gauge: one colored segment sized by the score over a neutral
@@ -2069,7 +2240,9 @@ function dlChartPNG(id, name){
   const section = canvas.closest('.section');
   if(section && !section.classList.contains('active')){
     const tab = section.id.replace(/^sec-/, '');
+    instantSectionSwitch = true;
     showSection(tab, navLinkFor(tab));
+    instantSectionSwitch = false;
   }
   if(typeof ChartGate === 'undefined' || typeof ChartGate.drawNow !== 'function'){
     console.warn('Download PNG: there is no chart to draw for ' + id);
@@ -2621,7 +2794,7 @@ function hashSave(){
   } catch(_) {}
 }
 
-function hashLoad(){
+function hashLoad(instant){
   const h = location.hash.replace(/^#/, '');
   if(!h) return;
   const params = {};
@@ -2634,13 +2807,13 @@ function hashLoad(){
   // now, with data-click as the fallback for a link whose href changes.
   if(params.tab){
     const link = navLinkFor(params.tab);
-    if(link) showSection(params.tab, link, { focus: false });
+    if(link) showSection(params.tab, link, { focus: false, instant: instant === true });
   } else {
     // Support plain #sec-* anchors (nav hrefs) for middle-click / Cmd+click deep links.
     const m = h.match(/^sec-([a-z]+)$/);
     if(m){
       const link = navLinkFor(m[1]);
-      if(link) showSection(m[1], link, { focus: false });
+      if(link) showSection(m[1], link, { focus: false, instant: instant === true });
     }
   }
   if(params.modes){
@@ -2674,7 +2847,7 @@ function onReady(fn) {
 }
 
 onReady(() => {
-  try { hashLoad(); } catch(_) {}
+  try { hashLoad(true); } catch(_) {}
 });
 
 // A hash the browser applies without reloading - a deep link pasted into the
@@ -2682,7 +2855,7 @@ onReady(() => {
 // deep link at boot. Without this, `#tab=table` typed over an open page did
 // nothing: the navigation is same-document, so DOMContentLoaded never ran again.
 window.addEventListener('hashchange', () => {
-  try { hashLoad(); } catch(_) {}
+  try { hashLoad(false); } catch(_) {}
 });
 
 /* ─── Table range (10W / 26W / 52W) ───────────────────────────────────
@@ -4255,12 +4428,18 @@ function syncPeerButtons(){
 
 // Page load: load the static data file (rbi-data.json, regenerated by the weekly
 // refresh) plus macro + EM data in parallel.
+/* Chart.js bars and rings grow once on first draw; reduced motion disables it. */
+function applyChartMotionDefaults(){
+  if(!window.Chart || !Chart.defaults) return;
+  Chart.defaults.animation = canAnimate() ? { duration:600, easing:'easeOutQuart' } : false;
+}
 onReady(() => {
   // Chart.js now arrives when a chart first comes into view, so the events
   // plugin registers then - and at once when the library is already there.
-  const registerEventsPlugin = () => { if(window.Chart) Chart.register(eventsPlugin); };
+  const registerEventsPlugin = () => { if(window.Chart){ Chart.register(eventsPlugin); applyChartMotionDefaults(); } };
   registerEventsPlugin();
   if(typeof ChartGate !== 'undefined') ChartGate.onLoad(registerEventsPlugin);
+  initMotionObservers();
   updatePrintVintage();
   mountTableStepper();
   loadMacroData();
