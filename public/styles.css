@@ -856,6 +856,10 @@ html,body{overflow-x:clip}
   --ss-track:var(--border2);--ss-track-on:var(--brand);--ss-thumb-color:#fff;--ss-focus:var(--brand);
   font-size:12px;font-weight:550;color:var(--ink2);
 }
+/* The switch component moves the ring onto its inner track; this control keeps
+   a ring on the button itself so keyboard focus is visible on the tab stop. */
+.macro-switch:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.macro-switch:focus-visible .squish-switch__track{outline:none}
 @media(pointer:coarse){.macro-switch{min-height:44px}}
 
 /* Panel titles must wrap instead of clipping on narrow screens: flex items

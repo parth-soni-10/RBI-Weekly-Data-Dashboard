@@ -148,22 +148,31 @@ function initNav(){
   const toggle = document.getElementById('nav-toggle');
   if(!toggle) return;
   const headerEl = toggle.closest('header') || document.querySelector('header') || document.body;
+  const navLinks = document.querySelectorAll('.nav-link');
+  const firstLink = navLinks[0];
   const setNav = open => {
     headerEl.classList.toggle('nav-open', open);
     // opening the menu must always bring the header back on screen
     if(open) headerEl.classList.remove('header-hidden');
     toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    // Opening with Enter/Space/click moves focus into the menu, so the next
+    // Tab stays in the menu instead of skipping to the page behind it.
+    if(open && firstLink && typeof firstLink.focus === 'function') firstLink.focus();
+  };
+  const closeNav = () => {
+    setNav(false);
+    if(typeof toggle.focus === 'function') toggle.focus();
   };
   toggle.addEventListener('click', e => {
     e.stopPropagation();
     setNav(!headerEl.classList.contains('nav-open'));
   });
-  document.querySelectorAll('.nav-link').forEach(a => a.addEventListener('click', () => setNav(false)));
+  navLinks.forEach(a => a.addEventListener('click', () => setNav(false)));
   document.addEventListener('click', e => {
     if(headerEl.classList.contains('nav-open') && !headerEl.contains(e.target)) setNav(false);
   });
-  document.addEventListener('keydown', e => { if(e.key === 'Escape' && headerEl.classList.contains('nav-open')) setNav(false); });
-  toggle.addEventListener('keydown', e => { if(e.key === 'Escape') setNav(false); });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && headerEl.classList.contains('nav-open')) closeNav(); });
+  toggle.addEventListener('keydown', e => { if(e.key === 'Escape' && headerEl.classList.contains('nav-open')) closeNav(); });
 }
 initNav();
 
