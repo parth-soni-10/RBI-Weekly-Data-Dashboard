@@ -51,6 +51,11 @@
   --font:'Inter','Inter Fallback',system-ui,-apple-system,sans-serif;
   --mono:'DM Mono',ui-monospace,'SF Mono',Menlo,monospace;
   --fs-body:14px;
+  /* Type and spacing scales use values the dashboard already ships. */
+  --type-micro:11px;--type-caption:12px;--type-small:13px;--type-body:14px;
+  --type-lead:16px;--type-title:19px;--type-metric:22px;--type-display:24px;
+  --space-1:.25rem;--space-2:.5rem;--space-3:.75rem;--space-4:1rem;
+  --space-5:1.25rem;--space-6:1.5rem;--space-8:2rem;--space-10:2.5rem;
   /* Motion: state changes ease 150–300ms; nothing animates layout. */
   --ease-out:cubic-bezier(.2,.9,.3,1);
 }
@@ -110,8 +115,19 @@ html{color-scheme:dark}
   --chart-tick:#64748b;--chart-grid:rgba(15,30,55,.07);--chart-legend:#5a6a82;
   --tt-bg:rgba(255,255,255,.98);--tt-t:#101d33;--tt-b:#41516a;--tt-border:rgba(15,30,55,.18);
 }
+/* Semantic colour aliases over the existing light/dark palette. */
+:root[data-theme]{
+  --color-bg:var(--bg);--color-surface:var(--surface);--color-surface-2:var(--surface2);
+  --color-text:var(--ink);--color-text-2:var(--ink2);--color-text-3:var(--ink3);
+  --color-border:var(--border);--color-border-2:var(--border2);
+  --color-accent:var(--brand);--color-accent-soft:var(--brand-soft);
+  --color-positive:var(--pos);--color-negative:var(--neg);--color-warning:var(--warn-fg);
+}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
+/* Cross-document page changes: smooth where View Transitions exist, instant otherwise. */
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:220ms;animation-timing-function:var(--ease-out)}
 body{
   background-color:var(--bg);
   color:var(--ink);font-family:var(--font);font-size:var(--fs-body);line-height:1.5;
@@ -968,11 +984,55 @@ html,body{overflow-x:clip}
   .trend-weeks{grid-template-columns:1fr;gap:.4rem}
 }
 
+/* ═══════════ Plain-stack polish: reveal, hover/press and grow ═══════════ */
+/* Content is visible by default. app.js adds .reveal-ready only after it has
+   marked below-fold blocks, so a failed script or observer can never hide data. */
+.reveal-ready [data-reveal]{opacity:0;transform:translateY(10px);
+  transition:opacity 420ms var(--ease-out),transform 420ms var(--ease-out)}
+.reveal-ready [data-reveal].is-revealed{opacity:1;transform:none}
+
+/* Soft hover and press states: transform and colour only, never layout. */
+.chart-card,.macro-context,.weekly-summary,.chg-card,.fetch-panel,.about-data,.trend-kpi,.crude-hl,.pm-reel,.mctx,.mex{
+  transition:border-color .18s var(--ease-out),background-color .18s var(--ease-out),box-shadow .18s var(--ease-out),transform .18s var(--ease-out)}
+.chart-card:hover,.macro-context:hover,.weekly-summary:hover,.chg-card:hover,.fetch-panel:hover,.about-data:hover,.trend-kpi:hover,.crude-hl:hover,.pm-reel:hover,.mctx:hover,.mex:hover{
+  border-color:var(--color-border-2);box-shadow:var(--shadow);transform:translateY(-1px)}
+.chart-card:active,.macro-context:active,.weekly-summary:active,.chg-card:active,.fetch-panel:active,.about-data:active,.trend-kpi:active,.crude-hl:active,.pm-reel:active,.mctx:active,.mex:active{
+  transform:translateY(0) scale(.995)}
+
+.btn,.dl,.theme-toggle,.xmenu summary,.head-more summary,.nav-toggle,.new-week-badge{
+  transition:color .18s var(--ease-out),border-color .18s var(--ease-out),background-color .18s var(--ease-out),box-shadow .18s var(--ease-out),filter .15s var(--ease-out),transform .16s var(--ease-out)}
+.btn:hover,.dl:hover,.theme-toggle:hover,.xmenu summary:hover,.head-more summary:hover,.nav-toggle:hover,.new-week-badge:hover{
+  transform:translateY(-1px);box-shadow:var(--shadow-sm)}
+.btn:active,.dl:active,.theme-toggle:active,.xmenu summary:active,.head-more summary:active,.nav-toggle:active,.new-week-badge:active{
+  transform:translateY(0) scale(.97)}
+
+.tab,.nav-link{transition:background-color .18s var(--ease-out),color .18s var(--ease-out),transform .16s var(--ease-out)}
+.tab:hover,.nav-link:hover{transform:translateY(-1px)}
+.tab:active,.nav-link:active{transform:translateY(0) scale(.97)}
+
+tbody tr{transition:background-color .15s var(--ease-out),box-shadow .15s var(--ease-out)}
+tbody tr:hover{background:var(--row-hover);box-shadow:inset 2px 0 0 var(--brand-line)}
+tbody tr:active{background:var(--row-latest)}
+
+/* Horizontal fills grow once, from the left, on the first draw. */
+.fng-bars .fb i{transform-origin:left center;transform:scaleX(1)}
+.fng-bars.is-growing .fb i{animation:fng-bar-grow 650ms var(--ease-out) both}
+@keyframes fng-bar-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
 /* ═══════════ Reduced motion ═══════════ */
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .dot.running{animation:none}
   *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+  .reveal-ready [data-reveal]{opacity:1!important;transform:none!important;transition:none!important}
+  .chart-card,.macro-context,.weekly-summary,.chg-card,.fetch-panel,.about-data,.trend-kpi,.crude-hl,.pm-reel,.mctx,.mex,
+  .btn,.dl,.theme-toggle,.xmenu summary,.head-more summary,.nav-toggle,.new-week-badge,.tab,.nav-link{transform:none!important}
+  .chart-card:hover,.macro-context:hover,.weekly-summary:hover,.chg-card:hover,.fetch-panel:hover,.about-data:hover,.trend-kpi:hover,.crude-hl:hover,.pm-reel:hover,.mctx:hover,.mex:hover,
+  .btn:hover,.dl:hover,.theme-toggle:hover,.xmenu summary:hover,.head-more summary:hover,.nav-toggle:hover,.new-week-badge:hover,.tab:hover,.nav-link:hover{box-shadow:none!important;transform:none!important}
+  .chart-card:active,.macro-context:active,.weekly-summary:active,.chg-card:active,.fetch-panel:active,.about-data:active,.trend-kpi:active,.crude-hl:active,.pm-reel:active,.mctx:active,.mex:active,
+  .btn:active,.dl:active,.theme-toggle:active,.xmenu summary:active,.head-more summary:active,.nav-toggle:active,.new-week-badge:active,.tab:active,.nav-link:active{transform:none!important}
+  .fng-bars.is-growing .fb i{animation:none!important}
+  ::view-transition-old(root),::view-transition-new(root){animation:none!important}
 }
 
 /* ═══════════ State and layout classes that replaced style attributes ═══
