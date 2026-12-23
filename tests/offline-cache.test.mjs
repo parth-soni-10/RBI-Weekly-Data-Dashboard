@@ -127,8 +127,8 @@ test("SHELL precaches every stylesheet the app pages load", () => {
 test("sentiment-history.json is a data file and CACHE_VERSION is bumped", () => {
   const dataBlock = SW.match(/const DATA_URLS = \[([^\]]+)\]/)?.[1] || "";
   assert.match(dataBlock, /'sentiment-history\.json'/, "sentiment-history.json is in DATA_URLS");
-  assert.match(SW, /const CACHE_VERSION = 'rbi-dash-v11'/);
-  assert.doesNotMatch(SW, /rbi-dash-v10/);
+  assert.match(SW, /const CACHE_VERSION = 'rbi-dash-v12'/);
+  assert.doesNotMatch(SW, /rbi-dash-v11/);
 });
 
 test("the service worker has no dead Google Fonts branch", () => {

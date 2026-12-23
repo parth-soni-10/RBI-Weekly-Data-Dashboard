@@ -68,15 +68,21 @@ function harness() {
   const code = [
     stale[0],
     "let lastDataLoadedAt = 0;",
+    "let freshTimer = 0;",
     "let currentStatus = 'idle';",
     grabBlock(app, "function setStatus("),
     grabBlock(app, "function markDataFresh("),
     grabBlock(app, "function freshAgeText("),
+    grabBlock(app, "function freshNextDelay("),
     grabBlock(app, "function renderFreshness("),
-    "return { setStatus, markDataFresh, renderFreshness, freshAgeText };",
+    "return { setStatus, markDataFresh, renderFreshness, freshAgeText, freshNextDelay };",
   ].join("\n");
-  const api = new Function("document", code)(document);
-  return { api, elements };
+  // The age readout now schedules its next tick; the fake timer records it.
+  const timers = [];
+  const setTimeout = (fn, ms) => { timers.push({ fn, ms, cleared: false }); return timers.length; };
+  const clearTimeout = (id) => { if (timers[id - 1]) timers[id - 1].cleared = true; };
+  const api = new Function("document", "setTimeout", "clearTimeout", code)(document, setTimeout, clearTimeout);
+  return { api, elements, timers };
 }
 
 test("the stale window is one missed 30-minute refresh cycle plus slack", () => {
@@ -135,7 +141,7 @@ test("the live region is written only when the state word changes", () => {
   assert.equal(live.writes, once + 1, "a new state is announced");
 });
 
-test("the 30-second age tick never touches the live region and keeps the error word", () => {
+test("the age tick never touches the live region and keeps the error word", () => {
   const { api, elements } = harness();
   api.setStatus("done");
   api.markDataFresh(true);
@@ -156,4 +162,18 @@ test("the 30-second age tick never touches the live region and keeps the error w
   api.renderFreshness();
   assert.equal(elements["fresh-text"].textContent, "Fetching…", "a fetch keeps its state word too");
   assert.equal(live.writes, liveWrites + 2, "only the two state changes were announced");
+});
+
+test("the age tick is scheduled for the next wording change, not polled every 30 seconds", () => {
+  assert.doesNotMatch(app, /setInterval\(renderFreshness/, "the 30-second poll is gone");
+  const { api, timers } = harness();
+  api.setStatus("done");
+  api.markDataFresh(true);
+  assert.ok(timers.length >= 1, "a completed load schedules the next tick");
+  const last = timers[timers.length - 1];
+  assert.ok(last.ms > 0 && last.ms <= 60000, `scheduled ${last.ms}ms - at most the next minute`);
+  assert.equal(api.freshNextDelay(0), 60000, "a fresh load ticks at the first whole minute");
+  assert.equal(api.freshNextDelay(15000), 45000, "15s in, the next wording change is 45s away");
+  assert.equal(api.freshNextDelay(45 * 60 * 1000), 50, "the stale boundary is checked right after 45 min");
+  assert.match(app, /RelativeTime\.say\(main, text\)/, "the age readout uses Relative Time when it is loaded");
 });

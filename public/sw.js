@@ -17,7 +17,7 @@
  *
  * Bump CACHE_VERSION whenever the shell's asset list changes.
  */
-const CACHE_VERSION = 'rbi-dash-v11';
+const CACHE_VERSION = 'rbi-dash-v12';
 const SHELL = [
   './index.html',
   './manifest.webmanifest',
@@ -42,8 +42,11 @@ const SHELL = [
   './fund-widget.js',
   './dynamic-button.js',
   './week-changes.js',
+  './glossary-tip.js',
+  './tab-group.js',
   './chart-gate.js',
   './app.js',
+  './relative-time.js',
   './squish-switch.js',
   './state-machine.js',
   './app-machines.js',

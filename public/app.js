@@ -490,8 +490,8 @@ function setStatus(s){
   const mini = document.getElementById('fresh-text');
   if(mini) mini.textContent = word;
   // Announce a change of state only. renderFreshness() rewrites the age text
-  // every 30 seconds and never touches this live region, so a screen reader is
-  // not told every tick.
+  // at each whole minute and never touches this live region, so a screen reader
+  // is not told every tick.
   const live = document.getElementById('status-live');
   if(live && live.textContent !== word) live.textContent = word;
 }
@@ -566,6 +566,7 @@ async function startFetch(initial = false) {
    compact mirror shown instead of the status word on dot-only phones. */
 const STALE_AFTER_MS = 45 * 60 * 1000; // > one 30-min refresh cycle + 15 min slack
 let lastDataLoadedAt = 0;
+let freshTimer = 0;
 function markDataFresh(ok){
   if(!ok) return;
   lastDataLoadedAt = Date.now();
@@ -578,6 +579,14 @@ function freshAgeText(ms){
   const h = Math.floor(m / 60), r = m % 60;
   return h + 'h' + (r ? ' ' + r + 'm' : '') + ' ago';
 }
+/* The next tick is the exact moment the words change (the next whole minute
+   after the load) or the stale window opens, whichever comes first - no 30s
+   polling for a label that only moves once a minute. */
+function freshNextDelay(age){
+  const toMinute = 60000 - (age % 60000);
+  const toStale = age <= STALE_AFTER_MS ? STALE_AFTER_MS - age + 1 : toMinute;
+  return Math.max(50, Math.min(toMinute, toStale));
+}
 function renderFreshness(){
   const main = document.getElementById('status-text');
   const mini = document.getElementById('fresh-text');
@@ -587,13 +596,23 @@ function renderFreshness(){
   // of an age; only a completed load shows the ticking age.
   if(currentStatus !== 'done') return;
   const age = Date.now() - lastDataLoadedAt;
-  main.textContent = freshAgeText(age);
-  mini.textContent = freshAgeText(age).replace(' ago', '');
+  const text = freshAgeText(age);
+  const compact = text.replace(' ago', '');
+  // Relative Time changes the words only when they change and slides the new
+  // ones in; the plain write stays for a page where the component is absent.
+  if(typeof RelativeTime !== 'undefined' && RelativeTime){
+    RelativeTime.say(main, text);
+    RelativeTime.say(mini, compact);
+  } else {
+    main.textContent = text;
+    mini.textContent = compact;
+  }
   pill.title =
     'Data refreshed ' + new Date(lastDataLoadedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) + ' - auto-refreshes every 30 min';
   pill.classList.toggle('stale', age > STALE_AFTER_MS);
+  clearTimeout(freshTimer);
+  freshTimer = setTimeout(renderFreshness, freshNextDelay(age));
 }
-setInterval(renderFreshness, 30 * 1000);
 
 // Reload re-reads the committed weekly file. The weekly Action is the only
 // writer, so this can only ever notice that a newer commit has landed - e.g. a

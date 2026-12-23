@@ -10,9 +10,10 @@
  * The order is the order the <script> tags had, and it matters:
  *   glide-select, jelly-radio, rubber-segment, analytics-chart, gooey-nav,
  *   time-undo, stepper, fund-widget (before app.js: renderPmCares() fills the
- *   reel and hands it to the kit), dynamic-button, week-changes, chart-gate
- *   (before app.js, which asks it for charts), app.js, squish-switch (after
- *   app.js: initMacroToggle() has already written aria-checked), state-machine,
+ *   reel and hands it to the kit), dynamic-button, week-changes,
+ *   glossary-tip, tab-group, chart-gate (before app.js, which asks it for
+ *   charts), app.js, relative-time, squish-switch (after app.js:
+ *   initMacroToggle() has already written aria-checked), state-machine,
  *   app-machines.
  *
  * `async = false` on a script added this way keeps that order. The timer is a
@@ -31,8 +32,11 @@
     "fund-widget.js",
     "dynamic-button.js",
     "week-changes.js",
+    "glossary-tip.js",
+    "tab-group.js",
     "chart-gate.js",
     "app.js",
+    "relative-time.js",
     "squish-switch.js",
     "state-machine.js",
     "app-machines.js",
