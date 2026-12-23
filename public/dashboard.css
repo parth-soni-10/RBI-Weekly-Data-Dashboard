@@ -1523,3 +1523,88 @@ label:has(> .squish-switch__input:checked) .squish-switch__track {
   [data-db-ready],
   [data-db-ready] .db-face { transition: none; }
 }
+
+/* ── glossary-tip.css ─────────────────────────────────────────────── */
+/* Glossary Tip - vanilla port of uispace's Tooltip primitive idea (MIT).
+ *
+ * One shared tooltip layer, positioned by glossary-tip.js. The host sets the
+ * surface tokens so the box wears the dashboard's own tooltip paper:
+ *
+ *   --gl-bg / --gl-ink / --gl-border / --gl-radius / --gl-shadow / --gl-font
+ *
+ * The layer is hidden until a term opens it, and only the enter fades in;
+ * reduced motion skips that.
+ */
+.glossary-tip {
+  --gl-bg: #18181b;
+  --gl-ink: #f5f5f5;
+  --gl-border: rgba(148, 163, 184, 0.35);
+  --gl-radius: 7px;
+  position: fixed;
+  z-index: 600;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--gl-border);
+  border-radius: var(--gl-radius);
+  background: var(--gl-bg);
+  color: var(--gl-ink);
+  box-shadow: var(--gl-shadow, 0 10px 24px -14px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.08));
+  font-family: var(--gl-font, inherit);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+  animation: gl-in 140ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.glossary-tip[hidden] {
+  display: none;
+}
+
+@keyframes gl-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glossary-tip {
+    animation: none;
+  }
+}
+
+/* ── relative-time.css ─────────────────────────────────────────────── */
+/* Relative Time - the status pill's ticking age (uispace's Relative time
+ * idea, MIT). The incoming words slide up into place once; the old text is
+ * replaced in the same write, so the line box never grows.
+ */
+.rt-word {
+  display: inline-block;
+  animation: rt-in 200ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@keyframes rt-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rt-word {
+    animation: none;
+  }
+}

@@ -400,12 +400,14 @@ html{-webkit-tap-highlight-color:transparent}
 .peers-table td{font-family:var(--mono)}
 
 /* ─── Glossary dotted hints ─────────────────────────────────────────── */
-[data-glossary]{border-bottom:1px dotted var(--border3);cursor:help;position:relative}
-[data-glossary]:hover::after{
-  content:attr(data-glossary);position:absolute;left:0;top:calc(100% + 8px);z-index:500;
-  background:var(--tt-bg);color:var(--tt-b);border:1px solid var(--tt-border);border-radius:var(--r2);
-  padding:.6rem .8rem;font-size:12px;font-weight:400;line-height:1.6;width:max-content;max-width:min(320px,80vw);
-  box-shadow:var(--shadow);white-space:normal;text-transform:none;letter-spacing:0;font-family:var(--font);
+/* The term is the tooltip trigger; glossary-tip.js opens one shared layer on
+   hover, focus or tap, so it also works for keyboard and touch readers and is
+   not clipped inside the cards that hide their overflow. */
+[data-glossary]{border-bottom:1px dotted var(--border3);cursor:help}
+[data-glossary]:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:2px}
+.glossary-tip{
+  --gl-bg:var(--tt-bg);--gl-ink:var(--tt-b);--gl-border:var(--tt-border);
+  --gl-radius:var(--r2);--gl-shadow:var(--shadow);--gl-font:var(--font);
 }
 
 /* ─── Metric cards (shared .mc + .mctx + .mex) ──────────────────────── */
