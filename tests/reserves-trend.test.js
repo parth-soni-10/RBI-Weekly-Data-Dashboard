@@ -72,12 +72,14 @@ test("mixed weeks with the latest real readings say mixed and list every weekly 
   const html = renderTrend(model);
   assert.match(html, /data-state="mixed"/);
   assert.match(html, /Mixed: RBI sold dollars in 2 of 3 weeks/);
-  assert.match(html, /Reserves fell in 2 of 3 weeks and rose in 1 of 3 weeks, so the 3 weeks were mixed/);
   assert.doesNotMatch(html, /<span class="trend-label">RBI (bought|sold) dollars<\/span>/, "no single verdict is forced on mixed weeks");
+  assert.doesNotMatch(html, /class="panel-label"/, "no eyebrow above the verdict");
+  assert.doesNotMatch(html, /trend-say/, "the verdict is not repeated in a subtitle");
+  assert.doesNotMatch(html, /Latest week:/, "the newest week is already the last list item");
+  assert.match(html, /From week ended 20 Nov 2026 \(\$700\.9 billion\) to week ended 11 Dec 2026 \(\$702\.0 billion\)\./);
   for (const date of ["2026-11-27", "2026-12-04", "2026-12-11"]) {
     assert.match(html, new RegExp(`<time datetime="${date}">${dateText(date)}</time>`));
   }
-  assert.match(html, /Latest week: 11 Dec 2026\./);
 });
 
 test("flat weeks and too few readings are said in words, never guessed", () => {

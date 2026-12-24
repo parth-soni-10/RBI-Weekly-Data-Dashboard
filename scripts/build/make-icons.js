@@ -26,7 +26,6 @@ const OUT = path.join(ROOT, "public", "icons.js");
 // Every icon the shipped HTML and JS ask for. `sun` and `moon` are picked at
 // runtime by the theme toggle, so they are listed here rather than scanned.
 const ICONS = [
-  "activity",
   "arrow-left-right",
   "box",
   "calendar-plus",
@@ -35,18 +34,14 @@ const ICONS = [
   "flag",
   "git-compare",
   "globe",
-  "hand-heart",
   "image-down",
   "info",
-  "layout-dashboard",
   "moon",
   "printer",
   "rotate-cw",
   "scale",
   "share-2",
-  "ship",
   "sun",
-  "table-2",
 ];
 
 /** Lucide's own name rule: `image-down` -> `ImageDown`, `table-2` -> `Table2`. */
@@ -71,7 +66,7 @@ function build() {
  * script and run \`npm run icons\`.
  *
  * Same shape as the full bundle, so app.js keeps calling
- * \`lucide.createIcons({ nameAttr: 'data-lucide' })\`: an <i data-lucide="ship">
+ * \`lucide.createIcons({ nameAttr: 'data-lucide' })\`: an <i data-lucide="info">
  * becomes an <svg class="lucide lucide-ship"> with the icon's own paths.
  */
 (function () {

@@ -104,8 +104,9 @@
 }
 
 .doc-nav a[aria-current="page"] {
-  background: var(--active-bg);
-  color: var(--active-fg);
+  background: var(--sel-bg);
+  color: var(--sel-fg);
+  font-weight: 650;
 }
 
 /* ── Breadcrumb ──────────────────────────────────────────────────────── */
@@ -114,7 +115,7 @@
   flex-wrap: wrap;
   gap: 0.25rem;
   align-items: center;
-  margin: 0.85rem 0 0.5rem;
+  margin: 1.2rem 0 0.75rem;
   font-size: 12.5px;
   color: var(--ink3);
 }
@@ -153,7 +154,7 @@
 .doc-wrap {
   max-width: 900px;
   margin: 0 auto;
-  padding: 1.6rem clamp(1rem, 3vw, 2rem) 1rem;
+  padding: 2.2rem clamp(1rem, 3vw, 2rem) 1rem;
 }
 
 .doc-card {
@@ -161,20 +162,11 @@
   border: 1px solid var(--border);
   border-radius: var(--r3);
   box-shadow: var(--shadow);
-  padding: clamp(1.4rem, 3.4vw, 2.6rem);
-}
-
-.doc-eyebrow {
-  margin: 0 0 0.55rem;
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink3);
+  padding: clamp(1.5rem, 3.6vw, 3rem);
 }
 
 .doc-card h1 {
-  margin: 0 0 0.55rem;
+  margin: 0 0 0.25rem;
   font-size: clamp(1.55rem, 3vw, 2rem);
   line-height: 1.16;
   letter-spacing: -0.02em;
@@ -198,14 +190,14 @@
 }
 
 .doc-card h2 {
-  margin: 2rem 0 0.6rem;
+  margin: 2.6rem 0 0.6rem;
   font-size: 1.02rem;
   letter-spacing: -0.01em;
   color: var(--ink);
 }
 
 .doc-card h2:first-of-type {
-  margin-top: 1.7rem;
+  margin-top: 2.2rem;
 }
 
 .doc-card p,
@@ -445,7 +437,7 @@
 .doc-footer {
   max-width: 900px;
   margin: 0 auto;
-  padding: 0 clamp(1rem, 3vw, 2rem) 2.6rem;
+  padding: 0 clamp(1rem, 3vw, 2rem) 3.2rem;
 }
 
 .doc-footer .doc-footer-inner {
