@@ -92,7 +92,8 @@ test("the week-changes card states the date pair once, not under every line", ()
   assert.match(styles, /\.chg-when\{display:block;margin-top:\.25rem;font-size:12px;color:var\(--ink3\);font-family:var\(--mono\);letter-spacing:-\.01em\}/);
   assert.doesNotMatch(weekChanges, /chg-date/);
   assert.match(weekChanges, /function whenText\(model\)/);
-  assert.match(app, /when\.textContent = WeekChanges\.whenText\(model\)/);
+  assert.match(app, /const whenNext = WeekChanges\.whenText\(model\);/);
+  assert.match(app, /if\(when && when\.textContent !== whenNext\) when\.textContent = whenNext;/);
   assert.match(read("scripts/build/inject-snapshot.js"), /replaceElementText\(output, "chg-when", whenText\(changeModel\)\)/);
 });
 

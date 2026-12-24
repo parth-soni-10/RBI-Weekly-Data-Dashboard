@@ -4379,14 +4379,21 @@ function updatePrintVintage(){
    same lines into index.html from rbi-data.json, so the card reads with no
    script; re-rendering here lets a week merged by Reload data join it too.
    public/week-changes.js holds the wording, shared with the baker. */
+/* The page's baked snapshot already holds the week's lines. Re-writing the
+   same DOM on every load makes the browser paint a new largest-contentful
+   element seconds after first paint (Lighthouse put LCP at ~3s on the trend
+   card for exactly this). Only touch the DOM when the text really changed -
+   a newer week merged by Reload data, or a page whose bake is older. */
+const normHtml = s => s.replace(/>\s+</g, '><').replace(/\s+/g, ' ').trim();
 function renderWeekChanges(){
   const list = document.getElementById('chg-list');
   if(!list || !window.WeekChanges || !records.length) return;
   const model = WeekChanges.build(records);
   const html = WeekChanges.render(model);
-  if(html) list.innerHTML = html;
+  if(html && normHtml(list.innerHTML) !== normHtml(html)) list.innerHTML = html;
   const when = document.getElementById('chg-when');
-  if(when) when.textContent = WeekChanges.whenText(model);
+  const whenNext = WeekChanges.whenText(model);
+  if(when && when.textContent !== whenNext) when.textContent = whenNext;
 }
 
 /* ─── RBI dollars over the last 3 weeks (headline KPI) ──────────────────
@@ -4395,7 +4402,10 @@ function renderWeekChanges(){
 function renderReserveTrend(){
   const box = document.getElementById('reserve-trend');
   if(!box || !window.WeekChanges || typeof WeekChanges.buildTrend !== 'function' || !records.length) return;
-  box.innerHTML = WeekChanges.renderTrend(WeekChanges.buildTrend(records));
+  const next = WeekChanges.renderTrend(WeekChanges.buildTrend(records));
+  const cur = box.querySelector('.trend-inner');
+  if(cur && normHtml(cur.outerHTML) === normHtml(next)) return;
+  box.innerHTML = next;
 }
 
 /* ─── Reserves vs peers (World Bank WDI, annual) ────────────────────────
