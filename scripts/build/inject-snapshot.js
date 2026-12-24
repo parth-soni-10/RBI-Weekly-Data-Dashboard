@@ -171,7 +171,6 @@ function injectSnapshot(html, rbiDataText) {
     "snapshot-nifty": formatNumber(latest.nifty, 1),
     "snapshot-sensex": formatNumber(latest.sensex, 1),
     "snapshot-vintage": `Latest committed static RBI WSS observation: week ended ${dateText}. Snapshot generated ${generatedText}. Other series may use different source dates.`,
-    "weekly-summary-text": `Latest WSS observation, week ended ${dateText}: foreign-exchange reserves were USD ${formatNumber(latest.total_usd)} million and gold holdings were USD ${formatNumber(latest.gold_usd)} million. The dashboard displays each observation with its reporting date; other series may have separate source dates.`,
     "snapshot-date-res": dateText,
     "snapshot-date-gold": dateText,
     "snapshot-date-fx": dateText,

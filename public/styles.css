@@ -83,7 +83,6 @@ html{color-scheme:dark}
   --shadow-sm:0 1px 2px rgba(3,7,18,.4);
   --shadow:0 2px 10px -4px rgba(3,7,18,.55);
   --shadow-lg:0 12px 28px -12px rgba(2,5,14,.7);
-  --chip-latest-bg:rgba(233,185,73,.16);--chip-latest-fg:#f2cf86;
   /* Verdict chips: a solid pill with its own foreground. White on the 500-level
      green/red is 1.9:1 - the chip is 11px bold, so it needs 4.5:1, not 3:1. */
   --chip-pos-bg:#3ecf8e;--chip-pos-fg:#04170f;
@@ -112,7 +111,6 @@ html{color-scheme:dark}
   --shadow-sm:0 1px 2px rgba(16,30,55,.06);
   --shadow:0 2px 10px -6px rgba(16,30,55,.16);
   --shadow-lg:0 12px 26px -14px rgba(16,30,55,.25);
-  --chip-latest-bg:rgba(180,112,10,.13);--chip-latest-fg:#7a4a04;
   --chip-pos-bg:#047857;--chip-pos-fg:#ffffff;
   --chip-neg-bg:#b3261e;--chip-neg-fg:#ffffff;
   --row-hover:rgba(15,30,55,.045);--row-latest:rgba(180,112,10,.05);
@@ -176,7 +174,7 @@ a{color:var(--brand)}
   .section{display:none;padding:0;max-width:none}
   .section.active{display:block}
   #charts{grid-template-columns:1fr}
-  .chart-card,.mc,.mex,.mctx,.macro-context,.tbl-wrap,.crude-hl,.weekly-summary,.tbl-intro{box-shadow:none;border-color:#ccc;break-inside:avoid}
+  .chart-card,.mc,.mex,.mctx,.macro-context,.tbl-wrap,.crude-hl,.tbl-intro{box-shadow:none;border-color:#ccc;break-inside:avoid}
   .mc:hover,.mex:hover,.mctx:hover,.chart-card:hover{box-shadow:none}
   .chart-wrap,.chart-wrap.tall,.chart-wrap.wide,.chart-wrap.compact{height:190px}
   footer{border-top:1px solid #ccc;margin-top:1rem}
@@ -248,7 +246,7 @@ header.header-scrolled{box-shadow:var(--shadow);border-bottom-color:var(--border
 .section.active{display:block}
 
 /* ─── Shared surface ─────────────────────────────────────────────────── */
-.note-strip,.fetch-panel,.weekly-summary,.chg-card,.tbl-intro,.tbl-wrap,.chart-card,
+.note-strip,.fetch-panel,.chg-card,.tbl-intro,.tbl-wrap,.chart-card,
 .macro-context,.mex,.mctx,.mc{
   background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);
   box-shadow:var(--shadow-sm);
@@ -258,7 +256,6 @@ header.header-scrolled{box-shadow:var(--shadow);border-bottom-color:var(--border
 .note-strip{
   display:flex;gap:.7rem;align-items:flex-start;
   background:var(--brand-soft);border-color:var(--brand-line);
-  border-left:3px solid var(--brand);
   padding:.7rem .9rem;margin-bottom:1.1rem;font-size:12.5px;line-height:1.6;
   color:var(--ink);
   color:color-mix(in srgb,var(--ink) 88%,var(--brand));
@@ -347,37 +344,15 @@ html{-webkit-tap-highlight-color:transparent}
 #crude-fetch-status{margin-top:.55rem;font-size:12px;font-weight:550;font-family:var(--mono)}
 #crude-fetched-at{font-size:12px;color:var(--ink3);display:block;margin-top:.25rem;font-family:var(--mono)}
 
-/* ─── Weekly summary ────────────────────────────────────────────────── */
-.weekly-summary{
-  padding:1.2rem 1.3rem;margin-bottom:1.75rem;
-  border-left:3px solid var(--brand);
-  /* Always in flow, with room for the sentence the script writes into it. It
-     used to be display:none until the data arrived, which pushed everything
-     below it - the fetch panel, the hero cards - down at exactly the moment a
-     reader had started reading. */
-  display:block;min-height:9.5rem;
-}
-/* On a phone the placeholder sentence wraps to six lines and the sentence the
-   script writes over it takes five, so the panel used to lose 24px and pull the
-   rest of the page up once the data landed. Reserve the taller of the two. */
-@media (max-width: 700px){
-  .weekly-summary{min-height:15.875rem}
-}
-.weekly-summary p{font-size:13.5px;color:var(--ink2);line-height:1.75}
-.weekly-summary strong{color:var(--ink);font-weight:600}
-.weekly-summary .lucide{width:15px;height:15px;color:var(--brand);flex-shrink:0;margin-top:2px}
-.weekly-summary .panel-label{display:flex;gap:.5rem;align-items:center;color:var(--brand);margin-bottom:.5rem;text-transform:none;letter-spacing:.01em;font-size:12px}
-
 /* ─── What changed this week (top of the dashboard) ───────────────────
    Five plain lines under one date-pair subtitle. 16px on every
    screen: it is the one block meant to be read without the tables. */
-.chg-card{padding:1.2rem 1.3rem;margin-bottom:1.75rem;border-left:3px solid var(--brand)}
+.chg-card{padding:1.2rem 1.3rem;margin-bottom:1.75rem}
 .chg-card .panel-label{color:var(--brand);text-transform:none;letter-spacing:.01em;font-size:12px}
 .chg-list{list-style:none;margin:.45rem 0 0;padding:0;display:grid;gap:.55rem}
 .chg-line{display:block;font-size:16px;line-height:1.45;color:var(--ink);min-width:0}
 .chg-what{font-weight:600}
 .chg-when{display:block;margin-top:.25rem;font-size:12px;color:var(--ink3);font-family:var(--mono);letter-spacing:-.01em}
-.chg-note{margin-top:.7rem;font-size:12px;line-height:1.6;color:var(--ink3)}
 @media(max-width:430px){
   .chg-card{padding:.85rem .8rem}
   .chg-list{gap:.5rem}
@@ -566,7 +541,12 @@ tbody tr{border-bottom:1px solid transparent;transition:background .15s}
 tbody tr+tr{border-top:1px solid var(--border)}
 tbody tr:hover{background:var(--row-hover)}
 tbody tr.latest-row{background:var(--row-latest)}
-tbody tr.latest-row .date-cell{box-shadow:inset 3px 0 0 var(--brand)}
+/* A row whose first cell carries the link opens from anywhere on the row: the
+   link's overlay fills the row, so the row is one target and the link keeps
+   its focus stop and its HTML meaning. */
+tbody tr.row-link{position:relative;cursor:pointer}
+tbody tr.row-link a::after{content:"";position:absolute;inset:0}
+tbody tr.row-link:focus-within{background:var(--row-hover)}
 /* Sticky table headers: tall (26/52-week) tables keep their column labels
    visible while scrolling. Border acts as the bottom edge (border-collapse). */
 .tbl-scroll table{border-collapse:separate;border-spacing:0}
@@ -593,24 +573,12 @@ td.num{text-align:right}
 .date-cell a:hover{color:var(--brand);text-decoration:underline}
 td.note-cell{font-size:12px;color:var(--ink2);font-family:var(--font);text-align:left;white-space:normal;min-width:230px;line-height:1.55}
 .tbl-empty-cell{text-align:center;color:var(--ink3);font-family:var(--font)}
-.latest-badge{
-  display:inline-block;margin-left:.45rem;padding:1px 7px;border-radius:var(--pill);
-  background:var(--chip-latest-bg);color:var(--chip-latest-fg);
-  font-size:12px;font-weight:650;letter-spacing:.09em;text-transform:uppercase;font-family:var(--font);vertical-align:1px;
-}
 .cell-group{display:flex;flex-direction:column;align-items:flex-end;gap:2px;line-height:1.2}
 .cell-main{font-size:12px}
 .cell-delta{font-size:12px;color:var(--ink3)}
 .cell-delta.up{color:var(--pos)}
 .cell-delta.dn{color:var(--neg)}
 .date-cell .cell-group{align-items:flex-start}
-/* chip columns in the PM CARES table */
-.cal-chip,.rel-chip{
-  display:inline-block;padding:2px 10px;border-radius:var(--pill);
-  font-weight:600;font-size:12px;cursor:help;font-family:var(--mono);
-}
-.cal-chip{background:var(--info-bg);color:var(--info-fg)}
-.rel-chip{background:var(--warn-bg);color:var(--warn-fg)}
 
 /* ─── Crude section bits ────────────────────────────────────────────── */
 .crude-hl{
@@ -700,7 +668,7 @@ footer p{font-size:12px;color:var(--ink3);line-height:1.7;max-width:760px;font-f
   header{padding:.55rem 1rem}
   table{font-size:12px}
   td,thead th{padding:.5rem .6rem}
-  .chart-card,.mc,.mex,.mctx,.macro-context,.fetch-panel,.weekly-summary,.tbl-intro,.tbl-wrap,.tbl-header{padding-left:14px;padding-right:14px}
+  .chart-card,.mc,.mex,.mctx,.macro-context,.fetch-panel,.tbl-intro,.tbl-wrap,.tbl-header{padding-left:14px;padding-right:14px}
   #charts{grid-template-columns:1fr}
   #charts .chart-card.span2{grid-column:auto}
   .tbl-header h2{font-size:13px}
@@ -823,7 +791,7 @@ details.read-more .chart-note{margin-top:.35rem}
 #toast-zone{position:fixed;right:1rem;bottom:1rem;z-index:400;display:flex;flex-direction:column;gap:.5rem;max-width:min(360px,calc(100vw - 2rem))}
 .new-week-toast{
   display:flex;gap:.6rem;align-items:flex-start;
-  background:var(--surface);border:1px solid var(--brand-line);border-left:3px solid var(--brand);
+  background:var(--surface);border:1px solid var(--brand-line);
   border-radius:var(--r2);box-shadow:var(--shadow-lg);padding:.7rem .8rem;
   cursor:pointer;animation:toastIn .35s var(--ease-out) both;
 }
@@ -982,7 +950,7 @@ html,body{overflow-x:clip}
    Answers one question in plain words. The verdict is text, the amount is
    DM Mono with its sign, and the three weekly moves sit under a hairline.
    Colour is never the only cue: every move also says up, down or no change. */
-.trend-kpi{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--brand);
+.trend-kpi{background:var(--surface);border:1px solid var(--border);
   border-radius:var(--r3);box-shadow:var(--shadow-sm);padding:1.2rem 1.3rem;margin:0 0 1.75rem}
 .trend-verdict{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .7rem}
 .trend-label{font-size:24px;line-height:1.25;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
@@ -1012,11 +980,11 @@ html,body{overflow-x:clip}
 .reveal-ready [data-reveal].is-revealed{opacity:1;transform:none}
 
 /* Soft hover and press states: transform and colour only, never layout. */
-.chart-card,.macro-context,.weekly-summary,.chg-card,.fetch-panel,.about-data,.trend-kpi,.crude-hl,.pm-reel,.mctx,.mex{
+.chart-card,.macro-context,.chg-card,.fetch-panel,.about-data,.trend-kpi,.crude-hl,.pm-reel,.mctx,.mex{
   transition:border-color .18s var(--ease-out),background-color .18s var(--ease-out),box-shadow .18s var(--ease-out),transform .18s var(--ease-out)}
-.chart-card:hover,.macro-context:hover,.weekly-summary:hover,.chg-card:hover,.fetch-panel:hover,.about-data:hover,.trend-kpi:hover,.crude-hl:hover,.pm-reel:hover,.mctx:hover,.mex:hover{
+.chart-card:hover,.macro-context:hover,.chg-card:hover,.fetch-panel:hover,.about-data:hover,.trend-kpi:hover,.crude-hl:hover,.pm-reel:hover,.mctx:hover,.mex:hover{
   border-color:var(--color-border-2);box-shadow:var(--shadow);transform:translateY(-1px)}
-.chart-card:active,.macro-context:active,.weekly-summary:active,.chg-card:active,.fetch-panel:active,.about-data:active,.trend-kpi:active,.crude-hl:active,.pm-reel:active,.mctx:active,.mex:active{
+.chart-card:active,.macro-context:active,.chg-card:active,.fetch-panel:active,.about-data:active,.trend-kpi:active,.crude-hl:active,.pm-reel:active,.mctx:active,.mex:active{
   transform:translateY(0) scale(.995)}
 
 .btn,.dl,.theme-toggle,.xmenu summary,.head-more summary,.nav-toggle,.new-week-badge{
@@ -1031,7 +999,7 @@ html,body{overflow-x:clip}
 .tab:active,.nav-link:active{transform:translateY(0) scale(.97)}
 
 tbody tr{transition:background-color .15s var(--ease-out),box-shadow .15s var(--ease-out)}
-tbody tr:hover{background:var(--row-hover);box-shadow:inset 2px 0 0 var(--brand-line)}
+tbody tr:hover{background:var(--row-hover)}
 tbody tr:active{background:var(--row-latest)}
 
 /* Horizontal fills grow once, from the left, on the first draw. */
@@ -1045,11 +1013,11 @@ tbody tr:active{background:var(--row-latest)}
   .dot.running{animation:none}
   *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
   .reveal-ready [data-reveal]{opacity:1!important;transform:none!important;transition:none!important}
-  .chart-card,.macro-context,.weekly-summary,.chg-card,.fetch-panel,.about-data,.trend-kpi,.crude-hl,.pm-reel,.mctx,.mex,
+  .chart-card,.macro-context,.chg-card,.fetch-panel,.about-data,.trend-kpi,.crude-hl,.pm-reel,.mctx,.mex,
   .btn,.dl,.theme-toggle,.xmenu summary,.head-more summary,.nav-toggle,.new-week-badge,.tab,.nav-link{transform:none!important}
-  .chart-card:hover,.macro-context:hover,.weekly-summary:hover,.chg-card:hover,.fetch-panel:hover,.about-data:hover,.trend-kpi:hover,.crude-hl:hover,.pm-reel:hover,.mctx:hover,.mex:hover,
+  .chart-card:hover,.macro-context:hover,.chg-card:hover,.fetch-panel:hover,.about-data:hover,.trend-kpi:hover,.crude-hl:hover,.pm-reel:hover,.mctx:hover,.mex:hover,
   .btn:hover,.dl:hover,.theme-toggle:hover,.xmenu summary:hover,.head-more summary:hover,.nav-toggle:hover,.new-week-badge:hover,.tab:hover,.nav-link:hover{box-shadow:none!important;transform:none!important}
-  .chart-card:active,.macro-context:active,.weekly-summary:active,.chg-card:active,.fetch-panel:active,.about-data:active,.trend-kpi:active,.crude-hl:active,.pm-reel:active,.mctx:active,.mex:active,
+  .chart-card:active,.macro-context:active,.chg-card:active,.fetch-panel:active,.about-data:active,.trend-kpi:active,.crude-hl:active,.pm-reel:active,.mctx:active,.mex:active,
   .btn:active,.dl:active,.theme-toggle:active,.xmenu summary:active,.head-more summary:active,.nav-toggle:active,.new-week-badge:active,.tab:active,.nav-link:active{transform:none!important}
   .fng-bars.is-growing .fb i{animation:none!important}
   ::view-transition-old(root),::view-transition-new(root){animation:none!important}

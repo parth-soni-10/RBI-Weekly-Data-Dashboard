@@ -103,6 +103,62 @@ test("the macro heading is short and the chart pairs sit two per row", () => {
   assert.match(styles, /\.chart-pair\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(min\(420px,100%\),1fr\)\);gap:1\.5rem;margin:0 0 1\.75rem\}/);
 });
 
+test("the 10-point UI check: no coloured left borders, no latest badge, quiet table text", () => {
+  assert.doesNotMatch(styles, /border-left\s*:\s*3px solid var\(--brand\)/, "no coloured left border in styles.css");
+  assert.doesNotMatch(pagesCss, /border-left\s*:\s*3px solid var\(--brand\)/, "no coloured left border in pages.css");
+  assert.doesNotMatch(styles, /box-shadow:inset [23]px 0 0 var\(--brand/, "no coloured left inset on rows or cards");
+  for (const cls of [".note-strip", ".chg-card", ".trend-kpi", ".new-week-toast"]) {
+    const at = styles.indexOf(cls + "{");
+    if (at >= 0) {
+      const rule = styles.slice(at, styles.indexOf("}", at) + 1);
+      assert.doesNotMatch(rule, /border-left/, `${cls} has no left stripe`);
+    }
+  }
+  // A "latest" chip and two coloured pills on every PM CARES row were labels
+  // for normal states, not exceptions.
+  assert.doesNotMatch(app, /latest-badge|latestBadge/, "no latest badge is rendered");
+  assert.doesNotMatch(styles, /\.latest-badge/, "the latest badge rule is gone");
+  assert.doesNotMatch(app, /cal-chip|rel-chip/, "PM CARES cells are plain text");
+  assert.doesNotMatch(styles, /\.cal-chip|\.rel-chip/, "the PM CARES chip rules are gone");
+  assert.doesNotMatch(html, /class="latest-badge"/);
+});
+
+test("the 10-point UI check: table rows open from anywhere on the row", () => {
+  assert.match(styles, /tbody tr\.row-link\{position:relative;cursor:pointer\}/);
+  assert.match(styles, /tbody tr\.row-link a::after\{content:"";position:absolute;inset:0\}/);
+  assert.match(app, /tr\.className='row-link';/, "the weekly table rows carry the stretched link");
+  assert.match(app, /closest\('tr\.row-link'\)/, "a row click opens the row's link where the overlay paints under cells");
+  const evidence = html.match(/<tr class="row-link">/g) || [];
+  assert.equal(evidence.length, 7, "all seven PM CARES evidence rows are row links");
+});
+
+test("the 10-point UI check: repeated copy is deleted", () => {
+  assert.doesNotMatch(html, /class="chg-note"/, "the change card carries no method note");
+  assert.doesNotMatch(styles, /\.chg-note\{/, "the chg-note rule is gone");
+  assert.doesNotMatch(html, /id="weekly-summary"/, "the repeated snapshot block is gone");
+  assert.doesNotMatch(weekPages, /class="doc-note"/, "generated pages do not repeat the footer disclaimer in a note");
+  const thisWeek = read("public/this-week.html");
+  assert.doesNotMatch(thisWeek, /class="doc-note"/);
+  assert.match(thisWeek, /Independent project\. Not an RBI publication\. No redistribution licence is asserted\./, "the footer states it once");
+  assert.doesNotMatch(thisWeek, /Reserves rose by US\$3,454 million from the week before/, "the lede does not repeat the summary sentence");
+});
+
+test("the 10-point UI check: doc pages preload the first-screen font so it cannot reflow the text", () => {
+  for (const rel of ["public/about.html", "public/contact.html", "public/privacy.html", "public/this-week.html", "public/forex-reserves/2026-12-11.html"]) {
+    assert.match(read(rel), /<link rel="preload" href="\/?fonts\/inter-latin\.woff2" as="font" type="font\/woff2" crossorigin>/, `${rel} preloads Inter`);
+  }
+  assert.match(weekPages, /<link rel="preload" href="\/fonts\/inter-latin\.woff2" as="font" type="font\/woff2" crossorigin>\n<link rel="stylesheet" href="\/styles.css">/, "the generator writes the preload");
+});
+
+test("the 10-point UI check: one loading treatment, no nested modals or skeletons", () => {
+  assert.doesNotMatch(styles, /skeleton|shimmer/, "no second skeleton style exists");
+  assert.doesNotMatch(html, /<dialog|role="dialog"|aria-modal/, "no modal dialog is used");
+  assert.doesNotMatch(app, /showModal\(|<dialog/, "no nested modal code");
+  for (const rel of ["public/index.html", "public/this-week.html", "public/about.html", "public/contact.html", "public/privacy.html"]) {
+    assert.doesNotMatch(read(rel), /<dialog|role="dialog"|aria-modal/, `${rel} has no modal`);
+  }
+});
+
 test("the icon subset carries only the icons the pages still draw", () => {
   for (const name of ["activity", "hand-heart", "layout-dashboard", "ship", "table-2"]) {
     assert.doesNotMatch(iconList, new RegExp(`"${name}"`), `${name} is no longer used and is out of the subset`);

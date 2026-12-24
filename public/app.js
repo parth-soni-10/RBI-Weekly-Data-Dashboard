@@ -399,7 +399,7 @@ function scanKpis(root){
    Only blocks below the first screen are marked; the hero and header never
    move on load. The class .reveal-ready is added only after the marks exist,
    and content stays visible when scripting or observers are unavailable. */
-const REVEAL_SELECTOR = '.section .chart-card,.section .macro-context,.section .metric-extra-row,.section .tbl-wrap,.section .tbl-intro,.section .weekly-summary,.section .fetch-panel,.section .chg-card,.section .about-data,.section .kpi-list,.section .crude-hl,.section .pm-reel,.section .trend-kpi,.section .cmp-picker,.section .cmp-grid';
+const REVEAL_SELECTOR = '.section .chart-card,.section .macro-context,.section .metric-extra-row,.section .tbl-wrap,.section .tbl-intro,.section .fetch-panel,.section .chg-card,.section .about-data,.section .kpi-list,.section .crude-hl,.section .pm-reel,.section .trend-kpi,.section .cmp-picker,.section .cmp-grid';
 let revealObserver = null;
 function refreshReveal(){
   if(!revealObserver || prefersReducedMotion()) return;
@@ -470,7 +470,6 @@ function cellHtml(val, prevVal, dec=0, suffix=''){
   const dFmt = d != null ? `<span class="cell-delta ${d>=0?'up':'dn'}">${d>=0?'+':''}${fmt(d,dec)}</span>` : '';
   return `<td><div class="cell-group"><div class="cell-main">${fmt(val,dec)}${suffix}</div>${dFmt}</div></td>`;
 }
-const latestBadge = () => '<span class="latest-badge">latest</span>';
 /* The WSS report published on Friday reports data "as on" the previous Friday. */
 function rbiPublicationDate(dateStr){
   const [y,m,d] = dateStr.split('-').map(Number);
@@ -789,9 +788,6 @@ async function updateUI(){
   if (heroWeek) heroWeek.textContent = fmtDate(latest.date);
   const heroUpdated = document.getElementById('hero-updated');
   if (heroUpdated) heroUpdated.textContent = generatedText;
-  const summary = document.getElementById('weekly-summary');
-  if (summary) summary.classList.add('show');
-  renderWeeklySummary();
   renderWeekChanges();
   renderReserveTrend();
   renderDataVintage();
@@ -865,7 +861,6 @@ async function updateUI(){
   await yieldToMain();
   await rebuildCharts();
   await yieldToMain();
-  renderWeeklySummary();
   rebuildTable();
   rebuildEqTable();
   rebuildRupeeEqTable();
@@ -1086,11 +1081,12 @@ function rebuildTable(){
     const prev=i>0?last5[i-1]:null;
     const isLatest=(i===last5.length-1);
     const tr=document.createElement('tr');
+    tr.className='row-link';
     if(isLatest) tr.classList.add('latest-row');
     // RBI link must use publication date (as-on date + 7 days)
     const pub = rbiPublicationDate(row.date);
     const rbiUrl=`https://www.rbi.org.in/Scripts/WSSViewDetail.aspx?TYPE=Basic&PARAM1=${pub.getMonth()+1}/${pub.getDate()}/${pub.getFullYear()}`;
-    tr.innerHTML=`<th scope="row" class="date-cell"><a href="${rbiUrl}" target="_blank" rel="noopener">${fmtDate(row.date)}</a>${isLatest?latestBadge():''}</th>`
+    tr.innerHTML=`<th scope="row" class="date-cell"><a href="${rbiUrl}" target="_blank" rel="noopener">${fmtDate(row.date)}</a></th>`
       + cellHtml(row.total_usd, prev?.total_usd)
       + cellHtml(row.total_inr, prev?.total_inr)
       + cellHtml(row.gold_usd,  prev?.gold_usd)
@@ -1120,7 +1116,7 @@ function rebuildEqTable(){
     if(isLatest) tr.classList.add('latest-row');
     const ytdN = firstN!=null && row.nifty!=null ? +((row.nifty - firstN)/firstN *100).toFixed(2) : null;
     const ytdS = firstS!=null && row.sensex!=null ? +((row.sensex - firstS)/firstS *100).toFixed(2) : null;
-    tr.innerHTML=`<th scope="row" class="date-cell">${fmtDate(row.date)}${isLatest?latestBadge():''}</th>`
+    tr.innerHTML=`<th scope="row" class="date-cell">${fmtDate(row.date)}</th>`
       + cellHtml(row.nifty, prev?.nifty,1)
       + cellHtml(row.nifty!=null&&prev?.nifty!=null ? row.nifty-prev.nifty : null, null,1)
       + cellHtml(row.nifty!=null&&prev?.nifty!=null ? +((row.nifty-prev.nifty)/prev.nifty*100).toFixed(2) : null, null,2,'%')
@@ -1150,7 +1146,7 @@ function rebuildRupeeEqTable(){
     if(isLatest) tr.classList.add('latest-row');
     const ytdUsd = firstUsd!=null && row.usd_inr!=null ? +((row.usd_inr - firstUsd)/firstUsd *100).toFixed(2) : null;
     const ytdEur = firstEur!=null && row.eur_inr!=null ? +((row.eur_inr - firstEur)/firstEur *100).toFixed(2) : null;
-    tr.innerHTML=`<th scope="row" class="date-cell">${fmtDate(row.date)}${isLatest?latestBadge():''}</th>`
+    tr.innerHTML=`<th scope="row" class="date-cell">${fmtDate(row.date)}</th>`
       + cellHtml(row.usd_inr, prev?.usd_inr,2)
       + cellHtml(row.usd_inr!=null&&prev?.usd_inr!=null ? row.usd_inr-prev.usd_inr : null, null,2)
       + cellHtml(row.usd_inr!=null&&prev?.usd_inr!=null ? +((row.usd_inr-prev.usd_inr)/prev.usd_inr*100).toFixed(2) : null, null,2,'%')
@@ -2758,32 +2754,6 @@ async function renderCrudeHighlights() {
 
 // Weekly summary, decomposition chart, crude import bill, CSV downloads,
 // and permalink hash state (triggered from updateUI / rebuildCharts / crude renders).
-
-function renderWeeklySummary(){
-  if(!records.length) return;
-  const L = records[records.length-1];
-  const P = records.length>1 ? records[records.length-2] : null;
-  const dRes   = P ? weekDelta(L.total_usd, P.total_usd) : null;
-  const dGold  = P ? weekDelta(L.gold_usd, P.gold_usd) : null;
-  const dUsd   = P ? weekDelta(L.usd_inr, P.usd_inr, 2) : null;
-  const dNifty = P ? weekDelta(L.nifty, P.nifty, 1) : null;
-  let txt = `RBI WSS - <strong>as on ${fmtDate(L.date)}</strong>: `;
-  if(!hasFigure(L.total_usd)){
-    txt += `forex reserves <strong>no figure</strong>`;
-  } else if(dRes != null){
-    txt += `forex reserves <strong>${dRes>=0?'rose by':'fell by'} ${fmt(Math.abs(dRes))} USD mn</strong> to <strong>${fmt(L.total_usd)} USD mn</strong>`;
-  } else {
-    txt += `forex reserves <strong>${fmt(L.total_usd)} USD mn</strong>`;
-  }
-  txt += ` (≈ ₹${hasFigure(L.total_inr) ? fmt(L.total_inr) + ' cr' : 'no figure'}).`;
-  if(!hasFigure(L.total_usd)) txt += ` No figure for this week.`;
-  else if(dRes == null) txt += P ? ` No comparison - last week's figure is missing.` : ` No previous week to compare.`;
-  txt += ` Gold holdings: <strong>${hasFigure(L.gold_usd) ? fmt(L.gold_usd) + ' USD mn' : 'no figure'}</strong>` + (dGold != null && Math.abs(dGold) > 0.5 ? ` (${dGold>=0?'up':'down'} ${fmt(Math.abs(dGold))})` : ``) + `.`;
-  txt += ` USD/INR closed at <strong>${hasFigure(L.usd_inr) ? fmt(L.usd_inr,2) : 'no figure'}</strong>` + (dUsd ? `, ${dUsd>0?'weakening':'strengthening'} by ${Math.abs(dUsd).toFixed(2)}.` : '.');
-  txt += ` Nifty 50: <strong>${hasFigure(L.nifty) ? fmt(L.nifty,1) : 'no figure'}</strong>` + (dNifty != null ? ` (${dNifty>0?'+':''}${dNifty}).` : '.');
-  document.getElementById('weekly-summary-text').innerHTML = txt;
-  document.getElementById('weekly-summary').classList.add('show');
-}
 
 function rebuildDecomp(){
   if(!chartGate('decomp', document.getElementById('cDecomp'), rebuildDecomp)) return;
@@ -4622,8 +4592,8 @@ function renderPmCares(){
       <td>${fmt(r.int,2)}</td>
       <td>${fmt(r.disp,2)}</td>
       <td>${fmt(r.close,2)}</td>
-      <td title="${escHtml(r.calnote)}"><span class="cal-chip">${escHtml(r.cal)}</span></td>
-      <td title="${escHtml(r.relnote)}"><span class="rel-chip">${escHtml(r.relief)}</span></td>
+      <td title="${escHtml(r.calnote)}">${escHtml(r.cal)}</td>
+      <td title="${escHtml(r.relnote)}">${escHtml(r.relief)}</td>
       <td class="note-cell">${escHtml(r.note)}</td>
     </tr>`
   ).join('');
@@ -4800,6 +4770,21 @@ function dispatchAct(event, attr) {
 
 document.addEventListener('click', (e) => dispatchAct(e, 'data-click'));
 document.addEventListener('change', (e) => dispatchAct(e, 'data-change'));
+
+/* A table row marked row-link opens its one link from anywhere on the row. The
+   CSS overlay on the link covers most rows; this also covers rows where the
+   overlay paints under the cells (the PM CARES evidence table), so the whole
+   row is one target either way. Clicks on a real link, button or field still
+   do their own job. */
+document.addEventListener('click', (e) => {
+  const tr = e.target.closest ? e.target.closest('tr.row-link') : null;
+  if (!tr) return;
+  if (e.target.closest('a[href], button, input, select, textarea')) return;
+  const a = tr.querySelector('a[href]');
+  if (!a) return;
+  if (a.target === '_blank') window.open(a.href, '_blank', 'noopener');
+  else location.href = a.href;
+});
 
 /* ─── Export and overflow menus ──────────────────────────────────────────
    Each chart's export menu and the header overflow menu are native <details>.
