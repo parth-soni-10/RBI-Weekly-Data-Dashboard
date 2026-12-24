@@ -2649,6 +2649,48 @@ function filterCrudeToTimeline(daily) {
   return daily.filter(d => d.date >= minDate && d.date <= maxDate);
 }
 
+// Newest day with a real estimate. A NO_DATA day has 0 barrels and 0 arrivals,
+// so it is a gap, not a zero. A true zero (tankers arrived, volume published as
+// zero) still counts.
+function latestCrudeEstimate(daily) {
+  if (!daily || !daily.length) return null;
+  return [...daily].reverse().find(d =>
+    d.barrels_per_day > 0 || (d.barrels_per_day === 0 && d.tanker_arrivals > 0)) || null;
+}
+
+// Monthly crude import bill in USD: the newest PPAC month's volume at PPAC's own
+// import price (value / quantity). Crude oil only, not total imports. Falls back
+// to the mean of days with an estimate x 30 x Brent when monthly data is absent.
+function crudeMonthlyBill(c, daily) {
+  const months = c && c.monthly;
+  const price = c && c.ppac_import_price_usd_bbl;
+  if (months && price > 0) {
+    const keys = Object.keys(months)
+      .filter(k => /^\d{4}-\d{2}$/.test(k) && months[k] && months[k].barrels_per_day > 0)
+      .sort();
+    const key = keys[keys.length - 1];
+    if (key) {
+      const m = months[key];
+      const days = m.days_in_month || 30;
+      return { billUsd: m.barrels_per_day * days * price, bpd: m.barrels_per_day, days, price, month: key, basis: 'ppac' };
+    }
+  }
+  const real = (daily || []).filter(d => d.barrels_per_day > 0);
+  const brent = c && c.prices && c.prices.brent;
+  if (real.length && brent) {
+    const bpd = real.reduce((s, d) => s + d.barrels_per_day, 0) / real.length;
+    return { billUsd: bpd * 30 * brent, bpd: Math.round(bpd), days: 30, price: brent, month: null, basis: 'daily' };
+  }
+  return null;
+}
+
+function crudeMonthLabel(month) {
+  const m = /^(\d{4})-(\d{2})$/.exec(month || '');
+  if (!m) return month || '';
+  const names = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return names[Number(m[2]) - 1] + ' ' + m[1];
+}
+
 // ─── HIGHLIGHTS (main dashboard page) ───────────────────────
 async function renderCrudeHighlights() {
   let c;
@@ -2664,9 +2706,7 @@ async function renderCrudeHighlights() {
   const bpdSub = document.getElementById('crude-latest-bpd-sub');
   if (daily.length) {
     const latest = daily[daily.length - 1];
-    const avg    = Math.round(daily.reduce((s, x) => s + (x.barrels_per_day || 0), 0) / daily.length);
-    const published = [...daily].reverse().find(d =>
-      d.barrels_per_day > 0 || (d.barrels_per_day === 0 && d.tanker_arrivals > 0));
+    const published = latestCrudeEstimate(daily);
     if (published) {
       bpdEl.textContent = published.barrels_per_day.toLocaleString();
       if (bpdSub) {
@@ -2678,13 +2718,33 @@ async function renderCrudeHighlights() {
       bpdEl.textContent = '-';
       if (bpdSub) bpdSub.textContent = 'no published arrivals in this window';
     }
-    document.getElementById('crude-avg-bpd').textContent        = avg.toLocaleString();
-    document.getElementById('crude-latest-tankers').textContent = latest.tanker_arrivals || '-';
+    // 10-week window ending at the newest WSS date, averaged over the days that
+    // have an estimate. NO_DATA days are gaps, not zero imports.
+    const endD = new Date(latest.date + 'T00:00:00Z');
+    const startD = new Date(endD.getTime());
+    startD.setUTCDate(startD.getUTCDate() - 69);
+    const start = startD.toISOString().slice(0, 10);
+    const win = daily.filter(d => d.date >= start && d.date <= latest.date && d.barrels_per_day > 0);
+    const avg = win.length
+      ? Math.round(win.reduce((s, x) => s + x.barrels_per_day, 0) / win.length)
+      : null;
+    document.getElementById('crude-avg-bpd').textContent = avg != null ? avg.toLocaleString() : '-';
+    const avgSub = document.getElementById('crude-avg-bpd-sub');
+    if (avgSub) avgSub.textContent = avg != null
+      ? `${win.length} days with data · to ${fmtDate(latest.date)}`
+      : 'no estimates in the last 10 weeks';
+    document.getElementById('crude-latest-tankers').textContent = latest.tanker_arrivals != null ? latest.tanker_arrivals : '-';
+    const tanSub = document.getElementById('crude-latest-tankers-sub');
+    if (tanSub) tanSub.textContent = fmtDate(latest.date);
   } else {
     bpdEl.textContent = '-';
     if (bpdSub) bpdSub.textContent = '-';
     document.getElementById('crude-avg-bpd').textContent        = '-';
+    const avgSub = document.getElementById('crude-avg-bpd-sub');
+    if (avgSub) avgSub.textContent = '-';
     document.getElementById('crude-latest-tankers').textContent = '-';
+    const tanSub = document.getElementById('crude-latest-tankers-sub');
+    if (tanSub) tanSub.textContent = '-';
   }
   renderImportBill();
   renderImportCover();
@@ -2774,25 +2834,22 @@ function renderImportBill(){
   if(!crudeData || !records.length) return;
   const daily = filterCrudeToTimeline(crudeData.daily);
   if(!daily.length) return;
-  const latest = daily[daily.length-1];
   const L = records[records.length-1];
   const usdInr = L ? L.usd_inr : null;
-  const brent  = crudeData.prices?.brent;
-  const bpd    = latest.barrels_per_day;
+  const bill   = crudeMonthlyBill(crudeData, daily);
   const el     = document.getElementById('crude-bill');
   const sub    = document.getElementById('crude-bill-sub');
   if(!el || !sub) return;
-  if(!bpd || !usdInr || !brent){
+  if(!bill || !usdInr){
     el.textContent = '-';
     sub.textContent = 'waiting for the weekly reserves and crude price data';
     return;
   }
-  const billUsd   = bpd * 30 * brent;
-  const billInr   = billUsd * usdInr;
-  const billUsdBn = +(billUsd / 1e9).toFixed(2);
-  const billInrBn = +(billInr / 1e9).toFixed(1);
-  el.textContent = '$' + billUsdBn + 'B';
-  sub.textContent = `≈ ₹${billInrBn}B cr · ${Math.round(bpd/1000)}k BPD × $${brent.toFixed(0)} × ₹${usdInr.toFixed(2)}`;
+  const billInrCr = bill.billUsd * usdInr / 1e7;
+  el.textContent = '$' + (bill.billUsd / 1e9).toFixed(1) + 'B';
+  sub.textContent = bill.month
+    ? `≈ ₹${Math.round(billInrCr).toLocaleString('en-IN')} cr · ${crudeMonthLabel(bill.month)} PPAC volume × import price`
+    : `≈ ₹${Math.round(billInrCr).toLocaleString('en-IN')} cr · ${Math.round(bill.bpd/1000)}k BPD avg × $${bill.price.toFixed(0)} × ₹${usdInr.toFixed(2)}`;
 }
 
 function dlCSV(){
@@ -3303,7 +3360,7 @@ async function renderMacroCards(){
     const fiiSub = (fii.equity_net_cr != null || fii.debt_net_cr != null)
       ? (fii.status === 'static fallback'
           ? 'NSDL fallback · ' + (fii.as_of_date || 'last-known')
-          : 'NSDL · ₹ cr, net today')
+          : (fii.as_of_date ? 'NSDL · ₹ cr, net on ' + fmtDate(fii.as_of_date) : 'NSDL · ₹ cr, net'))
       : 'unavailable';
     setMctxVal('fpi-equity', fii.equity_net_cr != null
               ? (fii.equity_net_cr >= 0 ? '+' : '') + fii.equity_net_cr.toLocaleString('en-IN')
@@ -3369,8 +3426,12 @@ async function renderMacroCards(){
     }
     setMctxVal('cbic-gst', tax.gst_cr != null ? Math.round(tax.gst_cr).toLocaleString('en-IN') : null, taxSub);
 
-    setMctxVal('inr-reer', reer.latest != null ? reer.latest.toFixed(1) : null,
-               reer.latest_date ? `${reer.source} · ${reer.latest_date}` : (reer.source || 'unavailable'));
+    const reerSrc = macroSource('reer');
+    let reerSub = reer.latest_date ? `${reer.source} · ${reer.latest_date}` : (reer.source || 'unavailable');
+    if (reerSrc && reerSrc.stale && reer.latest != null) {
+      reerSub += ' · stale, last good ' + fetchedOn(reerSrc.fetched_at) + ' (' + ageWords(reerSrc.fetched_at) + ')';
+    }
+    setMctxVal('inr-reer', reer.latest != null ? reer.latest.toFixed(1) : null, reerSub);
 
     // Borrower KPI tiles + the biggest-borrowers chart (own loader, own store).
     renderExternalDebt();
@@ -3408,17 +3469,13 @@ function renderImportCover(){
   const L = records[records.length-1];
   const daily = (typeof crudeData !== 'undefined' && crudeData && crudeData.daily) ? filterCrudeToTimeline(crudeData.daily) : [];
   if(!daily.length || L.total_usd == null) return;
-  const last = daily[daily.length-1];
-  const bpd = last.barrels_per_day || 0;
-  const brent = crudeData.prices && crudeData.prices.brent;
-  if(!bpd || !brent) return;
-  const monthlyImportUsd = bpd * 30 * brent; // crude-bill proxy (raw USD)
-  // L.total_usd is USD millions (~726,027), monthlyImportUsd is raw USD (~1.1e10):
-  // multiply total_usd by 1e6 to bring both to raw USD before dividing.
-  const months = (L.total_usd * 1e6) / monthlyImportUsd;
-  document.getElementById('import-cover').textContent = months.toFixed(2) + ' mo';
+  const bill = crudeMonthlyBill(crudeData, daily);
+  if(!bill) return;
+  // L.total_usd is USD millions, bill.billUsd is raw USD: scale reserves to USD first.
+  const months = (L.total_usd * 1e6) / bill.billUsd;
+  document.getElementById('import-cover').textContent = months.toFixed(1) + ' mo';
   document.getElementById('import-cover-detail').textContent =
-    `$${(L.total_usd/1000).toFixed(1)}B ÷ $${(monthlyImportUsd/1e9).toFixed(2)}B/mo (crude proxy)`;
+    `$${(L.total_usd/1000).toFixed(1)}B ÷ $${(bill.billUsd/1e9).toFixed(1)}B/mo · ${bill.month ? crudeMonthLabel(bill.month) + ' PPAC' : 'crude'} · crude only`;
 }
 
 // CRUDE PRICE KPI: two live benchmarks from real sources - no hardcoded numbers.

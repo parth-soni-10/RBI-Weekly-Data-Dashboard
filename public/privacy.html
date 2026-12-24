@@ -131,22 +131,23 @@
       a cookieless page-view count with no personal data. There is no form that collects personal
       data. This page lists the little the site does handle.
     </p>
-    <p class="doc-updated">Last updated: 16 December 2026</p>
+    <p class="doc-updated">Last updated: 24 December 2026</p>
 
     <ul class="doc-facts">
       <li><span class="fact-label">Cookies</span><span class="fact-value">None</span></li>
       <li><span class="fact-label">Analytics</span><span class="fact-value">Cloudflare Web Analytics - cookieless, no personal data</span></li>
       <li><span class="fact-label">Accounts</span><span class="fact-value">None</span></li>
-      <li><span class="fact-label">Server-side state</span><span class="fact-value">Data cache only</span></li>
+      <li><span class="fact-label">Server-side state</span><span class="fact-value">Committed data files only - no visitor data</span></li>
     </ul>
 
     <h2>What stays in your browser</h2>
     <p>
       The dashboard remembers your choices locally so the page opens where you left it:
       <code>rbi-theme</code> (light or dark), <code>rbi-macro</code> (whether the macro panel is
-      expanded), and a merged-data cache written by the reload button so repeat reloads do not
-      re-download weeks it already has. An offline cache stores the page files and the last data
-      files so the last week still renders when you are offline.
+      expanded), and <code>rbi-sync-cache-v1</code> (PM CARES rows kept so the table renders
+      without another request). A service-worker cache stores the page files (HTML, CSS, scripts)
+      so the page shell still opens offline. It does not cache the data files: the last saved
+      figures baked into the page still show, and fresh figures need a network connection.
     </p>
     <p>
       None of that is sent to this site as personal data, and none of it identifies you. Clearing
@@ -155,11 +156,12 @@
 
     <h2>What the server keeps</h2>
     <p>
-      There is no account system, no newsletter and no contact form. The only durable server-side
-      state is a cache of figures the dashboard itself collected - the merged weekly rows and a few
-      macro series - held in Cloudflare storage so a reload does not download the same weeks again.
-      It holds numbers and timestamps, not visitors: no IP addresses, no user agents and no
-      identifiers are written to it.
+      There is no account system, no newsletter and no contact form. The site serves static files
+      and small JSON endpoints built from the figures committed to its repository; Cloudflare may
+      cache those responses at the edge. A <code>data-sync</code> endpoint can merge newer weekly
+      rows into a Cloudflare key-value store, but the page does not call it. Any such stored rows
+      hold figures and timestamps, not visitors: no IP addresses, no user agents and no
+      identifiers are written to them.
     </p>
 
     <h2>Requests to third parties</h2>
@@ -184,7 +186,8 @@
       This site sets no cookies and runs no consent banner, because there is nothing to consent to:
       Cloudflare Web Analytics is cookieless and collects no personal data, and there are no
       advertising identifiers or cross-site tracking. The only client-side storage is the local
-      preferences and offline cache described above, which exist to make the page work.
+      preferences, the PM CARES cache and the service-worker page cache described above, which
+      exist to make the page work.
     </p>
 
     <h2>Your rights</h2>
@@ -199,8 +202,9 @@
 
     <p class="doc-note">
       <strong>Short version:</strong> no accounts, no cookies. Cloudflare Web Analytics gives a
-      cookieless page-view count with no personal data. Preferences and the offline cache live in
-      your browser; the server caches only the figures it collected.
+      cookieless page-view count with no personal data. Preferences, a PM CARES cache and the
+      page-shell cache live in your browser; the data files are served from the repository's
+      committed snapshots.
     </p>
 
     <a class="doc-back" href="/">Open the dashboard</a>

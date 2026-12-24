@@ -1234,6 +1234,21 @@ label:has(> .squish-switch__input:checked) .squish-switch__track {
   flex: 0 0 auto;
 }
 
+/* Table-header span rules can stretch a column to the full row, which stacks
+   a two-digit value like "10" vertically. Keep each column one digit wide. */
+.tbl-header .stp-value .stp-digits .stp-col {
+  width: .62em;
+  flex: 0 0 .62em;
+}
+.tbl-header .stp-value .stp-digits {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  flex: 0 0 auto;
+  width: auto;
+  white-space: nowrap;
+}
+
 .stp-d {
   position: absolute;
   inset: 0;
