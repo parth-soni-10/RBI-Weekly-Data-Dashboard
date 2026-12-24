@@ -39,7 +39,7 @@ test("the baked trend card matches what app.js would render", () => {
 });
 
 test("app.js keeps the guard for both renders and only writes on a change", () => {
-  assert.match(app, /const normHtml = s => s\.replace\(\/>\\s\+</g, '><'\)\.replace\(\/\\s\+\/g, ' '\)\.trim\(\);/);
+  assert.ok(app.includes("const normHtml = s => s.replace(/>\\s+</g, '><').replace(/\\s+/g, ' ').trim();"));
   assert.match(app, /if\(html && normHtml\(list\.innerHTML\) !== normHtml\(html\)\) list\.innerHTML = html;/);
   assert.match(app, /if\(when && when\.textContent !== whenNext\) when\.textContent = whenNext;/);
   assert.match(app, /const cur = box\.querySelector\('\.trend-inner'\);\s*if\(cur && normHtml\(cur\.outerHTML\) === normHtml\(next\)\) return;/);
