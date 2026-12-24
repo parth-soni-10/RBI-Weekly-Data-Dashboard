@@ -41,14 +41,18 @@ async function renderCrudeSection() {
     if (!daily.length && prices.brent == null) {
       kpiDiv.innerHTML = '<div class="kpi-msg">No live data returned from sources.</div>';
     } else {
-      const latest   = daily.length ? daily[daily.length - 1] : null;
-      const avg      = daily.length ? Math.round(daily.reduce((s,x)=>s+(x.barrels_per_day||0),0)/daily.length) : null;
+      const newest   = daily.length ? daily[daily.length - 1] : null;
+      // NO_DATA days are gaps, not zero barrels: use the newest real estimate
+      // and average only days that have a figure.
+      const latest   = latestCrudeEstimate(daily);
+      const realDays = daily.filter(x => x.barrels_per_day > 0 || (x.barrels_per_day === 0 && x.tanker_arrivals > 0));
+      const avg      = realDays.length ? Math.round(realDays.reduce((s,x)=>s+(x.barrels_per_day||0),0)/realDays.length) : null;
       const totalArr = daily.reduce((s,x)=>s+(x.tanker_arrivals||0),0);
       const indiaBound = c.tankers.length;
 
       kpiDiv.innerHTML = [
-        latest ? `<div class="mc"><div class="mc-label">Latest Est. BPD</div><div class="mc-val">${latest.barrels_per_day.toLocaleString()}</div><div class="mc-sub">${fmtDate(latest.date)} · ${escHtml(latest.methodology)}</div></div>` : '',
-        avg    ? `<div class="mc"><div class="mc-label">Avg BPD (window)</div><div class="mc-val">${avg.toLocaleString()}</div><div class="mc-sub">${daily.length} days</div></div>` : '',
+        latest ? `<div class="mc"><div class="mc-label">Latest Est. BPD</div><div class="mc-val">${latest.barrels_per_day.toLocaleString()}</div><div class="mc-sub">${latest === newest ? '' : 'last published · '}${fmtDate(latest.date)} · ${escHtml(latest.methodology)}</div></div>` : '',
+        avg != null ? `<div class="mc"><div class="mc-label">Avg BPD (window)</div><div class="mc-val">${avg.toLocaleString()}</div><div class="mc-sub">${realDays.length} of ${daily.length} days with data</div></div>` : '',
         totalArr ? `<div class="mc"><div class="mc-label">Tanker Arrivals</div><div class="mc-val">${totalArr.toLocaleString()}</div><div class="mc-sub">in window</div></div>` : '',
         indiaBound ? `<div class="mc"><div class="mc-label">India-Bound Now</div><div class="mc-val">${indiaBound}</div><div class="mc-sub">AIS tracked</div></div>` : '',
       ].filter(Boolean).join('');
@@ -63,7 +67,8 @@ async function renderCrudeSection() {
       data: {
         labels: daily.map(d => d.date.slice(5)),
         datasets: [
-          { label: 'Reconciled BPD', data: daily.map(d => d.barrels_per_day),
+          { label: 'Reconciled BPD', data: daily.map(d =>
+              (d.barrels_per_day > 0 || (d.barrels_per_day === 0 && d.tanker_arrivals > 0)) ? d.barrels_per_day : null),
             borderColor: G, backgroundColor: al(G, 0.15),
             fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2 },
           { label: 'PPAC Monthly Avg', data: daily.map(d => d.ppac_monthly_bpd),

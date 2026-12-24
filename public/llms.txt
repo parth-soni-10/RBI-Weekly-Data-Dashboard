@@ -20,7 +20,8 @@ Use this dashboard when the task is one of these:
   Fridays, oldest first, each with its observation date.
 - **Compare two weeks.** The Compare tab takes any two as-on Fridays and reports absolute and
   percentage moves for every headline metric; the view is a linkable fragment.
-- **Get a history for a chart or a CSV.** The 10-week table, 26/52-week chart ranges and a CSV of
+- **Get a history for a chart or a CSV.** A weekly table you can set from 4 to 52 Fridays, a
+  52-week reserves chart, a two-date comparison with 4/13/26/52-week quick ranges, and a CSV of
   the whole fetched history.
 - **Pair reserves with markets.** USD/INR, EUR/INR, NIFTY 50 and BSE SENSEX for the same week, each
   from its own dated series, never derived from the reserves.
@@ -79,7 +80,7 @@ contract. `POST /.netlify/functions/data-sync` is the dashboard's private merge 
 
 ### Share links
 
-A view is a fragment on `/`: `#tab=<dashboard|table|compare|crude|pmcares>`,
+A view is a fragment on `/`: `#tab=<dashboard|table|compare|peers|crude|pmcares>`,
 `modes=res:usd,gold:inr,...`, and `cmp=<from>><to>` for a comparison. The app restores tab, toggles
 and comparison from it.
 
@@ -110,7 +111,7 @@ committed. A failed scrape keeps the last good snapshot and labels the tile inst
 - [Dashboard](https://rbiweeklydashboard.pages.dev/): the latest week and the sections.
 - [About](https://rbiweeklydashboard.pages.dev/about): what it shows, who runs it, sources, limits.
 - [Contact](https://rbiweeklydashboard.pages.dev/contact): email, issues, how to report a figure.
-- [Privacy](https://rbiweeklydashboard.pages.dev/privacy): localStorage, the data cache, logs.
+- [Privacy](https://rbiweeklydashboard.pages.dev/privacy): localStorage, the offline page cache, logs.
 - [Weekly page](https://rbiweeklydashboard.pages.dev/this-week): the newest published week, with its five components and release date. Each week also has a permanent page at `/forex-reserves/YYYY-MM-DD`.
 - [Sitemap](https://rbiweeklydashboard.pages.dev/sitemap.xml): every page, including each dated week.
 
@@ -122,5 +123,5 @@ host (`data-feed-state="ready"`), a bubbling `machine:change` event, and
 
 - `feed`: `idle`, `fetching`, `ready`, `error`
 - `freshness`: `fresh`, `stale`
-- `section`: `dashboard`, `table`, `compare`, `crude`, `pmcares`
+- `section`: `dashboard`, `table`, `compare`, `peers`, `crude`, `pmcares`
 - `theme`: `light`, `dark`

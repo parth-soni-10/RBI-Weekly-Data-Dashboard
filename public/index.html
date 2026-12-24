@@ -225,7 +225,7 @@
     <!-- trend:end -->
     </section>
     <div class="chart-card hero">
-      <div class="chart-hdr"><div><h2 class="chart-title">Foreign exchange reserves: the level</h2><div class="chart-note">Total reserves in USD million, weekly · last 52 weeks · point for the week it was published</div></div></div>
+      <div class="chart-hdr"><div><h2 class="chart-title">Foreign exchange reserves: the level</h2><div class="chart-note">Total reserves in USD million, weekly · last 52 weeks · one point per as-on Friday</div></div></div>
       <div class="chart-wrap hero"><div id="resLevel" class="res-level-chart" data-ac-label="total reserves"></div></div>
     </div>
   </section>
@@ -242,7 +242,7 @@
     <div class="mc" role="listitem"><div class="mc-label">Gold</div><div class="mc-val" id="m-gold-usd">95,379</div>
       <div class="mc-sub">USD million · WSS week ended <time id="snapshot-date-gold">11 December 2026</time></div><div class="mc-delta" id="d-gold-usd"></div></div>
     <div class="mc" role="listitem"><div class="mc-label">USD/INR</div><div class="mc-val" id="m-usd-inr">92.75</div>
-      <div class="mc-sub">weekly observation · FBIL reference rate, source date <time id="snapshot-date-fx">11 December 2026</time></div><div class="mc-delta" id="d-usd-inr"></div></div>
+      <div class="mc-sub">Friday close · Yahoo Finance, source date <time id="snapshot-date-fx">11 December 2026</time></div><div class="mc-delta" id="d-usd-inr"></div></div>
     <div class="mc" role="listitem"><div class="mc-label">Nifty 50</div><div class="mc-val" id="m-nifty">25,921.8</div>
       <div class="mc-sub">Friday close · <time id="snapshot-date-nifty">11 December 2026</time></div><div class="mc-delta" id="d-nifty"></div></div>
   </div>
@@ -306,7 +306,7 @@
       (records) with macroData.fxintv (curated forward figure). -->
   <div class="metric-extra-row" id="metric-extras">
     <div class="mex">
-      <div class="mex-label"><span data-glossary="Months of import cover = forex reserves (USD) ÷ monthly import bill (USD). RBI's comfort zone is around 9 months.">Import Cover</span></div>
+      <div class="mex-label"><span data-glossary="Months of crude import cover = forex reserves (USD) ÷ the latest PPAC month's crude import bill (volume × India import price), in USD. Crude oil only, not total imports, so it is not RBI's overall import-cover measure.">Crude Import Cover</span></div>
       <div id="import-cover" class="mex-val">-</div>
       <div class="mex-detail" id="import-cover-detail">not loaded yet</div>
     </div>
@@ -583,10 +583,12 @@
       <div class="crude-hl-item">
         <div class="crude-hl-label">10-Week Avg BPD</div>
         <div id="crude-avg-bpd" class="crude-hl-val">-</div>
+        <div id="crude-avg-bpd-sub" class="crude-hl-sub">-</div>
       </div>
       <div class="crude-hl-item">
         <div class="crude-hl-label">Latest Tanker Arrivals</div>
         <div id="crude-latest-tankers" class="crude-hl-val">-</div>
+        <div id="crude-latest-tankers-sub" class="crude-hl-sub">-</div>
       </div>
 
       <!-- Crude import bill card - populated by renderImportBill() once records + crude data are both loaded -->
@@ -596,7 +598,7 @@
         <div id="crude-bill-sub" class="crude-hl-sub">-</div>
       </div>
     </div>
-      <div class="crude-hl-note">Imports and prices from the last weekly refresh (PPAC + TankerMap AIS + Brent spot). See Crude Oil Imports tab for full charts/tables.</div>
+      <div class="crude-hl-note">Imports and prices from the last weekly refresh (PPAC volume and import price + TankerMap AIS + market quotes). See Crude Oil Imports tab for full charts/tables.</div>
 </div>
 </div>
 
@@ -918,7 +920,7 @@
       <span>Source: pmcares.gov.in · PDF</span>
     </div>
     <div class="tbl-intro">
-    <p><strong>What these documents are:</strong> the Fund's own Receipt and Payment Account for each financial year, published on pmcares.gov.in. They show money received, interest earned and money spent. The table above transcribes them; open the PDF for the year you need. All seven files were checked on 12 December 2026 and answer from the Fund's current download folder.
+    <p><strong>What these documents are:</strong> the Fund's own Receipt and Payment Account for each financial year, published on pmcares.gov.in. They show money received, interest earned and money spent. The table above transcribes them; open the PDF for the year you need. All seven files were checked on 12 December 2026 and answer from the Fund's current download folder.</p>
     </div>
     <div class="tbl-scroll" tabindex="0">
       <table>

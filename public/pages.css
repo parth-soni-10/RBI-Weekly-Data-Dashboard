@@ -127,6 +127,9 @@
 }
 
 .doc-breadcrumb a {
+  display: inline-block;
+  padding-block: 4px;
+  margin-block: -4px;
   color: var(--brand);
   text-decoration: none;
   font-weight: 550;
@@ -458,6 +461,9 @@
 }
 
 .doc-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   color: var(--brand);
   text-decoration: none;
 }
