@@ -4384,7 +4384,7 @@ function updatePrintVintage(){
    element seconds after first paint (Lighthouse put LCP at ~3s on the trend
    card for exactly this). Only touch the DOM when the text really changed -
    a newer week merged by Reload data, or a page whose bake is older. */
-const normHtml = s => s.replace(/>\s+</g, '><').replace(/\s+/g, ' ').trim();
+const normHtml = s => s.replace(/<!--[\s\S]*?-->/g, '').replace(/>\s+</g, '><').replace(/\s+/g, ' ').trim();
 function renderWeekChanges(){
   const list = document.getElementById('chg-list');
   if(!list || !window.WeekChanges || !records.length) return;
