@@ -162,21 +162,21 @@
   </div>
   <div class="head-right">
     <nav class="nav-links" id="site-nav" data-gooey-nav aria-label="Primary">
-      <a class="nav-link active" aria-current="page" href="#sec-dashboard" data-click="return showSection(dashboard,$el)"><i data-lucide="layout-dashboard"></i>Dashboard</a>
-      <a class="nav-link" href="#sec-table" data-click="return showSection(table,$el)"><i data-lucide="table-2"></i>10-Week Table</a>
-      <a class="nav-link" href="#sec-compare" data-click="return showSection(compare,$el)"><i data-lucide="git-compare"></i>Compare</a>
-      <a class="nav-link" href="#sec-peers" data-click="return showSection(peers,$el)"><i data-lucide="globe"></i>Reserves vs Peers</a>
-      <a class="nav-link" href="#sec-crude" data-click="return showSection(crude,$el)"><i data-lucide="ship"></i>Crude Oil Imports</a>
-      <a class="nav-link" href="#sec-pmcares" data-click="return showSection(pmcares,$el)"><i data-lucide="hand-heart"></i>PM CARES Fund</a>
+      <a class="nav-link active" aria-current="page" href="#sec-dashboard" data-click="return showSection(dashboard,$el)">Dashboard</a>
+      <a class="nav-link" href="#sec-table" data-click="return showSection(table,$el)">10-Week Table</a>
+      <a class="nav-link" href="#sec-compare" data-click="return showSection(compare,$el)">Compare</a>
+      <a class="nav-link" href="#sec-peers" data-click="return showSection(peers,$el)">Reserves vs Peers</a>
+      <a class="nav-link" href="#sec-crude" data-click="return showSection(crude,$el)">Crude Oil Imports</a>
+      <a class="nav-link" href="#sec-pmcares" data-click="return showSection(pmcares,$el)">PM CARES Fund</a>
     </nav>
     <span class="head-actions">
       <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch theme"><i data-lucide="moon"></i></button>
       <details class="head-more" id="head-more">
-        <summary class="theme-toggle head-more-btn" aria-label="More actions" title="More actions">⋯</summary>
+        <summary class="theme-toggle head-more-btn" aria-label="More actions" title="More actions">More</summary>
         <div class="head-more-panel">
-          <button class="theme-toggle" id="share-btn" type="button" aria-label="Share this week's snapshot" title="Share / copy link with snapshot" hidden><i data-lucide="share-2"></i></button>
-          <button class="theme-toggle" id="print-btn" type="button" aria-label="Print this view" title="Print / save as PDF"><i data-lucide="printer"></i></button>
-          <button class="theme-toggle" id="install-btn" type="button" aria-label="Install app" title="Install app" hidden><i data-lucide="download"></i></button>
+          <button class="theme-toggle" id="share-btn" type="button" aria-label="Share this week's snapshot" title="Share / copy link with snapshot" hidden><i data-lucide="share-2"></i><span>Share</span></button>
+          <button class="theme-toggle" id="print-btn" type="button" aria-label="Print this view" title="Print / save as PDF"><i data-lucide="printer"></i><span>Print</span></button>
+          <button class="theme-toggle" id="install-btn" type="button" aria-label="Install app" title="Install app" hidden><i data-lucide="download"></i><span>Install</span></button>
         </div>
       </details>
     </span>
@@ -212,15 +212,13 @@
     <section class="trend-kpi" id="reserve-trend" aria-label="RBI dollars over the last 3 weeks">
     <!-- trend:start -->
       <div class="trend-inner" data-state="mixed">
-      <div class="panel-label">RBI dollars over the last 3 weeks</div>
       <div class="trend-verdict" id="trend-verdict"><span class="trend-label">Mixed: RBI sold dollars in 2 of 3 weeks</span> <span class="trend-amount" id="trend-amount">+$1.14 billion net</span></div>
-      <p class="trend-say" id="trend-say">Reserves fell in 2 of 3 weeks and rose in 1 of 3 weeks, so the 3 weeks were mixed and there is no single buy or sell verdict.</p>
       <ul class="trend-weeks" id="trend-weeks">
       <li class="trend-week"><span class="trend-week-date">Week ended <time datetime="2026-11-27">27 Nov 2026</time></span><span class="trend-week-move down">down $1.51 billion</span></li>
       <li class="trend-week"><span class="trend-week-date">Week ended <time datetime="2026-12-04">4 Dec 2026</time></span><span class="trend-week-move down">down $802 million</span></li>
       <li class="trend-week"><span class="trend-week-date">Week ended <time datetime="2026-12-11">11 Dec 2026</time></span><span class="trend-week-move up">up $3.45 billion</span></li>
       </ul>
-      <p class="trend-base" id="trend-base">From week ended 20 Nov 2026 ($700.9 billion) to week ended 11 Dec 2026 ($702.0 billion). Latest week: 11 Dec 2026.</p>
+      <p class="trend-base" id="trend-base">From week ended 20 Nov 2026 ($700.9 billion) to week ended 11 Dec 2026 ($702.0 billion).</p>
     </div>
     <!-- trend:end -->
     </section>
@@ -252,13 +250,14 @@
        script still sees the week's moves. -->
   <div class="chg-card" id="week-changes" role="region" aria-labelledby="chg-title">
     <div class="panel-label" id="chg-title">What changed this week</div>
+    <div class="chg-when" id="chg-when">11 Dec 2026 vs 4 Dec 2026</div>
     <ul class="chg-list" id="chg-list">
     <!-- chg:start -->
-      <li class="chg"><span class="chg-line"><span class="chg-what">Foreign exchange reserves</span>: up $3.5 billion to $702.0 billion</span><span class="chg-date"><time datetime="2026-12-11">11 Dec 2026</time> vs <time datetime="2026-12-04">4 Dec 2026</time></span></li>
-      <li class="chg"><span class="chg-line"><span class="chg-what">Foreign currency assets</span>: up $4.1 billion to $583.7 billion</span><span class="chg-date"><time datetime="2026-12-11">11 Dec 2026</time> vs <time datetime="2026-12-04">4 Dec 2026</time></span></li>
-      <li class="chg"><span class="chg-line"><span class="chg-what">Gold reserves</span>: down $0.56 billion to $95.4 billion</span><span class="chg-date"><time datetime="2026-12-11">11 Dec 2026</time> vs <time datetime="2026-12-04">4 Dec 2026</time></span></li>
-      <li class="chg"><span class="chg-line"><span class="chg-what">Rupee (USD/INR)</span>: weaker ₹0.50 to ₹92.75 per US dollar</span><span class="chg-date"><time datetime="2026-12-11">11 Dec 2026</time> vs <time datetime="2026-12-04">4 Dec 2026</time></span></li>
-      <li class="chg"><span class="chg-line"><span class="chg-what">Nifty 50</span>: up 223 points to 25,922</span><span class="chg-date"><time datetime="2026-12-11">11 Dec 2026</time> vs <time datetime="2026-12-04">4 Dec 2026</time></span></li>
+      <li class="chg"><span class="chg-line"><span class="chg-what">Foreign exchange reserves</span>: up $3.5 billion to $702.0 billion</span></li>
+      <li class="chg"><span class="chg-line"><span class="chg-what">Foreign currency assets</span>: up $4.1 billion to $583.7 billion</span></li>
+      <li class="chg"><span class="chg-line"><span class="chg-what">Gold reserves</span>: down $0.56 billion to $95.4 billion</span></li>
+      <li class="chg"><span class="chg-line"><span class="chg-what">Rupee (USD/INR)</span>: weaker ₹0.50 to ₹92.75 per US dollar</span></li>
+      <li class="chg"><span class="chg-line"><span class="chg-what">Nifty 50</span>: up 223 points to 25,922</span></li>
     <!-- chg:end -->
     </ul>
     <p class="chg-note">Two dated RBI Weekly Statistical Supplement observations. Only figures with a reading for both weeks are compared; a figure with no reading for the week says so.</p>
@@ -355,7 +354,7 @@
 
   <!--Macro context section: FII / G-Sec / Tax / REER / FX intervention. All loaded async from the committed macro snapshot; tiles keep their last values if a source is missing. -->
   <div class="macro-context" id="macro-context">
-    <h3><span>Macroeconomic context: FII flows, G-Sec, Tax, REER, FX intervention, market sentiment</span>
+    <h3><span>Macroeconomic context</span>
       <!-- The strip's open state was already two-valued and already stored
            (rbi-macro), so it is a switch now: the heading names the subject
            and the thumb says whether the strip is showing. aria-checked is the
@@ -465,7 +464,7 @@
     </div>
 
     <div class="chart-card">
-      <div class="chart-hdr"><div><h3 class="chart-title">Sentiment history: Fear &amp; Greed over time</h3><div class="chart-note">Daily composite · zone bands (extreme fear → extreme greed) · snapshot taken at each weekly refresh</div></div><span class="chart-actions"><details class="xmenu"><summary title="Export" aria-label="Export chart or data">Export</summary><div class="xmenu-panel"><button class="dl" data-click="return dlChartPNG(cFngHist,sentiment-history)" title="Download this chart as a PNG image" aria-label="Download the sentiment history chart as a PNG image"><i data-lucide="image-down"></i></button></div></details></span></div>
+      <div class="chart-hdr"><div><h3 class="chart-title">Sentiment history: Fear &amp; Greed over time</h3><div class="chart-note">Composite score, 0–100 · one point per weekly refresh</div></div><span class="chart-actions"><details class="xmenu"><summary title="Export" aria-label="Export chart or data">Export</summary><div class="xmenu-panel"><button class="dl" data-click="return dlChartPNG(cFngHist,sentiment-history)" title="Download this chart as a PNG image" aria-label="Download the sentiment history chart as a PNG image"><i data-lucide="image-down"></i></button></div></details></span></div>
       <div class="chart-wrap compact"><canvas id="cFngHist" role="img" aria-label="Line chart of the composite India fear and greed score over time"></canvas></div>
       <div class="chart-empty" id="fng-hist-empty" hidden>Sentiment history builds one point per day - the first readings arrive with the next weekly refresh.</div>
     </div>
@@ -500,7 +499,7 @@
     </div>
     <!-- Usable forex: gross reserves − gold − forward book (USD bn) -->
     <div class="chart-card">
-      <div class="chart-hdr"><div><h3 class="chart-title">Usable forex: reserves − gold − forward book</h3><div class="chart-note">Gross RBI forex reserves minus gold minus RBI's net forward book (USD bn) · weekly · forward book from RBI Bulletin month-end · lower = less immediately spendable firepower</div></div><span class="chart-actions"><details class="xmenu"><summary title="Export" aria-label="Export chart or data">Export</summary><div class="xmenu-panel"><button class="dl" data-click="return dlChartPNG(cUsableForex,usable-forex)" title="Download this chart as a PNG image" aria-label="Download the usable forex chart as a PNG image"><i data-lucide="image-down"></i></button><button class="tab" data-click="return copyChartCSV(usable,$el)" title="Copy the underlying weekly figures as CSV" aria-label="Copy CSV: usable forex figures">Copy CSV</button></div></details></span></div>
+      <div class="chart-hdr"><div><h3 class="chart-title">Usable forex: reserves − gold − forward book</h3><div class="chart-note">USD billion · weekly · forward book from RBI Bulletin month-end</div></div><span class="chart-actions"><details class="xmenu"><summary title="Export" aria-label="Export chart or data">Export</summary><div class="xmenu-panel"><button class="dl" data-click="return dlChartPNG(cUsableForex,usable-forex)" title="Download this chart as a PNG image" aria-label="Download the usable forex chart as a PNG image"><i data-lucide="image-down"></i></button><button class="tab" data-click="return copyChartCSV(usable,$el)" title="Copy the underlying weekly figures as CSV" aria-label="Copy CSV: usable forex figures">Copy CSV</button></div></details></span></div>
       <div class="chart-wrap"><canvas id="cUsableForex" role="img" aria-label="Line chart of usable forex reserves (USD bn) over time"></canvas></div>
       <div class="chart-empty" id="usable-forex-empty" hidden>Needs reserves, gold and forward-book figures - draws once all three are loaded.</div>
     </div>
@@ -541,14 +540,14 @@
 
     <!-- FII + DII daily history (accumulated) -->
     <div class="chart-card">
-      <div class="chart-hdr"><div><h3 class="chart-title">FII + DII net daily flows (₹ cr): rolling 6 months, daily</h3><div class="chart-note">Three bars per day - green = FII equity, amber = FII debt, blue = DII. NSDL daily FPI split + NSE DII (latest published session); bars are net, hover for gross buy/sell. History accumulates daily.</div></div></div>
+      <div class="chart-hdr"><div><h3 class="chart-title">FII + DII net daily flows (₹ cr): rolling 6 months</h3><div class="chart-note">Green = FII equity · amber = FII debt · blue = DII · net, hover for gross buy/sell · NSDL + NSE</div></div></div>
       <div class="chart-wrap tall"><canvas id="cFiiHist" role="img" aria-label="Bar chart of FII and DII net daily flows"></canvas></div>
       <div class="chart-empty" id="fii-empty" hidden>Awaiting the daily flow feed - FII (NSDL) and DII (NSE) bars appear here once the accumulated history or the live feed arrives.</div>
     </div>
 
     <!-- World's biggest borrowers - World Bank QEDS ranking via fetch-external-debt.js -->
     <div class="chart-card span2">
-      <div class="chart-hdr"><div><h3 class="chart-title">World's biggest borrower countries (external-debt stock, USD)</h3><div class="chart-note">Among economies reporting to the World Bank's Quarterly External Debt Statistics (IMF SDDS/GDDS - incl. high-income economies: USA #1, UK #2, China #14). Each bar uses that economy's latest published quarter; India highlighted. "Debt vs reserves" shows external debt ÷ FX reserves (WDI 2025; India's line uses the live RBI weekly figure), dashed amber = India's cover. "Maturity split" stacks India's short- vs long-term external debt (QEDS), line = short-term share of total. "Rank since 2021" rebuilds India's borrower rank each quarter from the full QEDS panel (rank counts that quarter's reporters; the newest quarter is still filling in). <a class="accent-link" href="https://api.worldbank.org/v2/country/all/indicator/DT.DOD.DECT.CD.AR.US?format=json&source=22&mrnev=1" target="_blank" rel="noopener">World Bank QEDS API</a></div></div><span class="chart-actions"><details class="xmenu"><summary title="Export" aria-label="Export chart or data">Export</summary><div class="xmenu-panel"><button class="tab" data-click="return copyDebtCSV($el)" aria-label="Copy CSV: external debt rankings" title="Copy the borrower ranking as CSV">Copy CSV</button></div></details></span></div>
+      <div class="chart-hdr"><div><h3 class="chart-title">World's biggest borrower countries (external-debt stock, USD)</h3><div class="chart-note">External-debt stock, latest published quarter for each economy · USD · India highlighted</div><details class="read-more"><summary>How to read this</summary><div class="chart-note">Among economies reporting to the World Bank's Quarterly External Debt Statistics (IMF SDDS/GDDS - incl. high-income economies: USA #1, UK #2, China #14). Each bar uses that economy's latest published quarter; India highlighted. "Debt vs reserves" shows external debt ÷ FX reserves (WDI 2025; India's line uses the live RBI weekly figure), dashed amber = India's cover. "Maturity split" stacks India's short- vs long-term external debt (QEDS), line = short-term share of total. "Rank since 2021" rebuilds India's borrower rank each quarter from the full QEDS panel (rank counts that quarter's reporters; the newest quarter is still filling in). <a class="accent-link" href="https://api.worldbank.org/v2/country/all/indicator/DT.DOD.DECT.CD.AR.US?format=json&source=22&mrnev=1" target="_blank" rel="noopener">World Bank QEDS API</a></div></details></div><span class="chart-actions"><details class="xmenu"><summary title="Export" aria-label="Export chart or data">Export</summary><div class="xmenu-panel"><button class="tab" data-click="return copyDebtCSV($el)" aria-label="Copy CSV: external debt rankings" title="Copy the borrower ranking as CSV">Copy CSV</button></div></details></span></div>
       <div class="tab-row"><button class="tab on" aria-pressed="true" data-click="sw($el,debt,top)">Top 12</button><button class="tab" aria-pressed="false" data-click="sw($el,debt,india)">India vs neighbours</button><button class="tab" aria-pressed="false" data-click="sw($el,debt,cover)">Debt vs reserves</button><button class="tab" aria-pressed="false" data-click="sw($el,debt,maturity)">Maturity split</button><button class="tab" aria-pressed="false" data-click="sw($el,debt,rank)">Rank since 2021</button><button class="tab" aria-pressed="false" data-click="sw($el,debt,history)">India history</button></div>
       <div class="chart-wrap"><canvas id="cDebt" role="img" aria-label="Bar chart of the world's biggest borrower countries by external-debt stock, India highlighted"></canvas></div>
       <div class="chart-empty" id="debt-empty" hidden>Waiting for the World Bank data - the biggest-borrower chart appears here once it arrives.</div>
@@ -605,6 +604,7 @@
 <div class="section" id="sec-table">
   <div class="tbl-intro">
     <p><strong>What this table is:</strong> one row per reporting Friday. The reserves and gold columns are RBI figures for that week, and the rupee and index columns are market closes for the same Friday. A blank cell means the source did not publish that figure for that week; it is not zero.</p>
+    <details class="read-more"><summary>Units, dates and the change column</summary>
     <p><strong>Most recent weeks</strong> of RBI Weekly Statistical Supplement data (choose any table length from 4 to 52 weeks in the table header).
     All values from the <strong>Friday closing / reporting date</strong>.
     Δ = change vs. the previous week.
@@ -613,6 +613,7 @@
     <strong>Rupee spot rate</strong> (USD/INR, EUR/INR) from Yahoo Finance Friday close (higher = rupee weaker).
     <strong>Nifty 50</strong> and <strong>Sensex</strong> Friday closing prices from Yahoo Finance.
     </p>
+    </details>
   </div>
   <div class="tbl-wrap">
     <div class="tbl-header"><h2>Weekly summary: <span id="range-label">last 10 Fridays</span></h2><span id="tbl-updated"></span>
@@ -657,7 +658,9 @@
     <div><strong>Compare any two weeks:</strong> pick two Fridays and every headline metric shows its move between them - absolute change and percent. The comparison is shareable: the two weeks ride the page URL. USD/INR and EUR/INR rise when the rupee weakens.</div>
   </div>
   <div class="tbl-intro">
+    <details class="read-more"><summary>How the comparison works</summary>
     <p><strong>What the change means:</strong> a move between two Fridays is the difference between those two published weeks, not a daily return. For reserves, a rise of USD 1,000 million is about one billion dollars; for the rupee, a rise in USD/INR of 0.50 means one dollar cost 50 paise more. Each figure keeps the source date of its own week, and both dates are printed in the table below.</p>
+    </details>
   </div>
   <div class="cmp-picker">
     <div class="cmp-pick">
@@ -768,7 +771,9 @@
 <div class="section" id="sec-crude">
   <div class="tbl-intro">
     <p><strong>India Crude Oil Import Data</strong> - daily estimates built from PPAC official monthly data, AIS tanker tracking via TankerMap, and Brent/WTI spot prices from Yahoo Finance. The figures come from the last scheduled refresh; the fetch date is printed below.</p>
+    <details class="read-more"><summary>Units and estimates</summary>
     <p><strong>What the numbers mean:</strong> barrels per day (BPD) is the estimated volume of crude arriving in India on that day; it is an estimate, not an official import total. Brent and WTI are world benchmark prices in US dollars per barrel. PPAC's own monthly import figure is the official number to compare against, and it is shown with its month.</p>
+    </details>
     <div id="crude-fetch-status" aria-live="polite"></div>
     <span id="crude-fetched-at"></span>
     <div id="tabs-error-crude" class="tbl-empty" role="status" hidden>This part of the page did not load, so reload the page to try again.</div>

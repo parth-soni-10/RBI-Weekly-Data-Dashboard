@@ -3117,9 +3117,9 @@ async function shareDashboard(){
     await navigator.clipboard.writeText(text + ' ' + url);
     const b = document.getElementById('share-btn');
     if(b){
-      b.innerHTML = '<i data-lucide="check"></i>';
+      b.innerHTML = '<i data-lucide="check"></i><span>Copied</span>';
       if(window.lucide) lucide.createIcons({ nameAttr: 'data-lucide' });
-      setTimeout(() => { b.innerHTML = '<i data-lucide="share-2"></i>'; if(window.lucide) lucide.createIcons({ nameAttr: 'data-lucide' }); }, 1400);
+      setTimeout(() => { b.innerHTML = '<i data-lucide="share-2"></i><span>Share</span>'; if(window.lucide) lucide.createIcons({ nameAttr: 'data-lucide' }); }, 1400);
     }
   } catch(e){ /* clipboard unavailable - nothing to do */ }
 }
@@ -4382,8 +4382,11 @@ function updatePrintVintage(){
 function renderWeekChanges(){
   const list = document.getElementById('chg-list');
   if(!list || !window.WeekChanges || !records.length) return;
-  const html = WeekChanges.render(WeekChanges.build(records));
+  const model = WeekChanges.build(records);
+  const html = WeekChanges.render(model);
   if(html) list.innerHTML = html;
+  const when = document.getElementById('chg-when');
+  if(when) when.textContent = WeekChanges.whenText(model);
 }
 
 /* ─── RBI dollars over the last 3 weeks (headline KPI) ──────────────────

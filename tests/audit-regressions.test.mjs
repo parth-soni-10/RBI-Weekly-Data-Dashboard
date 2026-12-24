@@ -97,7 +97,8 @@ test("PM CARES evidence paragraph is closed before its container", async () => {
 test("stepper buttons keep readable contrast and two-digit values stay on one line", async () => {
   const styles = await read("public/styles.css");
   const dash = await read("public/dashboard.css");
-  assert.match(styles, /\.stp-field-row \.stp\{[^}]*--stp-btn-ink:var\(--active-fg\)/);
+  assert.match(styles, /\.stp-field-row \.stp\{[^}]*--stp-btn-bg:var\(--surface2\)/);
+  assert.match(styles, /\.stp-field-row \.stp\{[^}]*--stp-btn-ink:var\(--ink\)/);
   assert.match(styles, /\.stp-field-row \.stp\{[^}]*--stp-btn-hover:/);
   assert.match(dash, /\.tbl-header \.stp-value \.stp-digits \.stp-col\s*\{[^}]*width:\s*\.62em;[^}]*flex:\s*0 0 \.62em/);
   assert.match(dash, /\.tbl-header \.stp-value \.stp-digits\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*nowrap/);

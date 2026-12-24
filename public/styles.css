@@ -72,6 +72,9 @@ html{color-scheme:dark}
   --ink:#e9eff8;--ink2:#a2b2c9;--ink3:#7d8da6;
   --brand:#e9b949;--brand2:#f6cf7e;--on-brand:#241a04;--brand-soft:rgba(233,185,73,.13);--brand-line:rgba(233,185,73,.4);
   --active-bg:#e9b949;--active-fg:#241a04;
+  /* Selected states (tabs, nav, stepper chips) are a quiet brand wash, not the
+     primary button fill. */
+  --sel-bg:rgba(233,185,73,.18);--sel-fg:#f6cf7e;--sel-line:rgba(233,185,73,.38);
   --pos:#3ecf8e;--neg:#fb7d7d;--pos-c:#2fb67c;--neg-c:#f97070;
   --warn-fg:#eec06a;--warn-bg:rgba(238,192,106,.12);
   --info-fg:#7fbdf0;--info-bg:rgba(96,165,250,.13);
@@ -100,6 +103,7 @@ html{color-scheme:dark}
   --ink:#101d33;--ink2:#4d5e78;--ink3:#5c6d85;
   --brand:#9a5e06;--brand2:#7a4a04;--on-brand:#ffffff;--brand-soft:rgba(180,112,10,.1);--brand-line:rgba(154,94,6,.45);
   --active-bg:#d9a02c;--active-fg:#332106;
+  --sel-bg:rgba(180,112,10,.13);--sel-fg:#7a4a04;--sel-line:rgba(154,94,6,.35);
   --pos:#047857;--neg:#c22b2b;--pos-c:#10a06e;--neg-c:#e04545;
   --warn-fg:#965b00;--warn-bg:rgba(217,160,44,.16);
   --info-fg:#1d5fb0;--info-bg:rgba(37,99,235,.09);
@@ -157,7 +161,7 @@ a{color:var(--brand)}
 /* .sr-snapshot marks content meant for screen readers / crawlers only:
    it must never render visibly on screen. */
 .sr-snapshot{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
-@media(max-width:1440px){
+@media(max-width:1180px){
   .head-actions{order:1}
 }
 
@@ -207,7 +211,7 @@ header.header-scrolled{box-shadow:var(--shadow);border-bottom-color:var(--border
 .nav-links{display:flex;align-items:center;gap:3px;background:var(--surface2);
   border:1px solid var(--border);border-radius:var(--r2);padding:3px;
   /* gooey-nav.js draws the active pill: the host owns its colour and corner. */
-  --gn-fill:var(--active-bg);--gn-radius:calc(var(--r2) - 3px)}
+  --gn-fill:var(--sel-bg);--gn-radius:calc(var(--r2) - 3px)}
 .nav-link{
   height:44px;display:inline-flex;align-items:center;gap:.45rem;padding:0 .8rem;
   border-radius:calc(var(--r2) - 3px);font-size:12.5px;font-weight:550;letter-spacing:.01em;
@@ -215,7 +219,7 @@ header.header-scrolled{box-shadow:var(--shadow);border-bottom-color:var(--border
   transition:background .18s,color .18s;
 }
 .nav-link:hover{background:var(--row-hover);color:var(--ink)}
-.nav-link.active{background:var(--active-bg);color:var(--active-fg)}
+.nav-link.active{background:var(--sel-bg);color:var(--sel-fg);font-weight:650}
 .nav-link .lucide{width:15px;height:15px;flex-shrink:0}
 /* icon buttons */
 .theme-toggle{
@@ -239,7 +243,7 @@ header.header-scrolled{box-shadow:var(--shadow);border-bottom-color:var(--border
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
 
 /* ─── Sections ───────────────────────────────────────────────────────── */
-.section{display:none;max-width:var(--w);margin:0 auto;padding:1.5rem clamp(1rem,3vw,2rem) 2.6rem}
+.section{display:none;max-width:var(--w);margin:0 auto;padding:2rem clamp(1rem,3vw,2rem) 4rem}
 .section.active{display:block}
 
 /* ─── Shared surface ─────────────────────────────────────────────────── */
@@ -265,7 +269,7 @@ header.header-scrolled{box-shadow:var(--shadow);border-bottom-color:var(--border
 .note-strip .accent-link{color:var(--brand2)}
 
 /* ─── Fetch / console panel ─────────────────────────────────────────── */
-.fetch-panel{padding:1rem 1.1rem;margin-bottom:1.1rem;display:flex;gap:1rem;align-items:flex-start;flex-wrap:wrap}
+.fetch-panel{padding:1.2rem 1.3rem;margin-bottom:1.75rem;display:flex;gap:1rem;align-items:flex-start;flex-wrap:wrap}
 .panel-label{font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);
   display:block;margin-bottom:.55rem}
 .fetch-panel .panel-label{flex:1 1 100%;margin-bottom:0}
@@ -289,7 +293,7 @@ header.header-scrolled{box-shadow:var(--shadow);border-bottom-color:var(--border
 .cmp-picker{
   display:flex;gap:.8rem;align-items:flex-end;flex-wrap:wrap;
   background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);
-  box-shadow:var(--shadow-sm);padding:1rem 1.1rem;margin-bottom:1.1rem;
+  box-shadow:var(--shadow-sm);padding:1.2rem 1.3rem;margin-bottom:1.75rem;
 }
 .cmp-pick{min-width:200px;flex:1 1 200px}
 .cmp-pick .panel-label{margin-bottom:.45rem}
@@ -335,7 +339,7 @@ html{-webkit-tap-highlight-color:transparent}
 .nav-link,.btn,.dl,.tab,.src-link,.theme-toggle{touch-action:manipulation}
 
 /* ─── Intro copy block ─────────────────────────────────────────────── */
-.tbl-intro{padding:1rem 1.1rem;margin-bottom:1.1rem}
+.tbl-intro{padding:1.2rem 1.3rem;margin-bottom:1.75rem}
 .tbl-intro p{font-size:13px;color:var(--ink2);line-height:1.7}
 .tbl-intro strong{color:var(--ink);font-weight:600}
 .tbl-intro a{color:var(--brand)}
@@ -344,7 +348,7 @@ html{-webkit-tap-highlight-color:transparent}
 
 /* ─── Weekly summary ────────────────────────────────────────────────── */
 .weekly-summary{
-  padding:1rem 1.15rem;margin-bottom:1.1rem;
+  padding:1.2rem 1.3rem;margin-bottom:1.75rem;
   border-left:3px solid var(--brand);
   /* Always in flow, with room for the sentence the script writes into it. It
      used to be display:none until the data arrived, which pushed everything
@@ -364,14 +368,14 @@ html{-webkit-tap-highlight-color:transparent}
 .weekly-summary .panel-label{display:flex;gap:.5rem;align-items:center;color:var(--brand);margin-bottom:.5rem;text-transform:none;letter-spacing:.01em;font-size:12px}
 
 /* ─── What changed this week (top of the dashboard) ───────────────────
-   Five plain lines, each with the two dates it compares. 16px on every
+   Five plain lines under one date-pair subtitle. 16px on every
    screen: it is the one block meant to be read without the tables. */
-.chg-card{padding:1rem 1.15rem;margin-bottom:1.1rem;border-left:3px solid var(--brand)}
+.chg-card{padding:1.2rem 1.3rem;margin-bottom:1.75rem;border-left:3px solid var(--brand)}
 .chg-card .panel-label{color:var(--brand);text-transform:none;letter-spacing:.01em;font-size:12px}
-.chg-list{list-style:none;margin:.45rem 0 0;padding:0;display:grid;gap:.6rem}
+.chg-list{list-style:none;margin:.45rem 0 0;padding:0;display:grid;gap:.55rem}
 .chg-line{display:block;font-size:16px;line-height:1.45;color:var(--ink);min-width:0}
 .chg-what{font-weight:600}
-.chg-date{display:block;margin-top:.15rem;font-size:12px;color:var(--ink3);font-family:var(--mono);letter-spacing:-.01em}
+.chg-when{display:block;margin-top:.25rem;font-size:12px;color:var(--ink3);font-family:var(--mono);letter-spacing:-.01em}
 .chg-note{margin-top:.7rem;font-size:12px;line-height:1.6;color:var(--ink3)}
 @media(max-width:430px){
   .chg-card{padding:.85rem .8rem}
@@ -417,16 +421,17 @@ html{-webkit-tap-highlight-color:transparent}
    here, because app.js is loaded late and a failed load must not leave a
    blank block where the already-written figures belong. */
 #metrics,.pm-metrics,.kpi-grid,.metric-extra-row,.mc-grid,.crude-hl-grid{
-  display:grid;gap:.7rem;
+  display:grid;gap:.85rem;
 }
-#metrics{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:1.25rem}
+#metrics{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:1.75rem}
 @media(min-width:781px){#metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .pm-metrics{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:1.1rem}
 .kpi-grid{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:1rem}
-.metric-extra-row{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin:0 0 1.1rem}
+.metric-extra-row{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin:0 0 1.75rem}
 .mc-grid{grid-template-columns:repeat(auto-fit,minmax(195px,1fr))}
 .mc,.mctx,.mex{
-  padding:.85rem .95rem;position:relative;transition:border-color .18s;
+  display:flex;flex-direction:column;
+  padding:.95rem 1.05rem;position:relative;transition:border-color .18s;
 }
 .mc:hover,.mctx:hover,.mex:hover{border-color:var(--border2)}
 .mc-label,.mctx-label,.mex-label,.crude-hl-label{
@@ -441,7 +446,7 @@ html{-webkit-tap-highlight-color:transparent}
 .mex-val{font-size:19px}
 .mc-sub,.mctx-sub{font-size:12px;color:var(--ink3);margin-top:.3rem;font-family:var(--mono);letter-spacing:0}
 .mex-detail{font-size:12px;color:var(--ink3);margin-top:.35rem;font-family:var(--mono);min-height:1.4em}
-.mc-delta{font-size:12px;margin-top:.45rem;font-family:var(--mono);font-weight:500;letter-spacing:-.01em;
+.mc-delta{font-size:12px;margin-top:auto;padding-top:.45rem;font-family:var(--mono);font-weight:500;letter-spacing:-.01em;
   /* Reserved, not optional: the delta line is filled after the data loads, and
      an empty div that grows a line late is a layout shift in every hero card. */
   min-height:1.5em}
@@ -457,7 +462,7 @@ html{-webkit-tap-highlight-color:transparent}
 .vol-pill.high{color:var(--neg)}
 
 /* ─── Macro context ─────────────────────────────────────────────────── */
-.macro-context{padding:1.05rem 1.1rem;margin-bottom:1.1rem}
+.macro-context{padding:1.35rem 1.3rem;margin-bottom:1.75rem}
 .macro-context h3{font-size:13.5px;font-weight:650;letter-spacing:.01em;color:var(--ink);margin-bottom:.9rem;display:flex;align-items:center;gap:.5rem}
 .macro-context h3 .lucide{width:14px;height:14px;color:var(--brand)}
 .mctx{background:var(--surface2);border-radius:var(--r2)}
@@ -466,17 +471,17 @@ html{-webkit-tap-highlight-color:transparent}
 /* ─── Charts ────────────────────────────────────────────────────────── */
 #charts{
   display:grid;grid-template-columns:repeat(auto-fit,minmax(min(430px,100%),1fr));
-  gap:1rem;
+  gap:1.5rem;margin-bottom:1.75rem;
 }
 #charts .chart-card.span2{grid-column:1/-1}
-.chart-card{padding:1.05rem 1.1rem;margin-bottom:1rem;transition:border-color .18s}
+.chart-card{padding:1.25rem 1.3rem;margin-bottom:1.75rem;transition:border-color .18s}
 .chart-card:hover{border-color:var(--border2)}
 #charts .chart-card{margin-bottom:0}
-.chart-hdr{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:.6rem;margin-bottom:.8rem}
+.chart-hdr{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:.6rem;margin-bottom:1rem}
 .chart-actions{display:flex;gap:.35rem;flex-shrink:0}
 
 .chart-title{font-size:13.5px;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
-.chart-note{font-size:12px;color:var(--ink3);margin-top:.15rem}
+.chart-note{font-size:12px;color:var(--ink3);margin-top:.25rem}
 .chart-wrap{position:relative;height:225px}
 .chart-wrap.tall{height:250px}
 .chart-wrap.wide{height:290px}
@@ -502,14 +507,14 @@ html{-webkit-tap-highlight-color:transparent}
   color:var(--ink2);font-family:var(--font);transition:background .18s,color .18s;
 }
 .tab:hover:not(.on){color:var(--ink);background:var(--row-hover)}
-.tab.on{background:var(--active-bg);color:var(--active-fg)}
+.tab.on{background:var(--sel-bg);color:var(--sel-fg);font-weight:650}
 .tab .lucide{width:13px;height:13px;margin-right:.3rem;vertical-align:-2px}
 /* The index switcher is adopted by Rubber Segment (index.html): the thumb is
    the same active fill the tab used to paint, so the chosen tab drops its own
    background and the thumb is visible crossing the track between two
    indices. The row already has the track shape; the component only adds the
    thumb and the keyboard model. */
-.tab-row[data-rubber-segment]{--rs-thumb:var(--active-bg)}
+.tab-row[data-rubber-segment]{--rs-thumb:var(--sel-bg)}
 .tab-row[data-rubber-segment] .tab.on{background:transparent}
 
 /* ─── Empty states ──────────────────────────────────────────────────── */
@@ -523,7 +528,7 @@ html{-webkit-tap-highlight-color:transparent}
 .tbl-wrap{overflow:hidden;margin-bottom:1.1rem}
 .tbl-wrap.mt1{margin-top:1rem}.tbl-wrap.mt125{margin-top:1.25rem}
 .tbl-header{
-  padding:.85rem 1.1rem;border-bottom:1px solid var(--border);
+  padding:1rem 1.3rem;border-bottom:1px solid var(--border);
   display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;
 }
 .tbl-header h2{font-size:13.5px;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
@@ -535,7 +540,9 @@ html{-webkit-tap-highlight-color:transparent}
    spans are put back to inherit below. */
 .stp-field-row{display:flex;align-items:center;gap:.45rem}
 .stp-field-row .stp-label{font-family:var(--font);letter-spacing:.06em;text-transform:uppercase;font-size:12px;font-weight:600;color:var(--ink3)}
-.stp-field-row .stp{--stp-bg:var(--surface2);--stp-btn-bg:var(--active-bg);--stp-btn-ink:var(--active-fg);--stp-btn-hover:color-mix(in srgb, var(--active-bg) 86%, white);--stp-line:var(--border);--stp-radius:var(--r2)}
+.stp-field-row .stp{--stp-bg:var(--surface);--stp-btn-bg:var(--surface2);--stp-btn-ink:var(--ink);--stp-btn-hover:color-mix(in srgb, var(--brand) 18%, var(--surface2));--stp-line:var(--border);--stp-radius:var(--r2)}
+.stp-field-row .stp .stp-btn{box-shadow:inset 0 0 0 1px var(--border)}
+.stp-field-row .stp .stp-btn:hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--brand-line)}
 .tbl-header .stp span{font-family:inherit;font-size:inherit;color:inherit}
 .tbl-header .stp .stp-unit{font-size:.6em}
 .tbl-header .hdr-actions .panel-label{margin:0;display:inline-flex;align-items:center;gap:.4rem}
@@ -606,17 +613,17 @@ td.note-cell{font-size:12px;color:var(--ink2);font-family:var(--font);text-align
 
 /* ─── Crude section bits ────────────────────────────────────────────── */
 .crude-hl{
-  margin-top:1.4rem;background:var(--surface);border:1px solid var(--border);
+  margin-top:0;background:var(--surface);border:1px solid var(--border);
   border-radius:var(--r3);box-shadow:var(--shadow-sm);overflow:hidden;
 }
 .crude-hl .tbl-header{border-bottom:1px solid var(--border)}
-.crude-hl-grid{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));padding:.9rem 1.1rem}
+.crude-hl-grid{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));padding:1.1rem 1.3rem}
 .crude-hl-item{border-left:1px solid var(--border);padding:0 .9rem}
 .crude-hl-item:first-child{border-left:none;padding-left:0}
 .crude-hl-val{font-size:17px}
 .crude-hl-sub{font-size:12px;color:var(--ink3);margin-top:.3rem;font-family:var(--mono);line-height:1.5}
-.crude-hl-note{font-size:12px;color:var(--ink3);margin-top:.8rem;padding:0 1.1rem .9rem}
-.chart-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem;margin:0}
+.crude-hl-note{font-size:12px;color:var(--ink3);margin-top:.8rem;padding:0 1.3rem 1.1rem}
+.chart-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:1.5rem;margin:0 0 1.75rem}
 .chart-pair .chart-card{margin-bottom:0}
 .crude-note{font-size:12px;color:var(--ink3);margin-top:1rem;font-family:var(--mono);line-height:1.7}
 .crude-glossary{margin-top:1rem;font-size:12px;color:var(--ink2);border-top:1px solid var(--border);padding-top:.8rem;line-height:1.9}
@@ -627,7 +634,7 @@ td.note-cell{font-size:12px;color:var(--ink2);font-family:var(--font);text-align
 .kpi-msg.err{color:var(--neg)}
 
 /* ─── Footer ────────────────────────────────────────────────────────── */
-footer{max-width:var(--w);margin:1rem auto 0;padding:1.4rem clamp(1rem,3vw,2rem) 2.6rem;border-top:1px solid var(--border)}
+footer{max-width:var(--w);margin:2rem auto 0;padding:2rem clamp(1rem,3vw,2rem) 3rem;border-top:1px solid var(--border)}
 footer h3{font-size:12px;font-weight:650;letter-spacing:.09em;text-transform:uppercase;color:var(--ink3);margin-bottom:.9rem}
 .src-links{display:flex;flex-direction:column;gap:.55rem;margin-bottom:1.1rem;align-items:flex-start}
 .src-link{
@@ -651,12 +658,12 @@ footer p{font-size:12px;color:var(--ink3);line-height:1.7;max-width:760px;font-f
   .nav-link{height:44px}
 }
 
-/* ─── Collapsible header + hamburger (≤1440) ──────────────────────────
+/* ─── Collapsible header + hamburger (≤1180) ──────────────────────────
    The desktop row (logo + 5-link nav + action buttons + status pill) needs
    ≈1130px to render without flex-crushing the logo or clipping the pill -
-   below 1440 the hamburger two-row layout takes over. */
+   below 1180 the hamburger two-row layout takes over. */
 .nav-toggle{display:none}
-@media(max-width:1440px){
+@media(max-width:1180px){
   header{gap:.55rem;flex-wrap:wrap;padding-top:.6rem;padding-bottom:.6rem}
   .logo{order:1}
   .logo-text span{display:none}
@@ -684,11 +691,11 @@ footer p{font-size:12px;color:var(--ink3);line-height:1.7;max-width:760px;font-f
     box-shadow:var(--shadow)}
   header.nav-open .nav-links .nav-link{white-space:nowrap}
   .nav-links .nav-link{width:100%;height:44px;padding:0 .7rem;justify-content:flex-start;border-radius:var(--r2)}
-  .nav-links .nav-link.active{background:var(--brand-soft);color:var(--brand2);box-shadow:none;border:1px solid var(--brand-line)}
+  .nav-links .nav-link.active{background:var(--sel-bg);color:var(--sel-fg);box-shadow:none;border:1px solid var(--sel-line)}
 }
 
 @media(max-width:780px){
-  .section,footer{padding:.9rem 1rem 2rem}
+  .section,footer{padding:1.25rem 1rem 3rem}
   header{padding:.55rem 1rem}
   table{font-size:12px}
   td,thead th{padding:.5rem .6rem}
@@ -841,7 +848,7 @@ details.read-more .chart-note{margin-top:.35rem}
 .new-week-badge:hover{color:var(--brand);text-decoration:underline}
 .new-week-badge .lucide{width:13px;height:13px}
 .new-week-badge[hidden]{display:none}
-@media(max-width:1440px){
+@media(max-width:1180px){
   .new-week-badge{order:2}
 }
 
@@ -890,7 +897,7 @@ html,body{overflow-x:clip}
 /* ═══════════ Unslop audit fixes (R1-R5) ═══════════
    R1: lead with the reserves chart and a one-line data status; the
    independent-dashboard note and the intro sit in a closed disclosure. */
-.hero{margin-bottom:1.1rem}
+.hero{margin-bottom:1.75rem}
 .hero-status{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem .6rem;margin:0 0 .7rem;
   font-family:var(--mono);font-size:12px;letter-spacing:.01em;color:var(--ink3)}
 .hero-status time{color:var(--ink);font-variant-numeric:tabular-nums}
@@ -901,8 +908,8 @@ html,body{overflow-x:clip}
   .hero .chart-wrap.hero{height:250px}
   .hero .res-level-chart{--ac-height:210px}
 }
-.about-data{margin:0 0 1.1rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);
-  box-shadow:var(--shadow-sm);padding:.25rem 1.1rem}
+.about-data{margin:0 0 1.75rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);
+  box-shadow:var(--shadow-sm);padding:.25rem 1.3rem}
 .about-data summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:.45rem;min-height:44px;
   font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3)}
 .about-data summary::-webkit-details-marker{display:none}
@@ -916,11 +923,11 @@ html,body{overflow-x:clip}
 /* R2: four primary numbers as a plain list (no cards, no sparklines); the
    other four live in the macro-context block. */
 #metrics{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-bottom:1.1rem;
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-bottom:1.75rem;
   background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);
   box-shadow:var(--shadow-sm);overflow:hidden;
 }
-#metrics .mc{background:transparent;border:none;border-radius:0;box-shadow:none;padding:.85rem 1.05rem;min-width:0}
+#metrics .mc{background:transparent;border:none;border-radius:0;box-shadow:none;padding:1rem 1.15rem;min-width:0}
 #metrics .mc + .mc{border-left:1px solid var(--border)}
 #metrics .mc:hover{box-shadow:none;border-color:transparent}
 #metrics .mc-val{font-size:22px}
@@ -945,6 +952,9 @@ html,body{overflow-x:clip}
 /* R4: one small export menu per chart; Share, Print and Install sit in the
    header overflow menu. */
 .chart-actions{align-items:flex-start}
+/* Long explanations sit behind a disclosure; the visible note stays one line. */
+.chart-hdr .read-more{margin-top:.45rem}
+.chart-hdr .read-more .chart-note{margin-top:.35rem;line-height:1.6;max-width:78ch}
 .xmenu,.head-more{position:relative}
 .xmenu summary{list-style:none;cursor:pointer;height:44px;min-width:44px;padding:0 .6rem;display:inline-flex;align-items:center;justify-content:center;
   border:1px solid var(--border);border-radius:var(--r2);background:var(--surface2);color:var(--ink2);
@@ -955,28 +965,29 @@ html,body{overflow-x:clip}
   display:flex;flex-direction:column;gap:4px;padding:.4rem;
   background:var(--surface);border:1px solid var(--border2);border-radius:var(--r2);box-shadow:var(--shadow-lg)}
 .xmenu:not([open]) .xmenu-panel,.head-more:not([open]) .head-more-panel{display:none}
-.head-more-panel{min-width:0;flex-direction:row}
+.head-more-panel{min-width:180px}
+.head-more-panel .theme-toggle{width:100%;height:44px;justify-content:flex-start;gap:.55rem;padding:0 .7rem;
+  background:transparent;border:none;border-radius:calc(var(--r2) - 2px);color:var(--ink2);font-family:var(--font);font-size:13px;font-weight:550}
+.head-more-panel .theme-toggle:hover{background:var(--row-hover);color:var(--ink);border-color:transparent}
+.head-more-panel .theme-toggle .lucide{width:15px;height:15px}
 .xmenu-panel .dl,.xmenu-panel .tab{width:100%;height:44px;min-height:44px;justify-content:flex-start;padding:0 .7rem;
   background:transparent;border:none;border-radius:calc(var(--r2) - 2px);color:var(--ink2);font-family:var(--font);font-size:13px;font-weight:550}
 .xmenu-panel .dl:hover,.xmenu-panel .tab:hover{background:var(--row-hover);color:var(--ink)}
 .xmenu-panel .dl::after{content:"PNG image"}
 .xmenu-panel .dl .lucide{width:15px;height:15px;margin-right:.45rem}
-.head-more-btn{font-family:var(--mono);font-size:16px;line-height:1;color:var(--ink2)}
-.head-more-panel .theme-toggle{width:44px;height:44px}
+.head-more-btn{width:auto;min-width:44px;padding:0 .7rem;font-family:var(--font);font-size:12.5px;font-weight:600;line-height:1;color:var(--ink2)}
 
 /* ─── Headline KPI: RBI dollars over the last 3 weeks ──────────────────
    Answers one question in plain words. The verdict is text, the amount is
    DM Mono with its sign, and the three weekly moves sit under a hairline.
    Colour is never the only cue: every move also says up, down or no change. */
 .trend-kpi{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--brand);
-  border-radius:var(--r3);box-shadow:var(--shadow-sm);padding:1rem 1.15rem;margin:0 0 1.1rem}
-.trend-kpi .panel-label{color:var(--brand);text-transform:none;letter-spacing:.01em;font-size:12px}
-.trend-verdict{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .7rem;margin-top:.35rem}
+  border-radius:var(--r3);box-shadow:var(--shadow-sm);padding:1.2rem 1.3rem;margin:0 0 1.75rem}
+.trend-verdict{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .7rem}
 .trend-label{font-size:24px;line-height:1.25;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
 .trend-amount{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:17px;font-weight:500;letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
 .trend-inner[data-state="up"] .trend-amount{color:var(--pos)}
 .trend-inner[data-state="down"] .trend-amount{color:var(--neg)}
-.trend-say{margin:.4rem 0 0;font-size:15px;line-height:1.55;color:var(--ink2)}
 .trend-weeks{list-style:none;margin:.75rem 0 0;padding:.7rem 0 0;border-top:1px solid var(--border);
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem 1rem}
 .trend-week{display:flex;flex-direction:column;gap:.1rem;min-width:0}

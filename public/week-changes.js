@@ -105,19 +105,17 @@
     return { latest, previous, lines: FIELDS.map((field) => lineFor(field, latest, previous)) };
   }
 
+  /** The one date pair the whole card compares ("11 Dec 2026 vs 4 Dec 2026"). */
+  function whenText(model) {
+    const line = model && Array.isArray(model.lines) ? model.lines[0] : null;
+    if (!line || !line.date) return "";
+    return line.previousDate ? `${dateText(line.date)} vs ${dateText(line.previousDate)}` : dateText(line.date);
+  }
+
   /** The <li> markup both callers write. Text is numeric or a fixed label. */
   function render(model) {
     const lines = model && Array.isArray(model.lines) ? model.lines : [];
-    return lines.map((line) => {
-      const dates = line.date
-        ? `<span class="chg-date"><time datetime="${line.date}">${dateText(line.date)}</time>${
-            line.previousDate
-              ? ` vs <time datetime="${line.previousDate}">${dateText(line.previousDate)}</time>`
-              : ""
-          }</span>`
-        : "";
-      return `<li class="chg"><span class="chg-line"><span class="chg-what">${line.label}</span>: ${line.text}</span>${dates}</li>`;
-    }).join("\n      ");
+    return lines.map((line) => `<li class="chg"><span class="chg-line"><span class="chg-what">${line.label}</span>: ${line.text}</span></li>`).join("\n      ");
   }
 
   /* ── The 3-week dollar verdict (headline KPI) ──────────────────────────
@@ -239,12 +237,10 @@
       .join("\n      ");
     const amount = m.amountText ? ` <span class="trend-amount" id="trend-amount">${m.amountText}</span>` : "";
     const base = m.from && m.to
-      ? `<p class="trend-base" id="trend-base">From week ended ${dateText(m.from.date)} (${levelText("usd", m.from.total)}) to week ended ${dateText(m.to.date)} (${levelText("usd", m.to.total)}). Latest week: ${dateText(m.to.date)}.</p>`
+      ? `<p class="trend-base" id="trend-base">From week ended ${dateText(m.from.date)} (${levelText("usd", m.from.total)}) to week ended ${dateText(m.to.date)} (${levelText("usd", m.to.total)}).</p>`
       : "";
     return `<div class="trend-inner" data-state="${m.state || "missing"}">
-      <div class="panel-label">RBI dollars over the last ${m.weeks} weeks</div>
       <div class="trend-verdict" id="trend-verdict"><span class="trend-label">${m.label || ""}</span>${amount}</div>
-      <p class="trend-say" id="trend-say">${m.sentence || ""}</p>
       ${weeks ? `<ul class="trend-weeks" id="trend-weeks">
       ${weeks}
       </ul>` : ""}
@@ -252,5 +248,5 @@
     </div>`;
   }
 
-  return { build, render, buildTrend, renderTrend, dateText, levelText, changeText, FIELDS, TREND_WEEKS };
+  return { build, render, whenText, buildTrend, renderTrend, dateText, levelText, changeText, FIELDS, TREND_WEEKS };
 });

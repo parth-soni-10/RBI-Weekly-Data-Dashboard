@@ -79,14 +79,16 @@ test("one record alone has no change to report", () => {
   assert.equal(partial.lines.find(row => row.label === "Gold reserves").text, "no figure for this week");
 });
 
-test("the baked card carries the label, the words and both dates", () => {
+test("the baked card carries the label, the words and one date pair for the whole card", () => {
   const html = injectSnapshot(template, JSON.stringify(data));
   const block = html.match(/<!-- chg:start -->([\s\S]*?)<!-- chg:end -->/);
   assert.ok(block, "the card has its generated block in index.html");
   const latest = data.records.at(-1);
   const previous = data.records.at(-2);
   assert.match(block[1], /<span class="chg-what">Foreign exchange reserves<\/span>: (up|down|no change)/);
-  assert.match(block[1], new RegExp(`<time datetime="${latest.date}">${dateText(latest.date)}</time>`));
-  assert.match(block[1], new RegExp(`<time datetime="${previous.date}">${dateText(previous.date)}</time>`));
+  assert.doesNotMatch(block[1], /chg-date/, "the date pair is not repeated under every line");
+  const when = html.match(/<div class="chg-when" id="chg-when">([^<]*)<\/div>/);
+  assert.ok(when, "the card has its date-pair subtitle");
+  assert.equal(when[1], `${dateText(latest.date)} vs ${dateText(previous.date)}`);
   assert.doesNotMatch(block[1], /Loading the committed week/, "the placeholder never survives a bake");
 });

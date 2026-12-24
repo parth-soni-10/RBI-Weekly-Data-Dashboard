@@ -350,7 +350,6 @@ ${JSON.stringify(schema, null, 2)}
 
 <main class="doc-wrap" id="main-content">
   <article class="doc-card">
-    <p class="doc-eyebrow">Weekly · RBI WSS</p>
     <h1>India's foreign-exchange reserves, week ended ${longDate(record.date)}</h1>
     <p class="doc-lede">${esc(summary)}</p>
 
@@ -535,7 +534,6 @@ ${JSON.stringify(schema, null, 2)}
 
 <main class="doc-wrap" id="main-content">
   <article class="doc-card">
-    <p class="doc-eyebrow">This week · RBI WSS</p>
     <h1>India's foreign-exchange reserves this week</h1>
     <p class="doc-lede">
       This page always shows the newest week in the dashboard's data: the week ended
