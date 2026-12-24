@@ -310,7 +310,6 @@
   margin: 1.5rem 0 0;
   padding: 0.85rem 1rem;
   border: 1px solid var(--border);
-  border-left: 3px solid var(--brand);
   border-radius: var(--r2);
   background: var(--surface2);
 }

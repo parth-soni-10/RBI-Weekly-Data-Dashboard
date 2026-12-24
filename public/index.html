@@ -260,7 +260,6 @@
       <li class="chg"><span class="chg-line"><span class="chg-what">Nifty 50</span>: up 223 points to 25,922</span></li>
     <!-- chg:end -->
     </ul>
-    <p class="chg-note">Two dated RBI Weekly Statistical Supplement observations. Only figures with a reading for both weeks are compared; a figure with no reading for the week says so.</p>
   </div>
   <details class="about-data" id="about-data">
     <summary>About this data</summary>
@@ -277,18 +276,11 @@
   </section>
     </div>
   </details>
-  <!-- Weekly summary is populated from the saved snapshot after data loads. -->
-  <div id="weekly-summary" class="weekly-summary">
-    <div class="panel-label">Latest RBI WSS snapshot</div>
-    <p id="weekly-summary-text" aria-live="polite">Latest WSS observation, week ended 11 December 2026: foreign-exchange reserves were USD 7,02,042 million and gold holdings were USD 95,379 million. The dashboard displays each observation with its reporting date; other series may have separate source dates.</p>
-    <div class="dl-row mt1">
-      <button class="dl" data-click="dlCSV(tab)"><i data-lucide="download"></i> Download all weeks (CSV)</button>
-    </div>
-  </div>
   <div class="fetch-panel">
     <div class="panel-label">Data: saved snapshot, rewritten by a scheduled job every Friday</div>
     <div class="data-vintage" id="data-vintage">Showing the last saved snapshot.</div>
     <button class="btn" id="start-btn" data-click="reloadData"><i data-lucide="rotate-cw"></i> Reload data</button>
+    <button class="dl" data-click="dlCSV(tab)"><i data-lucide="download"></i> Download all weeks (CSV)</button>
     <details class="pipe-log">
       <summary>Pipeline log</summary>
       <div id="log-box" aria-live="polite"></div>
@@ -702,7 +694,7 @@
 <div class="section" id="sec-peers">
   <div class="note-strip">
     <i data-lucide="globe" aria-hidden="true"></i>
-    <div><strong>What this compares:</strong> the size and the direction of total reserves for four large economies. It does not compare the strength of their currencies or economies - the reserves are held in different currencies and assets, and each country reports in US dollars at its own exchange rates. One indicator and one annual interval for all four (World Bank WDI), so the lines are comparable in the way the numbers allow and no more.</div>
+    <div><strong>What this compares:</strong> the size and the direction of total reserves for four large economies. It does not compare the strength of their currencies or economies: each country holds different currencies and assets and reports in US dollars at its own exchange rates. All four figures come from one World Bank series (WDI), once a year.</div>
   </div>
   <div class="tbl-intro">
     <p><strong>Total reserves including gold, USD billion, end of year.</strong> India, Brazil, China and Russia all report this series to the World Bank on the same annual interval. A gap means the World Bank has no value for that country and year; the line is not filled in.</p>
@@ -931,13 +923,13 @@
       <table>
         <thead><tr><th scope="col">Document</th><th scope="col">Period</th><th scope="col"><span class="sr-only">Download</span></th></tr></thead>
         <tbody>
-          <tr><td class="date-cell">Receipt &amp; Payment Account (Audited) - FY 2019-20</td><td>27 Mar - 31 Mar 2020</td><td><a class="dl" href="https://pmcares.gov.in/assets/pdf/Audited%20Statement.pdf" target="_blank" rel="noopener"><i data-lucide="download"></i>PDF</a></td></tr>
-          <tr><td class="date-cell">Receipt &amp; Payment Account (Audited) - FY 2020-21</td><td>Apr 2020 - Mar 2021</td><td><a class="dl" href="https://pmcares.gov.in/assets/pdf/Audited_Statement_2020_21.pdf" target="_blank" rel="noopener"><i data-lucide="download"></i>PDF</a></td></tr>
-          <tr><td class="date-cell">Receipt &amp; Payment Account (Audited) - FY 2021-22</td><td>Apr 2021 - Mar 2022</td><td><a class="dl" href="https://pmcares.gov.in/assets/pdf/Audited_Statement_2021_22.pdf" target="_blank" rel="noopener"><i data-lucide="download"></i>PDF</a></td></tr>
-          <tr><td class="date-cell">Receipt &amp; Payment Account (Audited) - FY 2022-23</td><td>Apr 2022 - Mar 2023</td><td><a class="dl" href="https://pmcares.gov.in/assets/pdf/Audited_Statement_2022_23.pdf" target="_blank" rel="noopener"><i data-lucide="download"></i>PDF</a></td></tr>
-          <tr><td class="date-cell">Receipt &amp; Payment Account (Audited) - FY 2023-24</td><td>Apr 2023 - Mar 2024</td><td><a class="dl" href="https://pmcares.gov.in/assets/pdf/Audited_Statement_2023_24.pdf" target="_blank" rel="noopener"><i data-lucide="download"></i>PDF</a></td></tr>
-          <tr><td class="date-cell">Receipt &amp; Payment Account (Audited) - FY 2024-25</td><td>Apr 2024 - Mar 2025</td><td><a class="dl" href="https://pmcares.gov.in/assets/pdf/Audited_Statement_2024_25.pdf" target="_blank" rel="noopener"><i data-lucide="download"></i>PDF</a></td></tr>
-          <tr><td class="date-cell">PM CARES Trust Deed</td><td>Registered 27 Mar 2020</td><td><a class="dl" href="https://pmcares.gov.in/assets/pdf/Trust_Deed.pdf" target="_blank" rel="noopener"><i data-lucide="download"></i>PDF</a></td></tr>
+          <tr class="row-link"><td class="date-cell">Receipt &amp; Payment Account (Audited) - FY 2019-20</td><td>27 Mar - 31 Mar 2020</td><td><a class="dl" href="https://pmcares.gov.in/assets/pdf/Audited%20Statement.pdf" target="_blank" rel="noopener"><i data-lucide="download"></i>PDF</a></td></tr>
+          <tr class="row-link"><td class="date-cell">Receipt &amp; Payment Account (Audited) - FY 2020-21</td><td>Apr 2020 - Mar 2021</td><td><a class="dl" href="https://pmcares.gov.in/assets/pdf/Audited_Statement_2020_21.pdf" target="_blank" rel="noopener"><i data-lucide="download"></i>PDF</a></td></tr>
+          <tr class="row-link"><td class="date-cell">Receipt &amp; Payment Account (Audited) - FY 2021-22</td><td>Apr 2021 - Mar 2022</td><td><a class="dl" href="https://pmcares.gov.in/assets/pdf/Audited_Statement_2021_22.pdf" target="_blank" rel="noopener"><i data-lucide="download"></i>PDF</a></td></tr>
+          <tr class="row-link"><td class="date-cell">Receipt &amp; Payment Account (Audited) - FY 2022-23</td><td>Apr 2022 - Mar 2023</td><td><a class="dl" href="https://pmcares.gov.in/assets/pdf/Audited_Statement_2022_23.pdf" target="_blank" rel="noopener"><i data-lucide="download"></i>PDF</a></td></tr>
+          <tr class="row-link"><td class="date-cell">Receipt &amp; Payment Account (Audited) - FY 2023-24</td><td>Apr 2023 - Mar 2024</td><td><a class="dl" href="https://pmcares.gov.in/assets/pdf/Audited_Statement_2023_24.pdf" target="_blank" rel="noopener"><i data-lucide="download"></i>PDF</a></td></tr>
+          <tr class="row-link"><td class="date-cell">Receipt &amp; Payment Account (Audited) - FY 2024-25</td><td>Apr 2024 - Mar 2025</td><td><a class="dl" href="https://pmcares.gov.in/assets/pdf/Audited_Statement_2024_25.pdf" target="_blank" rel="noopener"><i data-lucide="download"></i>PDF</a></td></tr>
+          <tr class="row-link"><td class="date-cell">PM CARES Trust Deed</td><td>Registered 27 Mar 2020</td><td><a class="dl" href="https://pmcares.gov.in/assets/pdf/Trust_Deed.pdf" target="_blank" rel="noopener"><i data-lucide="download"></i>PDF</a></td></tr>
         </tbody>
       </table>
     </div>

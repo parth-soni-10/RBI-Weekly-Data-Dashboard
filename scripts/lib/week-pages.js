@@ -308,6 +308,7 @@ ${JSON.stringify(schema, null, 2)}
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/pages.css">
 <script src="/theme-init.js"></script>
@@ -390,11 +391,6 @@ ${rows}
       <a href="/">the dashboard</a> puts this week next to the rupee, the indexes and the macro series.
     </p>
 
-    <p class="doc-note">
-      <strong>Independent project.</strong> This page is a transcription of public RBI data, not an RBI
-      publication or an endorsement by it. No redistribution licence is asserted.
-    </p>
-
     ${pager ? `<p class="doc-pager">${pager}</p>` : ""}
     <a class="doc-back" href="/">Open the dashboard</a>
   </article>
@@ -402,7 +398,7 @@ ${rows}
 
 <footer class="doc-footer">
   <div class="doc-footer-inner">
-    <span>Independent project. Not an RBI publication.</span>
+    <span>Independent project. Not an RBI publication. No redistribution licence is asserted.</span>
     <a href="/about">About</a>
     <a href="/contact">Contact</a>
     <a href="/privacy">Privacy</a>
@@ -439,14 +435,14 @@ function buildThisWeekPage(record, previous = null, { siteUrl = DEFAULT_SITE, re
   const summary = summaryFor(record, previous, yearAgo(sorted, record.date), sorted[0]);
   const modified = datePart(dataUpdatedAt) || published;
 
+  // One week alone has no move to state, so the lede says why. A week with a
+  // previous week leaves the move to the paragraph below, which states it once.
   const delta = record.total_usd != null && previous && previous.total_usd != null
     ? Number(record.total_usd) - Number(previous.total_usd)
     : null;
-  const moveLine = delta == null
-    ? "This is the first week in the series, so there is no previous week to compare with."
-    : delta === 0
-      ? "Reserves were unchanged from the week before."
-      : `Reserves ${delta < 0 ? "fell by" : "rose by"} US$${num(Math.abs(delta))} million from the week before.`;
+  const soloNote = delta == null
+    ? " This is the first week in the series, so there is no previous week to compare with."
+    : "";
 
   const facts = COMPONENTS.map(
     (component) =>
@@ -507,6 +503,7 @@ ${JSON.stringify(schema, null, 2)}
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/pages.css">
 <script src="/theme-init.js"></script>
@@ -538,7 +535,7 @@ ${JSON.stringify(schema, null, 2)}
     <p class="doc-lede">
       This page always shows the newest week in the dashboard's data: the week ended
       <strong>${longDate(record.date)}</strong>, which RBI released on
-      <strong>${longDate(published)}</strong>. ${moveLine}
+      <strong>${longDate(published)}</strong>.${soloNote}
     </p>
 
     <ul class="doc-facts">
@@ -560,18 +557,13 @@ ${facts}
     </p>
     <pre class="doc-snippet" tabindex="0"><code>${esc(iframeSnippet(siteUrl))}</code></pre>
 
-    <p class="doc-note">
-      <strong>Independent project.</strong> This page is a transcription of public RBI data, not an RBI
-      publication or an endorsement by it. No redistribution licence is asserted.
-    </p>
-
     <a class="doc-back" href="/">Open the dashboard</a>
   </article>
 </main>
 
 <footer class="doc-footer">
   <div class="doc-footer-inner">
-    <span>Independent project. Not an RBI publication.</span>
+    <span>Independent project. Not an RBI publication. No redistribution licence is asserted.</span>
     <a href="/about">About</a>
     <a href="/contact">Contact</a>
     <a href="/privacy">Privacy</a>
