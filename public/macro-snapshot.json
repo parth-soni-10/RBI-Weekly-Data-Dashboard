@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-25T05:35:46.227Z",
+  "fetched_at": "2026-12-25T05:44:59.502Z",
   "generated_by": "scripts/snapshot/snapshot-macro.js",
   "note": "Committed by the weekly GitHub Action (refresh-data.yml). A source marked stale kept its last good copy; fetched_at says when that copy was taken.",
   "sources": {
@@ -7,10 +7,10 @@
       "label": "FPI equity and debt flows (NSDL)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-25T05:35:27.256Z",
+      "fetched_at": "2026-12-25T05:44:43.260Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-25T05:35:27.502Z",
+        "fetched_at": "2026-12-25T05:44:43.525Z",
         "source": "NSDL FPI daily flows",
         "status": "ok",
         "as_of_date": "2026-12-24",
@@ -22,10 +22,10 @@
       "label": "FII/DII daily flow history (NSDL + NSE)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-25T05:35:27.502Z",
+      "fetched_at": "2026-12-25T05:44:43.525Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-25T05:35:28.050Z",
+        "fetched_at": "2026-12-25T05:44:44.049Z",
         "source": "NSDL Monthly (FII split) + NSE fii-dii (DII)",
         "status": "ok",
         "as_of_date": "2026-12-24",
@@ -209,10 +209,10 @@
       "label": "RBI forward book (RBI Bulletin)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-25T05:35:28.050Z",
+      "fetched_at": "2026-12-25T05:44:44.049Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-25T05:35:29.166Z",
+        "fetched_at": "2026-12-25T05:44:44.879Z",
         "source": "RBI Bulletin Table 4A (monthly) - cross-checked to Half-Yearly FX Reserves Reports",
         "status": "ok",
         "month": "2026-09",
@@ -555,7 +555,7 @@
             "source": "RBI Bulletin Table 4A (Maturity Breakdown of Outstanding Forwards), as on September 30, 2026 (auto-appended)"
           }
         ],
-        "live_checked_at": "2026-12-25T05:35:29.166Z",
+        "live_checked_at": "2026-12-25T05:44:44.879Z",
         "updated_live": false,
         "stopped_reason": null,
         "note": "RBI's net forward position, month-end, USD bn (signed): net assets while long, net liabilities while short. Month-end figures come from the RBI Bulletin's Current Statistics table 4A (Maturity Breakdown of Outstanding Forwards); scripts/fetch/update-fwd-monthly.js folds new months into the committed series, and this endpoint also live-checks the newest table. Mar/Sep points are cross-checked to RBI's Half-Yearly FX Reserves Reports. RBI publishes no currency split, so there is no separate euro forward figure."
@@ -565,10 +565,10 @@
       "label": "10-year G-Sec yield (RBI/FBIL) and repo path",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-25T05:35:29.166Z",
+      "fetched_at": "2026-12-25T05:44:44.879Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-25T05:35:37.170Z",
+        "fetched_at": "2026-12-25T05:44:52.884Z",
         "source_yield": "RBI Current Statistics - 10-Year G-Sec Par Yield (FBIL)",
         "gsec_10y_yield_pct": 7.2,
         "gsec_10y_date": "2026-12-11",
@@ -761,10 +761,10 @@
       "label": "GST receipts (GSTN monthly statistics)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-25T05:35:37.170Z",
+      "fetched_at": "2026-12-25T05:44:52.884Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-25T05:35:37.171Z",
+        "fetched_at": "2026-12-25T05:44:52.885Z",
         "status": "ok",
         "month": "2026-11",
         "gst_cr": 216548,
@@ -903,10 +903,10 @@
       "label": "Fear & Greed composite (Yahoo + NSDL)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-25T05:35:38.684Z",
+      "fetched_at": "2026-12-25T05:44:54.189Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-25T05:35:41.904Z",
+        "fetched_at": "2026-12-25T05:44:55.173Z",
         "source": "Yahoo Finance (^NSEI, ^INDIAVIX, NIFTYSMLCAP250.NS, USDINR=X) + NSDL FPI flows (server-side)",
         "score": 73,
         "label": "Greed",
@@ -964,10 +964,10 @@
       "label": "World Bank QEDS borrower ranking",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-25T05:35:41.904Z",
+      "fetched_at": "2026-12-25T05:44:55.174Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-25T05:35:42.002Z",
+        "fetched_at": "2026-12-25T05:44:55.252Z",
         "source": "World Bank Quarterly External Debt Statistics, SDDS+GDDS (gross external debt position, all sectors, USD) + WDI reserves (FI.RES.TOTL.CD)",
         "source_url": "https://api.worldbank.org/v2/country/all/indicator/DT.DOD.DECT.CD.AR.US?format=json&source=22&mrnev=1",
         "indicator": "DT.DOD.DECT.CD.AR.US / DT.DOD.DECT.CD.TL.US + FI.RES.TOTL.CD",
@@ -2123,10 +2123,10 @@
       "label": "Crude imports and prices (PPAC + Yahoo)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-25T05:35:42.003Z",
+      "fetched_at": "2026-12-25T05:44:55.253Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-25T05:35:45.853Z",
+        "fetched_at": "2026-12-25T05:44:59.265Z",
         "live_prices": {
           "brent": 90.8,
           "brent_date": "2026-12-24",
@@ -5333,7 +5333,7 @@
             100.62,
             100.62,
             100.62,
-            100.32
+            100.17
           ],
           "dates": [
             "2026-11-25",
@@ -5415,7 +5415,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-25T05:35:45.854Z",
+      "fetched_at": "2026-12-25T05:44:59.265Z",
       "stale": false,
       "stale_reason": null
     },
@@ -5906,7 +5906,7 @@
             99.91,
             99.91,
             99.91,
-            99.61
+            99.47
           ],
           "dates": [
             "2026-09-24",
@@ -6117,7 +6117,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-25T05:35:45.926Z",
+      "fetched_at": "2026-12-25T05:44:59.328Z",
       "stale": false,
       "stale_reason": null
     },
@@ -7070,7 +7070,7 @@
             98.75,
             98.75,
             98.75,
-            98.46
+            98.31
           ],
           "dates": [
             "2026-06-24",
@@ -7479,7 +7479,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-25T05:35:45.967Z",
+      "fetched_at": "2026-12-25T05:44:59.384Z",
       "stale": false,
       "stale_reason": null
     },
@@ -9331,7 +9331,7 @@
             95.41,
             95.41,
             95.41,
-            95.12
+            94.98
           ],
           "dates": [
             "2025-12-26",
@@ -10126,7 +10126,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-25T05:35:46.022Z",
+      "fetched_at": "2026-12-25T05:44:59.442Z",
       "stale": false,
       "stale_reason": null
     }
