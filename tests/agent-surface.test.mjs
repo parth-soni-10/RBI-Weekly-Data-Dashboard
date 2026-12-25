@@ -384,6 +384,10 @@ test("the 404 page points at the machine-readable files", async () => {
   assert.ok(html.includes('href="/sitemap.xml"'));
   assert.ok(html.includes('href="/llms.txt"'));
   assert.match(html, /noindex/);
+  // Without an icon link the browser asks for /favicon.ico, which answers 404
+  // and puts a failed request in the console of the one page that must not
+  // look broken.
+  assert.match(html, /<link rel="icon"[^>]*href="\/icons\/icon-192\.png"/, "the 404 page names an icon");
 });
 
 test("the sitemap lists every published page, including one dated page per week", async () => {
