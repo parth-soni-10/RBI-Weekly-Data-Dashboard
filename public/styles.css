@@ -1099,3 +1099,15 @@ tbody tr:active{background:var(--row-latest)}
   .pm-reel{padding:1rem .8rem .4rem}
   .pm-reel .fw-host{--fw-h:214px;--fw-gap:70px}
 }
+
+/* Windows High Contrast / forced colors replaces the custom backgrounds, so a
+   selected nav link or tab needs a system-color outline to stay marked. */
+@media (forced-colors: active){
+  .nav-link.active, .nav-link[aria-current="page"],
+  .tab.on, .tab[aria-pressed="true"]{
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .tab-row[data-rubber-segment] .tab.on{background:Highlight;color:HighlightText}
+  .nav-links .nav-link.active{border:1px solid Highlight}
+}
