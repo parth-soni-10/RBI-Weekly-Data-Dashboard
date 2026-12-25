@@ -1003,9 +1003,17 @@ function toggleMacro(){
    against a timeout (a permission prompt can hang - notably headless or
    first-visit), falling back to a hidden textarea + execCommand. The button
    label confirms briefly either way. */
+function pulseConfirm(btn){
+  if(!btn || !btn.classList || typeof btn.classList.add !== 'function') return;
+  btn.classList.remove('confirm-pulse');
+  if(typeof btn.offsetWidth === 'number'){ void btn.offsetWidth; /* restart the animation */ }
+  btn.classList.add('confirm-pulse');
+  setTimeout(() => btn.classList.remove('confirm-pulse'), 240);
+}
 function copyCsvText(csv, btn){
   const done = ok => {
     if(!btn) return;
+    if(ok) pulseConfirm(btn);
     const label = ok ? 'Copied ✓' : 'Copy failed';
     // "Copy CSV" -> "Copied ✓" is a second label, not a second button: the kit
     // cross-fades the two and travels between their widths. It owns the box
@@ -3100,6 +3108,7 @@ async function shareDashboard(){
     if(b){
       b.innerHTML = '<i data-lucide="check"></i><span>Copied</span>';
       if(window.lucide) lucide.createIcons({ nameAttr: 'data-lucide' });
+      pulseConfirm(b);
       setTimeout(() => { b.innerHTML = '<i data-lucide="share-2"></i><span>Share</span>'; if(window.lucide) lucide.createIcons({ nameAttr: 'data-lucide' }); }, 1400);
     }
   } catch(e){ /* clipboard unavailable - nothing to do */ }

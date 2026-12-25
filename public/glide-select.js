@@ -457,6 +457,9 @@
       align = r.left + this.menu.offsetWidth > window.innerWidth - 8 ? 'right' : 'left';
     }
     this.menu.dataset.align = align;
+    // Grow from the corner nearest the trigger: never from the middle.
+    this.menu.style.setProperty('--gs-origin',
+      (side === 'top' ? 'bottom' : 'top') + ' ' + (align === 'right' ? 'right' : 'left'));
   };
 
   GlideSelect.prototype.open = function (viaKey) {
