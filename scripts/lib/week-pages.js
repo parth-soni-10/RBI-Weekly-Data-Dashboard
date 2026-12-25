@@ -635,6 +635,7 @@ function buildWeekEmbed(record, previous = null, { siteUrl = DEFAULT_SITE } = {}
 <meta name="color-scheme" content="dark light">
 <meta name="description" content="${esc(embedDescriptionFor(record))}">
 <link rel="stylesheet" href="/embed/this-week.css">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 </head>
 <body>
 <main class="wed" aria-label="India's foreign-exchange reserves, week ended ${longDate(record.date)}">

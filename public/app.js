@@ -2863,9 +2863,25 @@ function hashSave(){
 
 function hashLoad(instant){
   const h = location.hash.replace(/^#/, '');
-  if(!h) return;
+  if(!h){
+    // Back or Forward to the bare address: restore the dashboard and keep the
+    // address clean, so the next Back still works.
+    const active = document.querySelector('.section.active');
+    if(active && active.id !== 'sec-dashboard'){
+      const link = navLinkFor('dashboard');
+      if(link) showSection('dashboard', link, { focus: false, instant: instant === true });
+      try { history.replaceState(null, '', location.pathname + location.search); } catch(_) {}
+    }
+    return;
+  }
   const params = {};
   h.split('&').forEach(kv => { const [k,v] = kv.split('='); if(k && v) params[k] = v; });
+  // Read a shared comparison pair before opening the tab, so the first
+  // render and the hash written back both carry the pair.
+  if(params.cmp){
+    const m = decodeURIComponent(String(params.cmp)).match(/^(\d{4}-\d{2}-\d{2})>(\d{4}-\d{2}-\d{2})$/);
+    if(m){ cmpFrom = m[1]; cmpTo = m[2]; }
+  }
   // The links this looks for used to be found through an `onclick` attribute
   // (`showSection('table',…)`). The CSP pass moved the handlers into data-click
   // with bare identifiers (`showSection(table,$el)`), so every one of these
@@ -2897,12 +2913,6 @@ function hashLoad(instant){
     });
     if(records.length) rebuildCharts();
   }
-  if(params.cmp){
-    // '>' arrives percent-encoded (%3E) when the hash is set via location.hash
-    // or copied through the address bar - decode before matching.
-    const m = decodeURIComponent(String(params.cmp)).match(/^(\d{4}-\d{2}-\d{2})>(\d{4}-\d{2}-\d{2})$/);
-    if(m){ cmpFrom = m[1]; cmpTo = m[2]; }
-  }
 }
 
 // Initial wiring on page load. boot.js starts this file after the first paint,
@@ -2912,10 +2922,6 @@ function onReady(fn) {
   if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', fn);
   else fn();
 }
-
-onReady(() => {
-  try { hashLoad(true); } catch(_) {}
-});
 
 // A hash the browser applies without reloading - a deep link pasted into the
 // address bar, Back and Forward between sections - reaches the same path as a
@@ -4847,3 +4853,11 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenus
     }
   });
 })();
+
+// Initial deep link: run at the very end, after every binding hashLoad() reads
+// (cmpFrom, cmpTo, peersIO) is past its let declaration. Before this call
+// moved here, a boot on #tab=peers or #tab=compare threw on a let still in its
+// temporal dead zone, so the peers chart or the &cmp= pair never loaded.
+onReady(() => {
+  try { hashLoad(true); } catch(_) {}
+});

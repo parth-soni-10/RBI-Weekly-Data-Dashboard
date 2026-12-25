@@ -176,9 +176,11 @@ test("the embed shows the key figures with no script, no controls and a link bac
   if (latest.usd_inr != null) assert.ok(html.includes(num(latest.usd_inr, 2)), "rupee figure");
   if (latest.nifty != null) assert.ok(html.includes(num(latest.nifty, 1)), "nifty figure");
 
-  // The one asset is the embed's own small stylesheet, not the site's.
+  // The one stylesheet is the embed's own small one, not the site's; the only
+  // other link is the site icon, so the browser never asks for a missing
+  // /favicon.ico and logs a 404.
   const links = [...html.matchAll(/<link[^>]+href="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(links, ["/embed/this-week.css"]);
+  assert.deepEqual(links, ["/embed/this-week.css", "/icons/icon-192.png"]);
   const css = fs.readFileSync(path.join(ROOT, "public", "embed", "this-week.css"), "utf8");
   assert.ok(css.length < 4000, `the embed stylesheet is ${css.length} bytes`);
 });
