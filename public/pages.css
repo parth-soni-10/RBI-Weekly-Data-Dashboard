@@ -504,7 +504,8 @@
   .doc-header,
   .doc-nav,
   .doc-breadcrumb,
-  .doc-footer {
+  .doc-footer,
+  .doc-back {
     display: none;
   }
 
@@ -512,5 +513,22 @@
     border: 0;
     box-shadow: none;
     padding: 0;
+  }
+
+  .doc-card h1,
+  .doc-card h2,
+  .doc-card h3 {
+    break-after: avoid;
+  }
+
+  .doc-card p,
+  .doc-card li {
+    orphans: 3;
+    widows: 3;
+  }
+
+  .doc-facts,
+  .doc-faq {
+    break-inside: avoid;
   }
 }

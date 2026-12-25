@@ -63,3 +63,10 @@ h1 { margin: 0.5rem 0 0; font-size: 1.375rem; letter-spacing: -0.01em; }
 p { margin: 0.75rem 0 0; color: var(--muted); }
 a { color: var(--accent); }
 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+@media print {
+  body { display: block; padding: 0; background: #fff; color: #111; }
+  main { max-width: none; padding: 0; border: 0; border-radius: 0; background: #fff; text-align: left; }
+  .code { color: #111; }
+  p { color: #444; }
+}
