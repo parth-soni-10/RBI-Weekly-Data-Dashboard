@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import weekPages from "../scripts/build/make-week-pages.js";
 import dates from "../scripts/lib/sitemap-dates.js";
 
-const { buildThisWeekPage, buildWeekEmbed, buildSitemap, publicationOf, iframeSnippet, EMBED_SIZE, THIS_WEEK, EMBED_WEEK } = weekPages;
+const { buildWeekPage, buildThisWeekPage, buildWeekEmbed, buildSitemap, publicationOf, iframeSnippet, EMBED_SIZE, THIS_WEEK, EMBED_WEEK } = weekPages;
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const data = JSON.parse(fs.readFileSync(path.join(ROOT, "public", "rbi-data.json"), "utf8"));
@@ -132,6 +132,28 @@ test("the page's own date is the Dublin day of the snapshot, the same rule as th
   const html = buildThisWeekPage(latest, previous, { records, dataUpdatedAt: data.data_updated_at });
   const expected = dates.datePart(data.data_updated_at) || publicationOf(latest.date);
   assert.equal(JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])["@graph"][0].dateModified, expected);
+});
+
+test("the dated page, this-week and the embed each carry their own description", () => {
+  const desc = (html) => (html.match(/<meta name="description" content="([^"]*)">/) || [])[1];
+  const dated = buildWeekPage(latest, previous, { records });
+  const tw = buildThisWeekPage(latest, previous, { records, dataUpdatedAt: data.data_updated_at });
+  const em = buildWeekEmbed(latest, previous);
+  const ds = [desc(dated), desc(tw), desc(em)];
+  for (const d of ds) assert.ok(d && d.length <= 160, `description length ${d && d.length}`);
+  assert.equal(new Set(ds).size, 3, "no two pages share a description");
+  assert.ok(ds[1].includes(num(latest.total_usd)), "this-week description carries the figure");
+  assert.ok(ds[2].includes(num(latest.total_usd)), "embed description carries the figure");
+
+  // A record with no total still gives three short, distinct descriptions.
+  const bare = { date: latest.date, total_usd: null };
+  const b = [
+    desc(buildWeekPage(bare, null)),
+    desc(buildThisWeekPage(bare, null, { records: [bare] })),
+    desc(buildWeekEmbed(bare, null)),
+  ];
+  for (const d of b) assert.ok(d && d.length <= 160, `null-total description length ${d && d.length}`);
+  assert.equal(new Set(b).size, 3, "null-total descriptions are distinct too");
 });
 
 test("the embed shows the key figures with no script, no controls and a link back", () => {

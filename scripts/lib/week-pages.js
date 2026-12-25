@@ -162,6 +162,30 @@ function metaDescriptionFor(record, previous) {
   return `India's forex reserves ${move} US$${num(total)} million in the week ended ${asOn}, per RBI's WSS released ${released}.`;
 }
 
+/** The description for /this-week: the same week as the dated page, told as the
+ *  page that always follows the newest week, so the two indexable pages never
+ *  carry the same snippet. */
+function thisWeekDescriptionFor(record) {
+  const asOn = shortDate(record.date);
+  const released = shortDate(publicationOf(record.date));
+  const total = record.total_usd;
+  if (total == null) {
+    return `This page always shows the newest week: India's foreign-exchange reserves for the week ended ${asOn}, released ${released}.`;
+  }
+  return `This page always shows the newest week: India's forex reserves were US$${num(total)} million in the week ended ${asOn}, released ${released}.`;
+}
+
+/** The description for /embed/this-week, which is a block of figures, not the
+ *  report - its own sentence so no two pages share a description. */
+function embedDescriptionFor(record) {
+  const asOn = shortDate(record.date);
+  const total = record.total_usd;
+  if (total == null) {
+    return `Embeddable figures: India's foreign-exchange reserves for the week ended ${asOn}, from RBI's Weekly Statistical Supplement.`;
+  }
+  return `Embeddable figures: India's forex reserves were US$${num(total)} million in the week ended ${asOn}, with gold, USD/INR and Nifty 50.`;
+}
+
 /** The body of /forex-reserves/<date>: figures first, sources after. */
 function buildWeekPage(record, previous = null, { siteUrl = DEFAULT_SITE, records = [] } = {}) {
   const base = site(siteUrl);
@@ -428,7 +452,7 @@ function buildThisWeekPage(record, previous = null, { siteUrl = DEFAULT_SITE, re
   const published = publicationOf(record.date);
   const totalBn = record.total_usd == null ? null : record.total_usd / 1000;
   const title = `Forex reserves this week: US$${num(totalBn, 1)}B, week ended ${shortDate(record.date)}`;
-  const description = metaDescriptionFor(record, previous);
+  const description = thisWeekDescriptionFor(record);
   const sorted = (records.length ? records : [record])
     .filter((row) => row && row.date)
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -609,7 +633,7 @@ function buildWeekEmbed(record, previous = null, { siteUrl = DEFAULT_SITE } = {}
 <title>India forex reserves, week ended ${shortDate(record.date)}</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="color-scheme" content="dark light">
-<meta name="description" content="${esc(metaDescriptionFor(record, previous))}">
+<meta name="description" content="${esc(embedDescriptionFor(record))}">
 <link rel="stylesheet" href="/embed/this-week.css">
 </head>
 <body>
