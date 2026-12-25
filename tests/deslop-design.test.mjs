@@ -88,7 +88,7 @@ test("long chart and table notes sit behind a disclosure, and the visible note i
 });
 
 test("the week-changes card states the date pair once, not under every line", () => {
-  assert.match(html, /<div class="chg-when" id="chg-when">11 Dec 2026 vs 4 Dec 2026<\/div>/);
+  assert.match(html, /<div class="chg-when" id="chg-when">18 Dec 2026 vs 11 Dec 2026<\/div>/);
   assert.match(styles, /\.chg-when\{display:block;margin-top:\.25rem;font-size:12px;color:var\(--ink3\);font-family:var\(--mono\);letter-spacing:-\.01em\}/);
   assert.doesNotMatch(weekChanges, /chg-date/);
   assert.match(weekChanges, /function whenText\(model\)/);
@@ -144,7 +144,7 @@ test("the 10-point UI check: repeated copy is deleted", () => {
 });
 
 test("the 10-point UI check: doc pages preload the first-screen font so it cannot reflow the text", () => {
-  for (const rel of ["public/about.html", "public/contact.html", "public/privacy.html", "public/this-week.html", "public/forex-reserves/2026-12-11.html"]) {
+  for (const rel of ["public/about.html", "public/contact.html", "public/privacy.html", "public/this-week.html", "public/forex-reserves/2026-12-18.html"]) {
     assert.match(read(rel), /<link rel="preload" href="\/?fonts\/inter-latin\.woff2" as="font" type="font\/woff2" crossorigin>/, `${rel} preloads Inter`);
   }
   assert.match(weekPages, /<link rel="preload" href="\/fonts\/inter-latin\.woff2" as="font" type="font\/woff2" crossorigin>\n<link rel="stylesheet" href="\/styles.css">/, "the generator writes the preload");

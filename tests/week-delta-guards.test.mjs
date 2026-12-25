@@ -37,14 +37,16 @@ function buildHelpers() {
   const document = { getElementById: () => null };
   const fmtLine = app.match(/^const fmt = .*;$/m);
   const hasLine = app.match(/^const hasFigure = .*;$/m);
-  assert.ok(fmtLine && hasLine, "fmt and hasFigure are in app.js");
+  const dayLine = app.match(/^const fmtDay = .*;$/m);
+  assert.ok(fmtLine && hasLine && dayLine, "fmt, hasFigure and fmtDay are in app.js");
   const code = [
     fmtLine[0],
     hasLine[0],
+    dayLine[0],
     grabBlock(app, "function weekDelta(") + ";",
     grabBlock(app, "function fmtD(") + ";",
     grabBlock(app, "const fmtDate = s => {") + ";",
-    "return { fmtD, weekDelta, hasFigure };",
+    "return { fmtD, weekDelta, hasFigure, fmt, fmtDate };",
   ].join("\n");
   return new Function("document", code)(document);
 }
@@ -62,6 +64,18 @@ test("fmtD and weekDelta print no figure or null for missing values", () => {
   assert.equal(api.weekDelta(NaN, 100), null);
   assert.equal(api.weekDelta(100, 90), 10);
   assert.equal(api.weekDelta(92.4499, 93.295, 2), -0.85);
+});
+
+test("number and date formatters are cached, and print the same strings", () => {
+  const api = buildHelpers();
+  assert.equal(api.fmt(702042), "7,02,042", "Indian grouping") ;
+  assert.equal(api.fmt(92.746, 2), "92.75");
+  assert.equal(api.fmt(null), "-");
+  assert.equal(api.fmtDate("2026-12-11"), "11 Dec 2026");
+  assert.equal(api.fmtDate("not a date"), "-");
+  assert.equal(api.fmt(1234), api.fmt(1234), "the same formatter is reused");
+  assert.ok(api.fmt._date, "the date formatter is cached on first use");
+  assert.doesNotMatch(app, /new Intl\.NumberFormat\([^)]*\)\)\.format/, "no per-call number formatter on a hot path");
 });
 
 test("the KPI delta block guards each value and no longer subtracts with || 0", () => {

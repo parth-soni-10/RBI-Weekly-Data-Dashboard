@@ -59,16 +59,16 @@ test("three falling weeks with real readings say RBI sold dollars", () => {
 
 test("mixed weeks with the latest real readings say mixed and list every weekly move", () => {
   // Latest four weeks in rbi-data.json:
-  // 20 Nov 2026: 700,898 -> 27 Nov: 699,390 -> 4 Dec: 698,588 -> 11 Dec: 702,042
+  // 27 Nov 2026: 699,390 -> 4 Dec: 698,588 -> 11 Dec: 702,042 -> 18 Dec: 700,869
   const model = buildTrend(data.records);
   assert.equal(model.state, "mixed");
   assert.equal(model.label, "Mixed: RBI sold dollars in 2 of 3 weeks");
-  assert.equal(model.amountText, "+$1.14 billion net");
+  assert.equal(model.amountText, "+$1.48 billion net");
   assert.equal(model.sentence, "Reserves fell in 2 of 3 weeks and rose in 1 of 3 weeks, so the 3 weeks were mixed and there is no single buy or sell verdict.");
-  assert.deepEqual(model.changes.map((c) => c.text), ["down $1.51 billion", "down $802 million", "up $3.45 billion"]);
-  assert.deepEqual(model.changes.map((c) => c.direction), ["down", "down", "up"]);
-  assert.equal(model.from.date, "2026-11-20");
-  assert.equal(model.to.date, "2026-12-11");
+  assert.deepEqual(model.changes.map((c) => c.text), ["down $802 million", "up $3.45 billion", "down $1.17 billion"]);
+  assert.deepEqual(model.changes.map((c) => c.direction), ["down", "up", "down"]);
+  assert.equal(model.from.date, "2026-11-27");
+  assert.equal(model.to.date, "2026-12-18");
   const html = renderTrend(model);
   assert.match(html, /data-state="mixed"/);
   assert.match(html, /Mixed: RBI sold dollars in 2 of 3 weeks/);
@@ -76,8 +76,8 @@ test("mixed weeks with the latest real readings say mixed and list every weekly 
   assert.doesNotMatch(html, /class="panel-label"/, "no eyebrow above the verdict");
   assert.doesNotMatch(html, /trend-say/, "the verdict is not repeated in a subtitle");
   assert.doesNotMatch(html, /Latest week:/, "the newest week is already the last list item");
-  assert.match(html, /From week ended 20 Nov 2026 \(\$700\.9 billion\) to week ended 11 Dec 2026 \(\$702\.0 billion\)\./);
-  for (const date of ["2026-11-27", "2026-12-04", "2026-12-11"]) {
+  assert.match(html, /From week ended 27 Nov 2026 \(\$699\.4 billion\) to week ended 18 Dec 2026 \(\$700\.9 billion\)\./);
+  for (const date of ["2026-12-04", "2026-12-11", "2026-12-18"]) {
     assert.match(html, new RegExp(`<time datetime="${date}">${dateText(date)}</time>`));
   }
 });
@@ -108,9 +108,9 @@ test("the baked KPI in index.html carries the same verdict as the committed data
   const block = html.match(/<!-- trend:start -->([\s\S]*?)<!-- trend:end -->/);
   assert.ok(block, "the KPI has its generated block in index.html");
   assert.match(block[1], /Mixed: RBI sold dollars in 2 of 3 weeks/);
-  assert.match(block[1], /\+ \$1\.14 billion net|\+\$1\.14 billion net/);
-  assert.match(block[1], /<time datetime="2026-12-11">11 Dec 2026<\/time>/);
-  assert.match(block[1], /down \$1\.51 billion/);
+  assert.match(block[1], /\+ \$1\.48 billion net|\+\$1\.48 billion net/);
+  assert.match(block[1], /<time datetime="2026-12-18">18 Dec 2026<\/time>/);
+  assert.match(block[1], /down \$1\.17 billion/);
   assert.match(block[1], /up \$3\.45 billion/);
   assert.doesNotMatch(block[1], /Loading the committed week/, "no placeholder survives a bake");
 });
