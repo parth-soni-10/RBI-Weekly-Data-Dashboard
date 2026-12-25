@@ -96,12 +96,19 @@ test("the oldest week invents no move", () => {
 });
 
 test("the long-horizon sentence is a year-on-year figure only when the history has a year", () => {
+  // With 52 weekly readings the newest week has a matching week a year earlier.
   const newest = buildWeekPage(latest, previous, { records });
-  const change = Number(latest.total_usd) - Number(earliest.total_usd);
+  assert.match(newest, /Compared with a year earlier, total reserves are up US\$4,259 million\./);
+
+  // With only six weeks in the file, the same page says it is comparing
+  // against the start of the series, not a year earlier.
+  const short = records.slice(-6);
+  const shortHtml = buildWeekPage(latest, previous, { records: short });
+  const change = Number(latest.total_usd) - Number(short[0].total_usd);
   const dir = change > 0 ? "up" : "down";
   assert.match(
-    newest,
-    new RegExp(`Since ${longDate(earliest.date)}, the start of this series, total reserves are ${dir} US\\$${num(Math.abs(change))} million\\.`),
+    shortHtml,
+    new RegExp(`Since ${longDate(short[0].date)}, the start of this series, total reserves are ${dir} US\\$${num(Math.abs(change))} million\\.`),
     "with under a year of history the comparison says so instead of pretending"
   );
 

@@ -231,7 +231,11 @@ function initHeaderShadow(){
 }
 initHeaderShadow();
 
-const fmt = (n,d=0) => n==null ? '-' : Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+/* One cached formatter per decimal count. Constructing Intl.NumberFormat on
+   every call was the top scripting cost on the home page load (Lighthouse
+   bootup-time put fmt() at tens of ms per run): every KPI, table cell and
+   delta went through a fresh formatter. */
+const fmt = (() => { const c = new Map(); return (n, d=0) => { if (n == null) return '-'; let f = c.get(d); if (!f) { f = new Intl.NumberFormat('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d }); c.set(d, f); } return f.format(Number(n)); }; })();
 const hasFigure = v => v != null && Number.isFinite(Number(v));
 function weekDelta(cur, prev, dec){
   if(!hasFigure(cur) || !hasFigure(prev)) return null;
@@ -252,11 +256,12 @@ const escHtml = v => String(v == null ? '' : v).replace(/[&<>"']/g,
 /* Only a real date is formatted. Anything else renders as the dashboard's
    empty-value dash instead of being echoed back verbatim, which is what made a
    record whose "date" was markup executable before. */
+const fmtDay = d => (fmt._date || (fmt._date = new Intl.DateTimeFormat('en-IN', { day:'numeric', month:'short', year:'numeric' }))).format(d);
 const fmtDate = s => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s == null ? '' : s)); // ISO day, optional time
   const d = m ? new Date(+m[1], +m[2]-1, +m[3]) : null;
   return d && !isNaN(d.getTime())
-    ? d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})
+    ? fmtDay(d)
     : '-';
 };
 
@@ -4340,7 +4345,7 @@ function updatePrintVintage(){
   if(!el) return;
   const L = records.length ? records[records.length - 1] : null;
   el.textContent = 'RBI Weekly Dashboard · data as on ' + (L ? fmtDate(L.date) : '-') +
-    ' · printed ' + new Date().toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' }) +
+    ' · printed ' + fmtDay(new Date()) +
     ' · rbi.org.in';
 }
 
