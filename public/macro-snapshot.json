@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-25T05:44:59.502Z",
+  "fetched_at": "2026-12-25T22:37:34.697Z",
   "generated_by": "scripts/snapshot/snapshot-macro.js",
   "note": "Committed by the weekly GitHub Action (refresh-data.yml). A source marked stale kept its last good copy; fetched_at says when that copy was taken.",
   "sources": {
@@ -836,12 +836,12 @@
     },
     "reer": {
       "label": "Rupee REER (BIS broad basket)",
-      "status": "error",
-      "stale": true,
-      "fetched_at": "2026-12-21T23:15:01.272Z",
-      "stale_reason": "Rupee REER (BIS broad basket) could not reach its source: HTTP 503 on https://stats.bis.org/api/v1/data/WS_EER/M.R.B.IN?format=csv&startPeriod=2024-01",
+      "status": "ok",
+      "stale": false,
+      "fetched_at": "2026-12-25T22:37:26.208Z",
+      "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-21T23:15:01.796Z",
+        "fetched_at": "2026-12-25T22:37:34.696Z",
         "source": "BIS broad REER, India (64 economies, CPI-based)",
         "basis": "BIS broad basket - not RBI's 36-country index",
         "status": "ok",

@@ -20,6 +20,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
+import { deflateRawSync } from "node:zlib";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(import.meta.url);
@@ -39,7 +40,14 @@ const httpStub = {
           const body = servedPages[key];
           return { ok: false, status: servedStatus[key], text: async () => body };
         }
-        return { text: async () => servedPages[key] };
+        const page = servedPages[key];
+        if (Buffer.isBuffer(page)) {
+          return {
+            text: async () => page.toString("utf8"),
+            arrayBuffer: async () => page.buffer.slice(page.byteOffset, page.byteOffset + page.byteLength),
+          };
+        }
+        return { text: async () => page };
       }
     }
     throw new Error("stub: no page for " + url);
@@ -132,6 +140,80 @@ test("an empty BIS body yields no REER series, never a made-up one", async () =>
   assert.equal(body.status, "unavailable");
   assert.equal(body.latest, null);
   assert.deepEqual(body.reer_36, []);
+});
+
+// The stats.bis.org API answered HTTP 503 for every route from 21 December
+// 2026. The same series is still published as a bulk zip on the BIS data
+// portal, so the handler reads the India real-broad row from that file.
+const BIS_BULK_CSV = [
+  "FREQ,Frequency,EER_TYPE,Type,EER_BASKET,Basket,REF_AREA,Reference area,TIME_FORMAT,Time Format,COLLECTION,Collection Indicator,TITLE_TS,Series,2026-09,2026-10,2026-11",
+  "M,Monthly,N,Nominal,B,Broad (64 economies),IN,India,,,A,Average,India - Nominal - Broad,2026-09,90.10,91.20,92.30",
+  "M,Monthly,R,Real,B,Broad (64 economies),IN,India,,,A,Average,India - Real - Broad (64 economies),M:R:B:IN,90.15,90.91,93.76",
+  "M,Monthly,R,Real,N,Narrow (27 economies),IN,India,,,A,Average,India - Real - Narrow,2026-09,91.00,91.50,94.00",
+].join("\n");
+
+/** A one-entry deflated zip, the same shape as the BIS bulk file. */
+function storedZip(name, text) {
+  const nameBuf = Buffer.from(name, "utf8");
+  const raw = Buffer.from(text, "utf8");
+  const data = deflateRawSync(raw);
+  const local = Buffer.alloc(30);
+  local.writeUInt32LE(0x04034b50, 0);
+  local.writeUInt16LE(20, 4);
+  local.writeUInt16LE(8, 8);
+  local.writeUInt32LE(data.length, 18);
+  local.writeUInt32LE(raw.length, 22);
+  local.writeUInt16LE(nameBuf.length, 26);
+  const central = Buffer.alloc(46);
+  central.writeUInt32LE(0x02014b50, 0);
+  central.writeUInt16LE(20, 4);
+  central.writeUInt16LE(20, 6);
+  central.writeUInt16LE(8, 10);
+  central.writeUInt32LE(data.length, 20);
+  central.writeUInt32LE(raw.length, 24);
+  central.writeUInt16LE(nameBuf.length, 28);
+  const body = Buffer.concat([local, nameBuf, data]);
+  const cdOffset = body.length;
+  const cd = Buffer.concat([central, nameBuf]);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(1, 8);
+  eocd.writeUInt16LE(1, 10);
+  eocd.writeUInt32LE(cd.length, 12);
+  eocd.writeUInt32LE(cdOffset, 16);
+  return Buffer.concat([body, cd, eocd]);
+}
+
+test("BIS bulk wide CSV parses the India real-broad monthly row only", () => {
+  const points = reer.parseBisBulkCsv(BIS_BULK_CSV);
+  assert.deepEqual(points, [
+    { date: "2026-09", value: 90.15 },
+    { date: "2026-10", value: 90.91 },
+    { date: "2026-11", value: 93.76 },
+  ]);
+});
+
+test("when the BIS API is down, REER falls back to the BIS bulk file", async () => {
+  serve({ "https://stats.bis.org/api/v1/data/WS_EER/M.R.B.IN": "<html>503</html>" });
+  servedStatus["https://stats.bis.org/api/v1/data/WS_EER/M.R.B.IN"] = 503;
+  servedPages["https://data.bis.org/static/bulk/WS_EER_csv_col.zip"] = storedZip("WS_EER_csv_col.csv", BIS_BULK_CSV);
+  const body = JSON.parse((await reer.handler()).body);
+  assert.equal(body.status, "ok");
+  assert.equal(body.error, undefined);
+  assert.equal(body.latest, 93.76);
+  assert.equal(body.latest_date, "2026-11");
+  assert.equal(body.reer_36.length, 3);
+});
+
+test("when both BIS routes fail, REER stays unavailable with the reason", async () => {
+  serve({ "https://stats.bis.org/api/v1/data/WS_EER/M.R.B.IN": "<html>503</html>" });
+  servedStatus["https://stats.bis.org/api/v1/data/WS_EER/M.R.B.IN"] = 503;
+  servedPages["https://data.bis.org/static/bulk/WS_EER_csv_col.zip"] = "<html>503</html>";
+  servedStatus["https://data.bis.org/static/bulk/WS_EER_csv_col.zip"] = 503;
+  const body = JSON.parse((await reer.handler()).body);
+  assert.equal(body.status, "unavailable");
+  assert.equal(body.latest, null);
+  assert.match(body.error, /HTTP 503/);
 });
 
 test("RBI Current Statistics gives the FBIL 10-year yield and the repo rate", async () => {
