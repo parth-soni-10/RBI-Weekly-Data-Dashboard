@@ -1111,3 +1111,27 @@ tbody tr:active{background:var(--row-latest)}
   .tab-row[data-rubber-segment] .tab.on{background:Highlight;color:HighlightText}
   .nav-links .nav-link.active{border:1px solid Highlight}
 }
+
+/* ─── 25 UI details: short, state-only effects (120-250 ms) ─────────────
+   All four animate transform, opacity, filter or stroke only, so none moves
+   layout. The global prefers-reduced-motion rule above cuts their duration
+   to 0.01 ms. */
+/* 5. Origin-aware menus: Export and More open from their own top-right corner. */
+.xmenu[open] .xmenu-panel,.head-more[open] .head-more-panel{
+  transform-origin: top right;
+  animation: menuGrow .16s var(--ease-out) both;
+}
+@keyframes menuGrow{from{opacity:0;transform:translateY(-4px) scale(.96)}to{opacity:1;transform:none}}
+/* 8. Blurred icon swap: theme and share icons blur in when the state changes. */
+#theme-toggle .lucide,#share-btn .lucide{animation:iconSwap .18s var(--ease-out) both}
+@keyframes iconSwap{from{opacity:0;filter:blur(3px);transform:scale(.85)}to{opacity:1;filter:blur(0);transform:none}}
+/* 18. Checkmark draw: the Share button's check draws itself after a copy. */
+#share-btn .lucide-check path{
+  stroke-dasharray:30;stroke-dashoffset:30;
+  animation:checkDraw .22s var(--ease-out) forwards;
+}
+@keyframes checkDraw{to{stroke-dashoffset:0}}
+/* 6. Pulse to confirm: a copied CSV button and the Share button give one
+   small pulse where the click happened. */
+.btn.confirm-pulse,.tab.confirm-pulse{animation:confirmPulse .2s var(--ease-out)}
+@keyframes confirmPulse{0%{transform:none}45%{transform:scale(1.04)}100%{transform:none}}
