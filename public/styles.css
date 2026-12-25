@@ -167,17 +167,32 @@ a{color:var(--brand)}
    window.print() on the active tab: header chrome, logs, buttons and
    interactive bits drop out, cards keep their borders, charts print at a
    fixed height, and each card avoids being split across pages. */
+/* One explicit page margin for every printed sheet: without it Chrome's
+   0.4in default and page.pdf's zero margin gave different left/top offsets. */
+@page{size:auto;margin:12mm}
 @media print{
-  header,#mini-bar,.fetch-panel,.nav-toggle,#log-box,details,.dl-row,.theme-toggle,.head-actions,.skip-link,#toast-zone,.new-week-badge,#macro-trends,#sentiment-row,.chart-actions,.range-row{display:none!important}
-  .print-vintage{display:block!important;position:fixed;bottom:.4rem;left:0;right:0;text-align:center;font-family:var(--mono);font-size:12px;color:#555;border-top:1px solid #ccc;padding-top:.3rem}
+  header,#mini-bar,.fetch-panel,.nav-toggle,#log-box,details,.dl-row,.theme-toggle,.head-actions,.skip-link,#toast-zone,.new-week-badge,#macro-trends,#sentiment-row,.chart-actions,.range-row,.footer-links,.src-links{display:none!important}
+  /* Above-the-fold reveal marks must not hide the rest of the report in print. */
+  .reveal-ready [data-reveal]{opacity:1!important;transform:none!important;transition:none!important}
+  .print-vintage{display:block!important;position:static;margin-top:1rem;text-align:center;font-family:var(--mono);font-size:12px;color:#555;border-top:1px solid #ccc;padding-top:.3rem;break-inside:avoid}
   body{background:#fff;color:#111}
   .section{display:none;padding:0;max-width:none}
   .section.active{display:block}
   #charts{grid-template-columns:1fr}
-  .chart-card,.mc,.mex,.mctx,.macro-context,.tbl-wrap,.crude-hl,.tbl-intro{box-shadow:none;border-color:#ccc;break-inside:avoid}
+  .chart-card,.mc,.mex,.mctx,.macro-context,.crude-hl,.tbl-intro,.chg-card{box-shadow:none;border-color:#ccc;break-inside:avoid}
+  .tbl-wrap{box-shadow:none;border-color:#ccc;overflow:visible;break-inside:auto}
+  .tbl-scroll{overflow:visible}
+  .tbl-scroll table{min-width:0}
+  .tbl-scroll thead th{position:static}
+  table{break-inside:auto}
+  thead{display:table-header-group}
+  tfoot{display:table-footer-group}
+  tr{break-inside:avoid}
+  h1,h2,h3,h4,.panel-label,.chart-title{break-after:avoid}
+  p,li{orphans:3;widows:3}
   .mc:hover,.mex:hover,.mctx:hover,.chart-card:hover{box-shadow:none}
   .chart-wrap,.chart-wrap.tall,.chart-wrap.wide,.chart-wrap.compact{height:190px}
-  footer{border-top:1px solid #ccc;margin-top:1rem}
+  footer{border-top:1px solid #ccc;margin-top:1rem;padding:0;max-width:none}
   a{color:#111;text-decoration:none}
 }
 
