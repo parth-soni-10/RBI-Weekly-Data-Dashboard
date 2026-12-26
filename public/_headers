@@ -51,15 +51,18 @@
 #
 #   • `! Content-Security-Policy` detaches the site-wide policy, then the embed
 #     gets its own: `frame-ancestors *` because that is the whole point of an
-#     embed, and `script-src 'none'` because Cloudflare appends its analytics
-#     beacon to HTML on the way out (measured on the live site: `no-transform`
-#     below does NOT stop that injection). The tag may appear; it cannot run.
-#     Turning the tag itself off is a dashboard action, not a repo one.
+#     embed, and a script policy that allows only Cloudflare's injected
+#     analytics beacon - Cloudflare appends its beacon to HTML on the way out
+#     (measured on the live site: `no-transform` below does NOT stop that
+#     injection). `script-src` names only static.cloudflareinsights.com (the
+#     embed's own markup ships no script, and 'self' is not allowed), and
+#     `connect-src` names only cloudflareinsights.com (the one request the
+#     beacon makes). Nothing else in the policy is relaxed.
 #   • `no-transform` still says the payload should be served as committed.
 /embed/*
   ! Content-Security-Policy
   Cache-Control: public, max-age=600, no-transform
-  Content-Security-Policy: default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors *; base-uri 'self'; form-action 'none'
+  Content-Security-Policy: default-src 'self'; script-src https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; connect-src https://cloudflareinsights.com; frame-ancestors *; base-uri 'self'; form-action 'none'
 
 # Long-cache the vendored libraries and the icons (they change only with a
 # deploy).
