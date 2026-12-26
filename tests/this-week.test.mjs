@@ -204,18 +204,21 @@ test("the sitemap lists /this-week with the Dublin day of the snapshot", () => {
 
 /* ─── item 140 ─────────────────────────────────────────────────────────── */
 
-// (a) The embed's promise is "no script". Cloudflare appends its analytics
-// beacon to HTML on the way out, and `no-transform` is the documented way to
-// tell a proxy not to touch the payload - so the /embed/* rule must carry it.
-// `script-src 'none'` is the second lock, and `frame-ancestors *` is what lets
-// another site frame the block at all.
+// (a) Cloudflare appends its analytics beacon to HTML on the way out, and
+// `no-transform` is the documented way to tell a proxy not to touch the
+// payload - so the /embed/* rule must carry it. The embed ships no script of
+// its own; its CSP allows only Cloudflare's injected beacon script and the one
+// request that beacon makes, and `frame-ancestors *` is what lets another site
+// frame the block at all.
 test("the embed path tells Cloudflare not to change the bytes", () => {
   const rule = headerRule(readPublic("_headers"), "/embed/*");
   assert.ok(rule, "public/_headers has a /embed/* rule");
+  const csp = (rule.headers["content-security-policy"] || "").split(";").map((part) => part.trim());
 
   assert.match(rule.headers["cache-control"] || "", /no-transform/, "the payload may not be transformed");
-  assert.match(rule.headers["content-security-policy"] || "", /script-src 'none'/, "nothing may run in the embed");
-  assert.match(rule.headers["content-security-policy"] || "", /frame-ancestors \*/, "any site may frame it");
+  assert.ok(csp.includes("script-src https://static.cloudflareinsights.com"), "only the Cloudflare beacon script may run in the embed");
+  assert.ok(csp.includes("connect-src https://cloudflareinsights.com"), "only the beacon's own request may leave the page");
+  assert.ok(csp.includes("frame-ancestors *"), "any site may frame it");
 
   // Pages joins the headers of every matching rule and lets `!` remove an
   // earlier one, so the embed's policy only wins because this rule comes second
