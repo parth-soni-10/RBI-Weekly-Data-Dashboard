@@ -3113,7 +3113,43 @@ async function shareDashboard(){
     }
   } catch(e){ /* clipboard unavailable - nothing to do */ }
 }
-function printDashboard(){ window.print(); }
+/* Data loads the page has started and the Print button waits for, so a saved
+   PDF carries the figures that were still being fetched when Print was clicked.
+   A load is removed as soon as it settles; the wait is bounded so a slow
+   network never holds the print dialog forever. */
+const PRINT_LOADS = new Set();
+function trackLoad(promise){
+  if(!promise || typeof promise.then !== 'function') return promise;
+  PRINT_LOADS.add(promise);
+  const done = () => PRINT_LOADS.delete(promise);
+  promise.then(done, done);
+  return promise;
+}
+function printWait(promise){
+  return Promise.race([
+    Promise.allSettled([promise]),
+    new Promise(r => setTimeout(r, 8000)),
+  ]);
+}
+async function printDashboard(){
+  const active = document.querySelector('.section.active');
+  const activeId = active ? active.id : '';
+  // 1. Let the page's own data loads finish first.
+  if(PRINT_LOADS.size) await printWait(Promise.allSettled(Array.from(PRINT_LOADS)));
+  // 2. A tab with its own loader: the peers file, the crude figures or the
+  //    Compare defaults, fetched before the preview is taken.
+  if(activeId === 'sec-peers' && typeof loadPeers === 'function') await printWait(loadPeers());
+  if(activeId === 'sec-compare' || activeId === 'sec-crude'){
+    try { await loadTabs(); } catch(_){}
+    if(activeId === 'sec-compare' && records.length){ cmpEnsureDefaults(); fillCompareSelects(); renderCompare(); }
+    if(activeId === 'sec-crude' && typeof renderCrudeSection === 'function') await printWait(renderCrudeSection().catch(()=>{}));
+  }
+  // 3. Draw every chart that was still waiting for the screen, then print.
+  if(typeof ChartGate !== 'undefined' && typeof ChartGate.flushAll === 'function'){
+    await ChartGate.flushAll();
+  }
+  window.print();
+}
 
 /* PWA wiring: register the offline service worker (secure contexts only),
    surface the browser install prompt as a header button, and reveal
@@ -4411,7 +4447,7 @@ const PEERS = [
   { iso3:'RUS', name:'Russia', color:'#8b9bb4' },
 ];
 const peerHidden = {};
-let peersData = null, peersAsked = false, peersChart = null, peersIO = null;
+let peersData = null, peersAsked = false, peersPromise = null, peersChart = null, peersIO = null;
 
 function armPeers(){
   const el = document.getElementById('cPeers');
@@ -4426,15 +4462,16 @@ function armPeers(){
 }
 
 function loadPeers(){
-  if(peersAsked) return;
+  if(peersAsked) return peersPromise || Promise.resolve();
   peersAsked = true;
-  fetch('reserves-peers.json', { cache:'no-store' })
+  peersPromise = fetch('reserves-peers.json', { cache:'no-store' })
     .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
     .then(data => { peersData = data; drawPeers(); })
     .catch(error => {
       console.warn('Reserves vs peers: the data file could not be loaded:', error);
       setChartEmpty('cPeers', 'peers-empty', true);
     });
+  return peersPromise;
 }
 
 function drawPeers(){
@@ -4537,9 +4574,9 @@ onReady(() => {
   initMotionObservers();
   updatePrintVintage();
   mountTableStepper();
-  loadMacroData();
-  loadFngHistory();
-  startFetch(true);
+  trackLoad(loadMacroData());
+  trackLoad(loadFngHistory());
+  trackLoad(startFetch(true));
 });
 
 /* ===== PM CARES FUND - curated year-by-year data =====

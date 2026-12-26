@@ -192,6 +192,9 @@ a{color:var(--brand)}
   p,li{orphans:3;widows:3}
   .mc:hover,.mex:hover,.mctx:hover,.chart-card:hover{box-shadow:none}
   .chart-wrap,.chart-wrap.tall,.chart-wrap.wide,.chart-wrap.compact{height:190px}
+  /* A canvas drawn at screen width is wider than its printed card at some
+     viewports once the chart paints before print; fit it to the box. */
+  .chart-wrap canvas{width:100%!important;height:100%!important}
   footer{border-top:1px solid #ccc;margin-top:1rem;padding:0;max-width:none}
   a{color:#111;text-decoration:none}
 }

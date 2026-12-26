@@ -60,7 +60,7 @@ async function renderCrudeSection() {
   }
 
   // ── Daily BPD chart ───────────────────────────────────────
-  if (chartGate('crude-daily', document.getElementById('crudeDaily'), () => { renderCrudeSection().catch(()=>{}); }) && document.getElementById('crudeDaily') && daily.length) {
+  if (chartGate('crude-daily', document.getElementById('crudeDaily'), () => renderCrudeSection().catch(()=>{})) && document.getElementById('crudeDaily') && daily.length) {
     if (crudeCharts['crudeDaily']) crudeCharts['crudeDaily'].destroy();
     crudeCharts['crudeDaily'] = new Chart(document.getElementById('crudeDaily'), {
       type: 'line',
@@ -88,7 +88,7 @@ async function renderCrudeSection() {
   }
 
   // ── Prices chart (historical from TankerMap + live from Yahoo) ───
-  if (chartGate('crude-prices', document.getElementById('crudePrices'), () => { renderCrudeSection().catch(()=>{}); }) && document.getElementById('crudePrices') && daily.length) {
+  if (chartGate('crude-prices', document.getElementById('crudePrices'), () => renderCrudeSection().catch(()=>{})) && document.getElementById('crudePrices') && daily.length) {
     if (crudeCharts['crudePrices']) crudeCharts['crudePrices'].destroy();
     const brentData = daily.map(d => d.brent_price);
     const wtiData   = daily.map(d => d.wti_price);
@@ -123,7 +123,7 @@ async function renderCrudeSection() {
 
   // ── Port arrivals chart ───────────────────────────────────
   const portVals = Object.values(c.ports);
-  if (chartGate('crude-ports', document.getElementById('crudePorts'), () => { renderCrudeSection().catch(()=>{}); }) && document.getElementById('crudePorts') && portVals.length) {
+  if (chartGate('crude-ports', document.getElementById('crudePorts'), () => renderCrudeSection().catch(()=>{})) && document.getElementById('crudePorts') && portVals.length) {
     if (crudeCharts['crudePorts']) crudeCharts['crudePorts'].destroy();
     crudeCharts['crudePorts'] = new Chart(document.getElementById('crudePorts'), {
       type: 'bar',
@@ -143,7 +143,7 @@ async function renderCrudeSection() {
   }
 
   // ── Vessel class pie ──────────────────────────────────────
-  if (chartGate('crude-vessels', document.getElementById('crudeVessels'), () => { renderCrudeSection().catch(()=>{}); }) && document.getElementById('crudeVessels') && c.tankers.length) {
+  if (chartGate('crude-vessels', document.getElementById('crudeVessels'), () => renderCrudeSection().catch(()=>{})) && document.getElementById('crudeVessels') && c.tankers.length) {
     const counts = {};
     c.tankers.forEach(v => {
       const cls = (v.vessel_class || v.class || 'Other').toUpperCase();

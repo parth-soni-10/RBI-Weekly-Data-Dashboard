@@ -28,6 +28,11 @@
  *     reader has not scrolled to yet must still get an image. It takes the
  *     chart's own renderer as a second argument, so a click that lands before
  *     anything was queued still draws instead of doing nothing.
+ *   • flushAll() draws every waiting chart now, for print and Save as PDF: a
+ *     canvas that was never scrolled into view would otherwise print empty.
+ *     beforeprint calls it, the Print button awaits it, and a chart queued
+ *     while print media is active draws at once. Elements in a hidden tab are
+ *     skipped (they are not printed) and stay queued for when their tab opens.
  */
 (function (root, factory) {
   const api = factory(root);
@@ -40,6 +45,7 @@
   const MARGIN = "250px 0px";
 
   let request = null;            // the one in-flight library request
+  let printMode = false;         // true between beforeprint and afterprint
   let observer = null;           // one observer for every waiting canvas
   const waiting = new Map();     // canvas element -> key
   const queued = new Map();      // key -> { el, run }
@@ -136,9 +142,26 @@
   /* True when the library is ready and the caller may draw now. False means
      `run` is queued: it will be called when `el` comes into view (or at once,
      on a browser with no IntersectionObserver). */
+  function printWanted() {
+    if (printMode) return true;
+    try {
+      return typeof root.matchMedia === "function" && root.matchMedia("print").matches;
+    } catch (_) { return false; }
+  }
+
   function whenVisible(key, el, run) {
     if (!el || typeof run !== "function") return false;
     if (libReady()) return true;
+    if (printWanted()) {
+      // Print media is active: queue, then draw at once so a chart whose data
+      // arrives while the print preview is open still paints.
+      const previous = queued.get(key);
+      if (previous && previous.el !== el) waiting.delete(previous.el);
+      queued.set(key, { el: el, run: run });
+      waiting.set(el, key);
+      flushAll().catch(function () {});
+      return false;
+    }
     if (typeof root.IntersectionObserver !== "function") {
       load().then(function () {
         try { run(); } catch (error) { warn("render: " + error.message); }
@@ -160,6 +183,11 @@
   function whenOnScreen(key, el, run) {
     if (!el || typeof run !== "function") return false;
     if (seen && seen.has(el)) return true;
+    if (printWanted()) {
+      if (seen) seen.add(el);
+      try { run(); } catch (error) { warn("render: " + error.message); }
+      return false;
+    }
     if (typeof root.IntersectionObserver !== "function") {
       try { run(); } catch (error) { warn("render: " + error.message); }
       return false;
@@ -183,6 +211,44 @@
     return false;
   }
 
+  /* Draw every waiting chart now - a print or Save as PDF must show the charts
+     below the fold that were never scrolled into view. A canvas with no layout
+     box (its tab is not open) is left queued: it is not printed and still
+     draws when its tab is opened. Renderers may return a promise (a chart fed
+     by a fetch), so the result settles only after they finish. */
+  function flushAll() {
+    const hidden = function (el) {
+      return !!(el && typeof el.getClientRects === "function" && el.getClientRects().length === 0);
+    };
+    const results = [];
+    const run = function (fn) {
+      try { results.push(Promise.resolve(fn()).catch(function (error) { warn("render: " + error.message); })); }
+      catch (error) { warn("render: " + error.message); }
+    };
+    onScreen.forEach(function (job, el) {
+      if (hidden(el)) return;
+      onScreen.delete(el);
+      if (seen) seen.add(el);
+      if (viewObserver && viewObserver.unobserve) viewObserver.unobserve(el);
+      run(job.run);
+    });
+    if (viewObserver && !onScreen.size) { viewObserver.disconnect(); viewObserver = null; }
+    const entries = [];
+    Array.from(queued.keys()).forEach(function (key) {
+      const entry = queued.get(key);
+      if (!entry || hidden(entry.el)) return;
+      const taken = take(entry.el);
+      if (taken) entries.push(taken);
+    });
+    if (!entries.length) {
+      return Promise.all(results).then(function () { return results.length; });
+    }
+    return load().then(function () {
+      entries.forEach(function (entry) { run(entry.run); });
+      return Promise.all(results).then(function () { return results.length; });
+    }).catch(function () { return results.length; });
+  }
+
   /* Run a hook once the library is there (the events plugin registers here). */
   function onLoad(hook) {
     if (typeof hook !== "function") return;
@@ -193,11 +259,35 @@
   /* How many canvases are still waiting - the state a test or a host reads. */
   function pending() { return queued.size; }
 
+  /* Print hooks: beforeprint flushes every waiting chart; afterprint clears the
+     flag. A browser that reports the print media query as it changes is
+     covered too, in case beforeprint is not fired. */
+  function beforePrint() {
+    printMode = true;
+    flushAll().catch(function () {});
+  }
+  function afterPrint() { printMode = false; }
+  if (typeof root.addEventListener === "function") {
+    root.addEventListener("beforeprint", beforePrint);
+    root.addEventListener("afterprint", afterPrint);
+    try {
+      if (typeof root.matchMedia === "function") {
+        const mql = root.matchMedia("print");
+        if (mql && typeof mql.addEventListener === "function") {
+          mql.addEventListener("change", function (event) {
+            if (event.matches) beforePrint(); else afterPrint();
+          });
+        }
+      }
+    } catch (_) { /* no print media query here */ }
+  }
+
   return {
     load: load,
     whenVisible: whenVisible,
     whenOnScreen: whenOnScreen,
     drawNow: drawNow,
+    flushAll: flushAll,
     onLoad: onLoad,
     pending: pending,
   };
