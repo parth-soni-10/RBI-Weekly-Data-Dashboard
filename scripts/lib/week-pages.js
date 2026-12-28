@@ -640,7 +640,7 @@ function buildWeekEmbed(record, previous = null, { siteUrl = DEFAULT_SITE } = {}
 <body>
 <main class="wed" aria-label="India's foreign-exchange reserves, week ended ${longDate(record.date)}">
   <p class="wed-week">Week ended <strong>${longDate(record.date)}</strong> · RBI released ${longDate(published)}</p>
-  <p class="wed-total">US$<strong>${num(totalBn, 1)}</strong>B ${move}</p>
+  <h1 class="wed-total">US$<strong>${num(totalBn, 1)}</strong>B ${move}</h1>
   <p class="wed-caption">India's foreign-exchange reserves</p>
   <div class="wed-grid">
     ${cell("Gold", record.gold_usd == null ? null : `US$${num(record.gold_usd / 1000, 1)}B`)}

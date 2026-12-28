@@ -42,13 +42,13 @@ html, body {
 }
 
 .wed {
-  padding: 0.85rem 0.95rem 0.7rem;
+  padding: 0.75rem 0.95rem 0.55rem;
   border-top: 3px solid var(--wed-up);
   min-height: 100%;
 }
 
 .wed-week {
-  margin: 0 0 0.45rem;
+  margin: 0 0 0.35rem;
   font-size: 12px;
   letter-spacing: 0.01em;
   color: var(--wed-dim);
@@ -59,6 +59,7 @@ html, body {
 .wed-total {
   margin: 0;
   font-size: 13px;
+  font-weight: 400;
   color: var(--wed-dim);
   font-variant-numeric: tabular-nums;
 }
@@ -86,7 +87,7 @@ html, body {
 .wed-change.flat { color: var(--wed-dim); background: var(--wed-line); }
 
 .wed-caption {
-  margin: 0.15rem 0 0.6rem;
+  margin: 0.1rem 0 0.45rem;
   font-size: 12px;
   color: var(--wed-dim);
 }
@@ -118,7 +119,7 @@ html, body {
 }
 
 .wed-foot {
-  margin: 0.65rem 0 0;
+  margin: 0.5rem 0 0;
   font-size: 12px;
 }
 

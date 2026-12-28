@@ -167,7 +167,8 @@ test("the embed shows the key figures with no script, no controls and a link bac
 
   assert.ok(html.includes(`href="https://rbiweeklydashboard.pages.dev/this-week"`), "links back to this week");
   assert.equal(meta(html, "robots"), "noindex,nofollow", "the fragment is not a search destination");
-  assert.equal((html.match(/<h1>/g) || []).length, 0, "no page heading in a block");
+  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, "one document heading names the block for assistive tech");
+  assert.match(html, /<h1 class="wed-total">US\$<strong>/, "the heading is the headline figure");
 
   assert.ok(html.includes(longDate(latest.date)), "says which week it shows");
   assert.ok(html.includes(longDate(publicationOf(latest.date))), "names the release date");
