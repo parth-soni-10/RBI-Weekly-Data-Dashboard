@@ -668,6 +668,11 @@ footer p{font-size:12px;color:var(--ink3);line-height:1.7;max-width:760px;font-f
   header.nav-open .nav-toggle span:nth-child(1){transform:translateY(6.5px) rotate(45deg)}
   header.nav-open .nav-toggle span:nth-child(2){opacity:0}
   header.nav-open .nav-toggle span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
+  /* The collapsed header puts More on the left, so anchoring the panel to its
+     right edge pushed Print (and Share) off the left of the viewport at 816 px
+     and on phones. Open it rightward from the button instead. */
+  .head-more-panel{left:0;right:auto}
+  .head-more[open] .head-more-panel{transform-origin:top left}
   .status-pill{order:2;margin-left:auto}
   .nav-links{
     order:5;width:100%;flex:1 1 100%;min-width:0;display:none;
