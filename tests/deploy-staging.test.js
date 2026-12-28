@@ -54,16 +54,64 @@ test("staging public/ produces the upload the Pages project expects", () => {
       assert.ok(!fs.existsSync(path.join(OUT, secret)), `${secret} is not uploaded`);
     }
 
-    // The upload is the packed one. This is the production path: the platform
-    // runs this script, so anything the pack step does has to happen here or
-    // the site keeps shipping the unminified sources.
-    const staged = fs.readFileSync(path.join(OUT, "app.js"), "utf8");
+    // The upload is the packed, versioned one. This is the production path:
+    // the platform runs this script, so anything the pack step does has to
+    // happen here or the site keeps shipping the unminified sources.
+    const files = fs.readdirSync(OUT);
+    const appName = files.find((name) => /^app\.[0-9a-f]{10}\.js$/.test(name));
+    assert.ok(appName, "app.js is staged with a content-hashed filename");
+    const staged = fs.readFileSync(path.join(OUT, appName), "utf8");
     const source = fs.readFileSync(path.join(ROOT, "public", "app.js"), "utf8");
     assert.ok(staged.length < source.length * 0.75, "app.js is minified before upload");
     assert.ok(!staged.includes("// "), "the staged app.js carries no line comments");
-    assert.ok(fs.existsSync(path.join(OUT, "site.css")), "the home page's one stylesheet is staged");
+    const siteName = files.find((name) => /^site\.[0-9a-f]{10}\.css$/.test(name));
+    assert.ok(siteName, "the home page's one stylesheet is staged with a content hash");
     const home = fs.readFileSync(path.join(OUT, "index.html"), "utf8");
     assert.equal((home.match(/rel="stylesheet"/g) || []).length, 1, "the home page has one blocking stylesheet");
+    assert.match(home, new RegExp(`<link rel="stylesheet" href="${siteName.replace(/\./g, "\\.")}">`), "the home page points at the hashed stylesheet");
+    assert.match(home, /<script src="boot\.[0-9a-f]{10}\.js" defer><\/script>/, "the boot loader is hashed too");
+    assert.doesNotMatch(home, /<!--/, "HTML comments are trimmed from the staged page");
+
+    // Everything a staged page or script loads by name exists under the name
+    // it now references: late tabs, the lazily loaded chart library, the 3D
+    // library, fonts, and every entry in the service worker shell.
+    const stagedBoot = files.find((name) => /^boot\./.test(name));
+    const boot = fs.readFileSync(path.join(OUT, stagedBoot), "utf8");
+    for (const ref of [...boot.matchAll(/"([a-z0-9.-]+\.[0-9a-f]{10}\.js)"/g)].map((m) => m[1])) {
+      assert.ok(files.includes(ref), `boot.js references the staged ${ref}`);
+    }
+    assert.match(staged, /TABS_SRC\s*=\s*"app-tabs\.[0-9a-f]{10}\.js"/, "the late tab loader points at the hashed chunk");
+    assert.ok(files.some((name) => /^app-tabs\.[0-9a-f]{10}\.js$/.test(name)), "app-tabs.js is staged hashed");
+    const gateName = files.find((name) => /^chart-gate\./.test(name));
+    const gate = fs.readFileSync(path.join(OUT, gateName), "utf8");
+    const chartLib = (gate.match(/vendor\/chart\.umd\.[0-9a-f]{10}\.js/) || [])[0];
+    assert.ok(chartLib && fs.existsSync(path.join(OUT, chartLib)), "chart-gate points at the hashed Chart.js file");
+    const threeLib = (staged.match(/vendor\/three\.min\.[0-9a-f]{10}\.js/) || [])[0];
+    assert.ok(threeLib && fs.existsSync(path.join(OUT, threeLib)), "app.js points at the hashed three.js file");
+    const siteCss = fs.readFileSync(path.join(OUT, siteName), "utf8");
+    for (const font of [...siteCss.matchAll(/url\((fonts\/[^)]+)\)/g)].map((m) => m[1])) {
+      assert.ok(fs.existsSync(path.join(OUT, font)), `site.css references the staged font ${font}`);
+      assert.match(font, /\.[0-9a-f]{10}\.woff2$/, "fonts are content-hashed");
+    }
+    const sw = fs.readFileSync(path.join(OUT, "sw.js"), "utf8");
+    assert.match(sw, /CACHE_VERSION\s*=\s*"rbi-dash-[0-9a-f]{10}"/, "the service worker cache version moves with the asset hashes");
+    for (const shellRef of [...sw.matchAll(/"\.\/([^"]+)"/g)].map((m) => m[1])) {
+      assert.ok(fs.existsSync(path.join(OUT, shellRef)), `sw.js precaches the staged ${shellRef}`);
+    }
+
+    // Hashed root CSS/JS get exact long-cache rules in the staged _headers;
+    // the source headers promise the same for the hashed fonts and vendor files.
+    const headers = fs.readFileSync(path.join(OUT, "_headers"), "utf8");
+    for (const name of files.filter((f) => /^[a-z0-9.-]+\.[0-9a-f]{10}\.(js|css)$/.test(f))) {
+      assert.ok(
+        headers.includes(`/${name}\n  Cache-Control: public, max-age=31536000, immutable`),
+        `_headers long-caches /${name}`
+      );
+    }
+    const sourceHeaders = fs.readFileSync(path.join(ROOT, "public", "_headers"), "utf8");
+    for (const dir of ["/fonts/*", "/vendor/*"]) {
+      assert.match(sourceHeaders, new RegExp(`${dir.replace("*", "\\*")}\\n\\s+Cache-Control: public, max-age=31536000, immutable`), `${dir} is immutable`);
+    }
   } finally {
     fs.rmSync(OUT, { recursive: true, force: true });
   }
