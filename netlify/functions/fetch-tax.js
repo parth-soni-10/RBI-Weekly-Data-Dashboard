@@ -30,10 +30,10 @@
 // CORS: open.
 
 const { get, UA: HTTP_UA } = require("./_utils/http");
-const { cacheHeaders } = require("./_utils/common");
+const { cacheHeaders, corsHeaders } = require("./_utils/common");
 const XLSX = require("node-xlsx");
 
-const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=86400" };
+const CORS = corsHeaders("public, max-age=86400");
 
 const SOURCE_URL = "https://tutorial.gst.gov.in/offlineutilities/gst_statistics/Gross_Net_Tax_collection.xlsx";
 const SOURCE_NAME = "GSTN monthly GST statistics (Gross_Net_Tax_collection.xlsx)";

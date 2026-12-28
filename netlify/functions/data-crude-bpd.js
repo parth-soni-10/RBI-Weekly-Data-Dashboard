@@ -16,13 +16,10 @@
 // successful price list.
 
 const { yahooLastClose } = require("./_utils/yahoo");
+const { corsHeaders } = require("./_utils/common");
 
-const CORS = {
-  "Access-Control-Allow-Origin":  "*",
-  "Access-Control-Allow-Methods": "GET,OPTIONS",
-  "Cache-Control":                 "public, max-age=300", // 5 min - prices move
-  "Content-Type":                  "application/json",
-};
+// 5 min - prices move.
+const CORS = corsHeaders("public, max-age=300", { methods: true });
 
 const yahooPrice = (symbol) => yahooLastClose(symbol, { timeoutMs: 6000 });
 

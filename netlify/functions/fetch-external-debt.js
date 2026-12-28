@@ -74,9 +74,9 @@
 // verified against the API) is served instead; never a hard failure.
 
 const { get } = require("./_utils/http");
-const { cacheHeaders } = require("./_utils/common");
+const { cacheHeaders, corsHeaders } = require("./_utils/common");
 
-const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=21600" };
+const CORS = corsHeaders("public, max-age=21600");
 
 const API_BASE = "https://api.worldbank.org/v2";
 // Gross external debt position, all sectors/maturities/instruments, USD:

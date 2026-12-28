@@ -8,6 +8,22 @@
 // `public/app.js` keeps its own copy of the formats on purpose: it runs in the
 // browser and cannot require a server module. That copy is the one exception.
 
+const { CACHEABLE_STATUSES } = require("./status.js");
+
+// One base for every JSON handler's open-CORS headers. The endpoint's own
+// Cache-Control (and the data-* endpoints' OPTIONS method list) extend it,
+// instead of every scraper writing the same JSON shape out again.
+const JSON_CORS_BASE = Object.freeze({
+  "Content-Type": "application/json",
+  "Access-Control-Allow-Origin": "*",
+});
+function corsHeaders(cacheControl = null, { methods = false } = {}) {
+  const headers = { ...JSON_CORS_BASE };
+  if (methods) headers["Access-Control-Allow-Methods"] = "GET,OPTIONS";
+  if (cacheControl) headers["Cache-Control"] = cacheControl;
+  return headers;
+}
+
 const YAHOO_CHART = "https://query1.finance.yahoo.com/v8/finance/chart/";
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -71,9 +87,8 @@ function formatDay(isoDate, { month = "long", locale = "en-GB" } = {}) {
  * sent with `Cache-Control: no-store`, so one failed read cannot sit in the
  * colo cache for the handler's max-age (item 406).
  */
-const CACHEABLE_STATUSES = Object.freeze(["ok", "partial"]);
 function cacheHeaders(base, status) {
   return CACHEABLE_STATUSES.includes(status) ? base : { ...base, "Cache-Control": "no-store" };
 }
 
-module.exports = { publicationOf, yahooChartUrl, formatNumber, formatDay, cacheHeaders, CACHEABLE_STATUSES };
+module.exports = { publicationOf, yahooChartUrl, formatNumber, formatDay, cacheHeaders, corsHeaders, CACHEABLE_STATUSES };

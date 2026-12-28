@@ -83,6 +83,7 @@ import fetchGsec from "../netlify/functions/fetch-gsec.js";
 import fetchReer from "../netlify/functions/fetch-reer.js";
 import fetchSentiment from "../netlify/functions/fetch-sentiment.js";
 import fetchTax from "../netlify/functions/fetch-tax.js";
+import common from "../netlify/functions/_utils/common.js";
 import {
   DOCUMENTS,
   HTML_ALIASES,
@@ -162,7 +163,7 @@ const DATA_PATH = /^\/data\/[^/]+\.json$/;
 const NO_STORE = /(?:^|,|\s)(?:no-store|private)\b/i;
 const PUBLIC_SHARED = /(?:^|,|\s)public\b/i;
 const MAX_AGE = /max-age\s*=\s*(\d+)/i;
-const CACHEABLE_STATUSES = new Set(["ok", "partial"]);
+const CACHEABLE_STATUSES = new Set(common.CACHEABLE_STATUSES);
 
 /** A 2xx JSON body whose own `status` field is a failure (anything present that
     is not `ok` or `partial`). A body with no `status` field is not judged here.

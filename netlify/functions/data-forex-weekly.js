@@ -12,13 +12,10 @@
 // deploy, so this is both faster and no staler.
 
 const { setAssets, readRbiData, datedRecords } = require("./_data/committed");
+const { corsHeaders } = require("./_utils/common");
 
-const CORS = {
-  "Access-Control-Allow-Origin":  "*",
-  "Access-Control-Allow-Methods": "GET,OPTIONS",
-  "Cache-Control":                 "public, max-age=1800", // 30 min
-  "Content-Type":                  "application/json",
-};
+// 30 min.
+const CORS = corsHeaders("public, max-age=1800", { methods: true });
 
 // Never cache failure responses - an empty or unavailable snapshot should not
 // keep serving an error for 30 minutes once it is back.

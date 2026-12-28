@@ -2,8 +2,8 @@ const XLSX  = require("node-xlsx");
 // Shared HTTP client (UA + timeout) and numeric parser from _utils/http - one
 // place for every scraper instead of a private copy here.
 const { parseNum: toNum, UA } = require("./_utils/http");
-const { yahooChartUrl } = require("./_utils/common");
-const { rbiGet: get, parseWssHtml, reservesFromHtmlView } = require("./_utils/wss-html");
+const { yahooChartUrl, corsHeaders } = require("./_utils/common");
+const { rbiGet: get, parseWssHtml, reservesFromHtmlView, emptyReserves } = require("./_utils/wss-html");
 
 // NOTE: Crude-oil import data is fetched LIVE by the dashboard from
 // /.netlify/functions/fetch-crude (PPAC + TankerMap AIS + Yahoo). No static
@@ -117,13 +117,7 @@ function findExcelUrls(html) {
 // Drawing Rights (SDR), IMF Reserve Position, and Gold tonnes when those rows exist
 // in the Excel. Falls back gracefully - these fields stay null on older sheets.
 function parseReservesExcel(buf) {
-  const result = {
-    total_usd: null, total_inr: null,
-    gold_usd: null, gold_inr: null, gold_tonnes: null,
-    fca_usd: null, fca_inr: null,
-    sdr_usd: null, sdr_inr: null,
-    imf_reserve_usd: null, imf_reserve_inr: null,
-  };
+  const result = { ...emptyReserves(), gold_tonnes: null };
   let sheets;
   try { sheets = XLSX.parse(buf); } catch(e) { return result; }
 
@@ -440,19 +434,27 @@ function marketQuotes(asOn) {
   ]);
 }
 
+// One record shape for both WSS transports. The Excel path has gold_tonnes;
+// the HTML view leaves it null (that row exists only in the spreadsheet). Both
+// paths fill the same fields from their own parser and the same market quotes.
+function recordFromParts(iso, reserves, { nifty = null, sensex = null, usd_inr = null, eur_inr = null } = {}) {
+  return {
+    date: iso,
+    total_usd: reserves.total_usd, total_inr: reserves.total_inr,
+    gold_usd: reserves.gold_usd, gold_inr: reserves.gold_inr,
+    gold_tonnes: reserves.gold_tonnes ?? null,
+    fca_usd: reserves.fca_usd, fca_inr: reserves.fca_inr,
+    sdr_usd: reserves.sdr_usd, sdr_inr: reserves.sdr_inr,
+    imf_reserve_usd: reserves.imf_reserve_usd, imf_reserve_inr: reserves.imf_reserve_inr,
+    usd_inr, eur_inr, nifty, sensex,
+  };
+}
+
 // An HTML-view issue as a dashboard record - the same shape as the Excel path,
 // with gold_tonnes left null (that row exists only in the spreadsheet).
 async function recordFromHtmlView(view, iso, asOn) {
   const [nifty, sensex, usdInr, eurInr] = await marketQuotes(asOn);
-  return {
-    date: iso,
-    total_usd: view.total_usd, total_inr: view.total_inr,
-    gold_usd: view.gold_usd, gold_inr: view.gold_inr, gold_tonnes: null,
-    fca_usd: view.fca_usd, fca_inr: view.fca_inr,
-    sdr_usd: view.sdr_usd, sdr_inr: view.sdr_inr,
-    imf_reserve_usd: view.imf_reserve_usd, imf_reserve_inr: view.imf_reserve_inr,
-    usd_inr: usdInr, eur_inr: eurInr, nifty, sensex,
-  };
+  return recordFromParts(iso, view, { nifty, sensex, usd_inr: usdInr, eur_inr: eurInr });
 }
 
 // ─── PROCESS ONE FRIDAY ───────────────────────────────────────
@@ -533,24 +535,11 @@ async function processOneFriday(pubFriday) {
 
   return resultOf({
     iso,
-    record: {
-      date:      iso,
-      total_usd: reserves.total_usd,
-      total_inr: reserves.total_inr,
-      gold_usd:  reserves.gold_usd,
-      gold_inr:  reserves.gold_inr,
-      gold_tonnes: reserves.gold_tonnes,
-      fca_usd:   reserves.fca_usd,
-      fca_inr:   reserves.fca_inr,
-      sdr_usd:   reserves.sdr_usd,
-      sdr_inr:   reserves.sdr_inr,
-      imf_reserve_usd: reserves.imf_reserve_usd,
-      imf_reserve_inr: reserves.imf_reserve_inr,
-      usd_inr:   usdInr || spot.usd_inr,
-      eur_inr:   eurInr || spot.eur_inr,
-      nifty,
-      sensex,
-    },
+    record: recordFromParts(iso, reserves, {
+      nifty, sensex,
+      usd_inr: usdInr || spot.usd_inr,
+      eur_inr: eurInr || spot.eur_inr,
+    }),
   });
 }
 
@@ -591,7 +580,7 @@ exports.handler = async (event) => {
   if (isNaN(offset) || offset >= total) {
     return {
       statusCode: 404,
-      headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
+      headers: corsHeaders(),
       body: JSON.stringify({ error: "No more weeks", done: true, totalWeeks: total }),
     };
   }

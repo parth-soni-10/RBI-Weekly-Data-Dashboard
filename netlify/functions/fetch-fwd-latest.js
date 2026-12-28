@@ -14,8 +14,9 @@
 //     → { date: "2026-07", net_fwd: -136.77, source: "...", asOn: "July 31, 2026" }
 //     → { error: "no-table" | "unparseable" | <message> }
 const { fetchLatestOfficial } = require("./_utils/fwd-bulletin.js");
+const { corsHeaders } = require("./_utils/common");
 
-const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" };
+const CORS = corsHeaders();
 
 exports.handler = async () => {
   try {

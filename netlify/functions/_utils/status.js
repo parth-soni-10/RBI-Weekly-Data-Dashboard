@@ -31,6 +31,9 @@ const STATUS = Object.freeze({
 
 const STATUS_VALUES = Object.freeze(Object.values(STATUS));
 
+/** Only a real reading may be cached at the edge (the router and cacheHeaders share this list). */
+const CACHEABLE_STATUSES = Object.freeze([STATUS.OK, STATUS.PARTIAL]);
+
 /** Only these three mean the stored payload is not a reading from this run. */
 const STALE_STATUSES = Object.freeze([STATUS.FALLBACK, STATUS.STOPPED, STATUS.ERROR]);
 
@@ -93,4 +96,4 @@ function keptEntry(prior, { status, reason = null, fetchedAt = null }) {
   });
 }
 
-module.exports = { STATUS, STATUS_VALUES, STALE_STATUSES, isStaleStatus, statusOfPayload, sourceEntry, keptEntry };
+module.exports = { STATUS, STATUS_VALUES, CACHEABLE_STATUSES, STALE_STATUSES, isStaleStatus, statusOfPayload, sourceEntry, keptEntry };

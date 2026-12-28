@@ -25,8 +25,9 @@
 
 const { get, extractHtmlTables } = require("./_utils/http");
 const { datePart } = require("./_utils/dublin-date");
+const { corsHeaders } = require("./_utils/common");
 
-const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=1800" };
+const CORS = corsHeaders("public, max-age=1800");
 
 const NSDL_MONTHLY = "https://www.fpi.nsdl.co.in/web/Reports/Monthly.aspx";
 const NSE_PAGE     = "https://www.nseindia.com/reports/fii-dii";

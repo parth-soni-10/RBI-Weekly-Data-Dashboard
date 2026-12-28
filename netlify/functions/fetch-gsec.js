@@ -25,10 +25,10 @@
 //   }
 
 const { get, extractHtmlTables, UA: HTTP_UA } = require("./_utils/http");
-const { yahooChartUrl, cacheHeaders } = require("./_utils/common");
+const { yahooChartUrl, cacheHeaders, corsHeaders } = require("./_utils/common");
 const { datePart } = require("./_utils/dublin-date");
 
-const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=900" };
+const CORS = corsHeaders("public, max-age=900");
 
 // Yahoo tickers historically used for the India 10Y benchmark. The India 10Y
 // Government Bond is officially tracked by RBI; Yahoo's coverage is patchy.
