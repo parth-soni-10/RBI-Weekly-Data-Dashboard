@@ -344,11 +344,16 @@ test("the staging step packs app-tabs.js as well", () => {
       cwd: ROOT,
       stdio: "pipe",
     });
-    const staged = fs.readFileSync(path.join(out, "app-tabs.js"), "utf8");
+    const files = fs.readdirSync(out);
+    const tabsName = files.find((name) => /^app-tabs\.[0-9a-f]{10}\.js$/.test(name));
+    assert.ok(tabsName, "app-tabs.js reaches the upload with a content hash");
+    const staged = fs.readFileSync(path.join(out, tabsName), "utf8");
     assert.ok(staged.length > 0, "app-tabs.js reaches the upload");
     assert.ok(staged.length < TABS.length * 0.8, "it is minified on the way out");
     assert.ok(!staged.includes("// "), "the staged file carries no line comments");
     assert.ok(staged.includes("renderCrudeSection"), "and it still carries the renderer");
+    const appName = files.find((name) => /^app\.[0-9a-f]{10}\.js$/.test(name));
+    assert.match(fs.readFileSync(path.join(out, appName), "utf8"), new RegExp(`TABS_SRC\\s*=\\s*"${tabsName.replace(/\./g, "\\.")}"`), "app.js loads the hashed tab chunk");
   } finally {
     fs.rmSync(out, { recursive: true, force: true });
   }

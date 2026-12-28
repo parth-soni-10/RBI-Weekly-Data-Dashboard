@@ -19,7 +19,15 @@ import os from "node:os";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
-import { bundleHomeStylesheets, minifyText, targets } from "../tools/pack-assets.mjs";
+import {
+  bundleHomeStylesheets,
+  contentHash,
+  minifyText,
+  optimiseHtml,
+  rewriteJsAssetStrings,
+  targets,
+  versionedName,
+} from "../tools/pack-assets.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
@@ -86,4 +94,40 @@ test("the sources in public/ keep their comments", () => {
   // A line count passed on 1,000 bare lines; a named comment can only pass if kept.
   assert.match(app, /─── Chart PNG export/, "app.js keeps its section comments");
   assert.match(fs.readFileSync(path.join(ROOT, "public", "index.html"), "utf8"), /href="dashboard\.css"[\s\S]{0,80}href="styles\.css"/, "the source keeps the readable pair, in order");
+});
+
+test("versioned filenames keep earlier extensions and a short content hash", () => {
+  assert.equal(versionedName("app.js", "abc123"), "app.abc123.js");
+  assert.equal(versionedName("chart.umd.js", "abc123"), "chart.umd.abc123.js");
+  assert.equal(versionedName("inter-latin.woff2", "abc123"), "inter-latin.abc123.woff2");
+  assert.equal(contentHash("hello"), contentHash("hello"));
+  assert.notEqual(contentHash("hello"), contentHash("hello "));
+  assert.match(contentHash("hello"), /^[0-9a-f]{10}$/);
+});
+
+test("HTML trimming drops comments and JSON-LD whitespace and rewrites asset URLs", () => {
+  const map = {
+    "styles.css": "styles.0123456789.css",
+    "fonts/inter-latin.woff2": "fonts/inter-latin.abcdef0123.woff2",
+  };
+  const input = `<!doctype html>
+<!-- a long comment -->
+<link rel="stylesheet" href="styles.css">
+<link rel="preload" href="/fonts/inter-latin.woff2" as="font">
+<script type="application/ld+json">{ "@context": "https://schema.org" }</script>
+<a href="https://rbiweeklydashboard.pages.dev/about">About</a>`;
+  const out = optimiseHtml(input, map);
+  assert.ok(!out.includes("a long comment"), "comments are gone");
+  assert.match(out, /href="styles\.0123456789\.css"/, "relative stylesheet link is versioned");
+  assert.match(out, /href="\/fonts\/inter-latin\.abcdef0123\.woff2"/, "absolute font preload is versioned");
+  assert.match(out, /<script type="application\/ld\+json">\{"@context":"https:\/\/schema\.org"\}<\/script>/, "JSON-LD is compact");
+  assert.match(out, /href="https:\/\/rbiweeklydashboard\.pages\.dev\/about"/, "external links are untouched");
+});
+
+test("JS asset strings are rewritten only when they name a versioned file", () => {
+  const map = { "app-tabs.js": "app-tabs.0123456789.js", "./styles.css": "./styles.abcdef0123.css" };
+  const out = rewriteJsAssetStrings(`const a='app-tabs.js',b="./styles.css",c="rbi-data.json";`, map);
+  assert.match(out, /'app-tabs\.0123456789\.js'/);
+  assert.match(out, /"\.\/styles\.abcdef0123\.css"/);
+  assert.match(out, /"rbi-data\.json"/, "data files keep their stable names");
 });

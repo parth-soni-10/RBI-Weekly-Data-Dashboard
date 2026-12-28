@@ -64,21 +64,19 @@
   Cache-Control: public, max-age=600, no-transform
   Content-Security-Policy: default-src 'self'; script-src https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; connect-src https://cloudflareinsights.com; frame-ancestors *; base-uri 'self'; form-action 'none'
 
-# Long-cache the vendored libraries and the icons (they change only with a
-# deploy).
+# Long-cache the vendored libraries and the fonts. The build gives every one of
+# them a content-hashed filename, so the URL changes whenever the bytes do and
+# `immutable` is a true promise. Icons keep their stable names (manifest,
+# structured data and bookmarks refer to them) and are revalidated weekly.
 #
-# Deliberately NOT `immutable`: these filenames carry no hash or version segment
-# (chart.umd.js, three.min.js), and `immutable` promises the bytes
-# at a URL can never change. The day one of them is bumped, every returning
-# visitor would keep the old copy for a year with no way to revoke it — the
-# promise the header makes is the thing that makes it unrecoverable. A week plus
-# stale-while-revalidate still keeps repeat visits off the network.
+# The hashed root scripts and stylesheets get their own exact Cache-Control
+# rules appended to the staged `_headers` by tools/pack-assets.mjs.
 /vendor/*
-  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+  Cache-Control: public, max-age=31536000, immutable
 
 /icons/*
   Cache-Control: public, max-age=604800, stale-while-revalidate=86400
 
-# The self-hosted fonts. Same week-plus-stale policy, same reason.
+# The self-hosted fonts, content-hashed by the build.
 /fonts/*
-  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+  Cache-Control: public, max-age=31536000, immutable
