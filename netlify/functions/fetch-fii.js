@@ -31,10 +31,10 @@
 //   }
 
 const { get, extractHtmlTables, parseNum } = require("./_utils/http");
-const { cacheHeaders } = require("./_utils/common");
+const { cacheHeaders, corsHeaders } = require("./_utils/common");
 
 const NSDL_URL   = "https://www.fpi.nsdl.co.in/web/Reports/Latest.aspx";
-const CORS       = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=600" };
+const CORS = corsHeaders("public, max-age=600");
 
 const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
 

@@ -51,9 +51,9 @@
 
 // Read through the shared Bulletin module; the build CLI is not needed here.
 const { fetchLatestOfficial } = require("./_utils/fwd-bulletin.js");
-const { cacheHeaders } = require("./_utils/common");
+const { cacheHeaders, corsHeaders } = require("./_utils/common");
 
-const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=86400" };
+const CORS = corsHeaders("public, max-age=86400");
 
 // A month-end figure older than this means RBI has stopped publishing it (or the
 // updater has been broken for months). The handler says "stopped" rather than

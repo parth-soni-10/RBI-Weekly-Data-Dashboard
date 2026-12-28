@@ -21,17 +21,27 @@ const isoDay = (date) => date.toISOString().slice(0, 10);
 const MONTHS = ["january","february","march","april","may","june","july","august","september","october","november","december"];
 const two = n => String(n).padStart(2, "0");
 
+// The shared WSS reserve fields, so the HTML view and the Excel parser cannot
+// drift on a field name. Each parser extends this base with its own extras
+// (`as_on` on the HTML side, `gold_tonnes` on the Excel side).
+const EMPTY_RESERVES = Object.freeze({
+  total_usd: null, total_inr: null,
+  gold_usd: null, gold_inr: null,
+  fca_usd: null, fca_inr: null,
+  sdr_usd: null, sdr_inr: null,
+  imf_reserve_usd: null, imf_reserve_inr: null,
+});
+function emptyReserves() {
+  return { ...EMPTY_RESERVES };
+}
+
 // Parse one issue's HTML view into the field names the Excel parser produces.
 // `as_on` is the page's own "As on <date>" line, so the caller can prove the
 // page is the week it asked for before a single figure is used.
 function parseWssHtml(html) {
   const out = {
     as_on: null,
-    total_usd: null, total_inr: null,
-    gold_usd: null, gold_inr: null,
-    fca_usd: null, fca_inr: null,
-    sdr_usd: null, sdr_inr: null,
-    imf_reserve_usd: null, imf_reserve_inr: null,
+    ...emptyReserves(),
   };
   const text = String(html || "");
   const asOn = text.match(/As on\s+([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})/i);
@@ -146,4 +156,4 @@ async function reservesFromHtmlView(detailHtml, pubFriday, asOnIso) {
   }
 }
 
-module.exports = { rbiGet: get, parseWssHtml, findHtmlViewId, reservesFromHtmlView };
+module.exports = { rbiGet: get, parseWssHtml, findHtmlViewId, reservesFromHtmlView, emptyReserves };

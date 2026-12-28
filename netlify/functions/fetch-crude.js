@@ -2,6 +2,7 @@ const { get: httpGet, UA } = require("./_utils/http");
 const { withCache } = require("./_utils/cache");
 const { yahooLastClose } = require("./_utils/yahoo");
 const { datePart } = require("./_utils/dublin-date");
+const { corsHeaders } = require("./_utils/common");
 
 // ─── CONFIG ───────────────────────────────────────────────────
 // Fine to memoize: crude data moves on a daily scale, not per-request. Both the
@@ -535,12 +536,8 @@ const fetchYahooPrice = (symbol) => yahooLastClose(symbol, { timeoutMs: 8000 });
 
 // ─── HANDLER ─────────────────────────────────────────────────
 exports.handler = async (event) => {
-  const CORS = {
-    "Access-Control-Allow-Origin":  "*",
-    "Access-Control-Allow-Methods": "GET,OPTIONS",
-    "Content-Type": "application/json",
-    "Cache-Control": "public, max-age=120", // 2 min edge/browser cache
-  };
+  // 2 min edge/browser cache.
+  const CORS = corsHeaders("public, max-age=120", { methods: true });
   // A failure answer (status: "error") is never cached at the edge.
   const NO_STORE = { ...CORS, "Cache-Control": "no-store" };
 

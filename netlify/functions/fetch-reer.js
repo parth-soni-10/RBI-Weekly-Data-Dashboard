@@ -35,9 +35,9 @@
 //   }
 
 const { get } = require("./_utils/http");
-const { cacheHeaders } = require("./_utils/common");
+const { cacheHeaders, corsHeaders } = require("./_utils/common");
 
-const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=86400" };
+const CORS = corsHeaders("public, max-age=86400");
 
 const BULK_URL = "https://data.bis.org/static/bulk/WS_EER_csv_col.zip";
 const SERIES_URL = (since) =>

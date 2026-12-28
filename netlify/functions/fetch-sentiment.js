@@ -43,9 +43,9 @@
 
 const { get, parseNum } = require("./_utils/http");
 const { withCache } = require("./_utils/cache");
-const { yahooChartUrl, cacheHeaders } = require("./_utils/common");
+const { yahooChartUrl, cacheHeaders, corsHeaders } = require("./_utils/common");
 
-const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=900" };
+const CORS = corsHeaders("public, max-age=900");
 
 const TTL_MS = 30 * 60 * 1000;
 

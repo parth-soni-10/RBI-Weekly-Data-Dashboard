@@ -26,9 +26,9 @@
 //   }
 
 const { get } = require("./_utils/http");
-const { yahooChartUrl, cacheHeaders } = require("./_utils/common");
+const { yahooChartUrl, cacheHeaders, corsHeaders } = require("./_utils/common");
 
-const CORS = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=600" };
+const CORS = corsHeaders("public, max-age=600");
 
 const SYMS = [
   { code: "INR", ticker: "INR=X" },

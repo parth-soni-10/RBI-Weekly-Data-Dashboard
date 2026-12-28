@@ -14,13 +14,10 @@
 // holds the answer for max-age.
 
 const { setAssets, readRbiData, datedRecords } = require("./_data/committed");
+const { corsHeaders } = require("./_utils/common");
 
-const CORS = {
-  "Access-Control-Allow-Origin":  "*",
-  "Access-Control-Allow-Methods": "GET,OPTIONS",
-  "Cache-Control":                 "public, max-age=900", // 15 min
-  "Content-Type":                  "application/json",
-};
+// 15 min.
+const CORS = corsHeaders("public, max-age=900", { methods: true });
 
 // Never cache failure responses - an unavailable snapshot shouldn't keep
 // serving an error for 15 minutes once it is back.
