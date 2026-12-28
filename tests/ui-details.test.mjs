@@ -38,6 +38,24 @@ test("copy and share confirm with one 200 ms pulse at the button", async () => {
   assert.match(app, /pulseConfirm\(b\);/);
 });
 
+test("the header More menu opens inside the viewport on the collapsed header", async () => {
+  const css = await read("styles.css");
+  const start = css.indexOf("@media(max-width:1180px){\n  header{");
+  assert.ok(start > 0, "the collapsed-header media query exists");
+  let depth = 0;
+  let end = start;
+  for (let i = css.indexOf("{", start); i < css.length; i += 1) {
+    if (css[i] === "{") depth += 1;
+    else if (css[i] === "}") {
+      depth -= 1;
+      if (!depth) { end = i + 1; break; }
+    }
+  }
+  const block = css.slice(start, end);
+  assert.match(block, /\.head-more-panel\{left:0;right:auto\}/, "the panel opens rightward from the More button");
+  assert.match(block, /\.head-more\[open\] \.head-more-panel\{transform-origin:top left\}/, "it grows from the corner nearest its button");
+});
+
 test("the new effects stay within 120-250 ms and reduced motion still disables animation", async () => {
   const css = await read("styles.css");
   for (const m of css.matchAll(/animation:(?:menuGrow|iconSwap|checkDraw|confirmPulse)\s+(\.[0-9]+)s/g)) {
