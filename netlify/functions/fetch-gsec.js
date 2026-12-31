@@ -166,11 +166,22 @@ async function fetchRbiStats(attempts = STATS_ATTEMPTS) {
       const res = await get(RBI_STATS_URL, attempt === 1
         ? { timeoutMs: 10000 }
         : { timeoutMs: 10000, headers: BROWSER_HEADERS });
-      const parsed = parseRbiStats(await res.text());
+      const body = await res.text();
+      const parsed = parseRbiStats(body);
       if (parsed && Array.isArray(parsed.series) && parsed.series.length) return { ...parsed, attempts: attempt };
-      reason = parsed
-        ? "the page carried no 10-year yield row this time"
-        : "the page shape was not recognised (no 10-Year G-Sec Par Yield table)";
+      // RBI's F5 bot filter answers HTTP 200 with a "Request Rejected" page.
+      // That is a blocked read, not a changed table shape - reporting it as a
+      // blocked source keeps the last good series and does not fail the
+      // snapshot guard as if the publisher had stopped the series.
+      if (/Request Rejected|Your support ID is:/i.test(body)) {
+        blocked = true;
+        blockedStatus = res.status || 200;
+        reason = "RBI answered with a Request Rejected page (bot filter)";
+      } else {
+        reason = parsed
+          ? "the page carried no 10-year yield row this time"
+          : "the page shape was not recognised (no 10-Year G-Sec Par Yield table)";
+      }
     } catch (error) {
       blocked = true;
       blockedStatus = httpStatusOf(error);
