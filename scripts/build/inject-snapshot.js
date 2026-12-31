@@ -23,13 +23,14 @@ function shortDate(value) {
 }
 
 /* The home page's <title> and description, built from the newest committed
-   record. Search Console (14 Nov - 11 Dec 2026) shows 153 home-page
-   impressions at position 7.6 and 2 clicks, and the real queries are "rbi
-   wss", "rbi wss data", "wss rbi", "rbi weekly report" and "rbi dashboard" -
-   none of which the old title said. So the search term leads, then the newest
-   total in ₹ crore and the week it belongs to. Both strings are rebuilt by
-   this same step on every run: a new week rewrites them, and no figure is
-   typed into the file where it could go stale. */
+   record. Search Console (1 Sep 2025 - 29 Dec 2026) has 38 impressions and 0
+   clicks for six queries: "rbi wss", "rbi wss data", "wss rbi", "rbi weekly
+   report", "rbi dashboard" and "graph", all at average position 7.0-7.9.
+   The title says what the page is (RBI WSS data, forex reserves) with the
+   newest total in ₹ crore and its week; the description says what else is on
+   the page and why to click. Both strings are rebuilt by this same step on
+   every run: a new week rewrites them, and no figure is typed into the file
+   where it could go stale. */
 function seoCopy(records) {
   const latest = records.at(-1);
   const previous = records.slice(0, -1).reverse().find((row) => row && row.total_usd != null);
@@ -41,12 +42,12 @@ function seoCopy(records) {
   const now = Number(latest.total_usd);
   const before = previous ? Number(previous.total_usd) : NaN;
   const move = Number.isFinite(now) && Number.isFinite(before) && now !== before
-    ? `, ${now < before ? "down" : "up"} US$${formatNumber(Math.abs(now - before))} million on the week`
+    ? `, ${now < before ? "down" : "up"} US$${formatNumber(Math.abs(now - before))} million`
     : "";
 
   return {
-    title: `RBI WSS Data: Reserves ${crore}, week ended ${week}`,
-    description: `RBI WSS data: India's forex reserves at ${crore} in the week ended ${week}${move}. Week-on-week change on the dashboard.`,
+    title: `RBI WSS Data: Forex reserves ${crore}, ${week}`,
+    description: `RBI WSS data dashboard, week ended ${week}: forex reserves ${crore}${move}. Repo rate, G-Sec, REER and sentiment on one page.`,
   };
 }
 

@@ -2997,11 +2997,12 @@ function setRangeLabels(){
 
 /* ─── Living title + auto-refresh + quick actions + PWA ────────────── */
 // The same shape the weekly build bakes into the served <title> and
-// description (scripts/build/inject-snapshot.js, seoCopy): the term people search
-// for, then the newest total and its week. Search Console shows 153 home-page
-// impressions for "rbi wss" / "rbi wss data" with 2 clicks, so the rendered
-// title must not swap those words for a different one after load - a week the
-// live check merges early just rewrites the figure.
+// description (scripts/build/inject-snapshot.js, seoCopy): what the page is, then
+// the newest total and its week. Search Console (1 Sep 2025 - 29 Dec 2026) has
+// 38 impressions and 0 clicks for "rbi wss", "rbi wss data", "wss rbi", "rbi
+// weekly report", "rbi dashboard" and "graph", so the rendered title must keep
+// those words after load - a week the live check merges early just rewrites the
+// figure.
 function updateDocTitle(){
   if(!records.length) return;
   const L = records[records.length - 1];
@@ -3009,7 +3010,7 @@ function updateDocTitle(){
   const figure = L.total_inr != null
     ? `₹${fmt(L.total_inr)} crore`
     : `US$${fmt(L.total_usd)} million`;
-  document.title = `RBI WSS Data: Reserves ${figure}, week ended ${fmtDate(L.date)}`;
+  document.title = `RBI WSS Data: Forex reserves ${figure}, ${fmtDate(L.date)}`;
 }
 
 // Timestamp of the last completed data load (initial, button, or auto).
