@@ -56,14 +56,14 @@
   --type-lead:16px;--type-title:19px;--type-metric:22px;--type-display:24px;
   --space-1:.25rem;--space-2:.5rem;--space-3:.75rem;--space-4:1rem;
   --space-5:1.25rem;--space-6:1.5rem;--space-8:2rem;--space-10:2.5rem;--icon-size:16px;
-  /* Peer colours for the reserves-vs-peers dot (fixed in both themes). */
-  --peer-ind:#f59e0b;--peer-bra:#2fb67c;--peer-chn:#f97070;--peer-rus:#8b9bb4;
+  /* Print tokens: paper is fixed in both themes. */
+  --print-bg:#fff;--print-fg:#111;--print-muted:#555;--print-line:#ccc;
   /* Motion: state changes ease 150–300ms; nothing animates layout. */
   --ease-out:cubic-bezier(.2,.9,.3,1);
 }
-/* ── Dark (default) ─────────────────────────────────────────────────── */
-html{color-scheme:dark}
+/* ── Dark theme ─────────────────────────────────────────────────────── */
 :root[data-theme="dark"]{
+  color-scheme:dark;
   --bg:#070b15;
   --surface:#0d1526;--surface2:#111c31;
   --border:rgba(148,163,184,.13);--border2:rgba(148,163,184,.28);--border3:rgba(148,163,184,.4);
@@ -90,8 +90,23 @@ html{color-scheme:dark}
   --chip-pos-bg:#3ecf8e;--chip-pos-fg:#04170f;
   --chip-neg-bg:#fb7d7d;--chip-neg-fg:#2b0808;
   --row-hover:rgba(148,163,184,.06);--row-latest:rgba(233,185,73,.05);
-  --chart-tick:#8b9bb4;--chart-grid:rgba(148,163,184,.09);--chart-legend:#aab8cc;
+  --chart-tick:#8b9bb4;--chart-grid:#5f7089;--chart-legend:#aab8cc;
   --tt-bg:rgba(10,17,34,.97);--tt-t:#eef3fb;--tt-b:#c9d6ea;--tt-border:rgba(148,163,184,.35);
+  /* Peer and chart series tokens, defined in both themes. */
+  --peer-ind:#f59e0b;--peer-bra:#2fb67c;--peer-chn:#f97070;--peer-rus:#8b9bb4;
+  --chart-gold:#eab308;--chart-blue:#3b82f6;--chart-violet:#8b5cf6;--chart-teal:#2dd4bf;
+  --chart-amber:#f59e0b;--chart-neutral:#9ca3af;
+  --chart-peer-ind:#f59e0b;--chart-peer-bra:#2fb67c;--chart-peer-chn:#f97070;--chart-peer-rus:#8b9bb4;
+  --chart-fng-extreme-fear:#ef4444;--chart-fng-fear:#f97316;--chart-fng-neutral:#eab308;
+  --chart-fng-greed:#84cc16;--chart-fng-extreme-greed:#22c55e;
+  --chart-fng-band-1:#ef44441f;--chart-fng-band-2:#f973161f;--chart-fng-band-3:#eab3081f;
+  --chart-fng-band-4:#84cc161f;--chart-fng-band-5:#22c55e1f;
+  --chart-track:rgba(148,163,184,0.16);--chart-grid-strong:rgba(148,163,184,0.4);
+  --chart-ridge-fill:rgba(233,185,73,.12);
+  --switch-thumb:#fff;
+  --shadow-menu:0 14px 34px rgba(3,7,18,.45);
+  --shadow-tip:0 10px 24px -14px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.08);
+  --shadow-thumb:0 1px 2px rgba(0,0,0,.28),0 0 0 .5px rgba(0,0,0,.08);
 }
 /* ── Light ──────────────────────────────────────────────────────────── */
 :root[data-theme="light"]{
@@ -118,14 +133,35 @@ html{color-scheme:dark}
   --row-hover:rgba(15,30,55,.045);--row-latest:rgba(180,112,10,.05);
   --chart-tick:#64748b;--chart-grid:rgba(15,30,55,.07);--chart-legend:#5a6a82;
   --tt-bg:rgba(255,255,255,.98);--tt-t:#101d33;--tt-b:#41516a;--tt-border:rgba(15,30,55,.18);
+  --peer-ind:#f59e0b;--peer-bra:#2fb67c;--peer-chn:#f97070;--peer-rus:#8b9bb4;
+  --chart-gold:#eab308;--chart-blue:#3b82f6;--chart-violet:#8b5cf6;--chart-teal:#2dd4bf;
+  --chart-amber:#f59e0b;--chart-neutral:#9ca3af;
+  --chart-peer-ind:#f59e0b;--chart-peer-bra:#2fb67c;--chart-peer-chn:#f97070;--chart-peer-rus:#8b9bb4;
+  --chart-fng-extreme-fear:#dc2626;--chart-fng-fear:#ea580c;--chart-fng-neutral:#ca8a04;
+  --chart-fng-greed:#65a30d;--chart-fng-extreme-greed:#16a34a;
+  --chart-fng-band-1:#ef44441f;--chart-fng-band-2:#f973161f;--chart-fng-band-3:#eab3081f;
+  --chart-fng-band-4:#84cc161f;--chart-fng-band-5:#22c55e1f;
+  --chart-track:rgba(148,163,184,0.16);--chart-grid-strong:rgba(148,163,184,0.4);
+  --chart-ridge-fill:rgba(233,185,73,.12);
+  --switch-thumb:#fff;
+  --shadow-menu:0 14px 34px rgba(3,7,18,.45);
+  --shadow-tip:0 10px 24px -14px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.08);
+  --shadow-thumb:0 1px 2px rgba(0,0,0,.28),0 0 0 .5px rgba(0,0,0,.08);
 }
-/* Semantic colour aliases over the existing light/dark palette. */
+/* Carbon-style semantic colour tokens over the light/dark palette. All the
+   tokens below are defined for both themes; components read tokens only. */
 :root[data-theme]{
-  --color-bg:var(--bg);--color-surface:var(--surface);--color-surface-2:var(--surface2);
-  --color-text:var(--ink);--color-text-2:var(--ink2);--color-text-3:var(--ink3);
-  --color-border:var(--border);--color-border-2:var(--border2);
-  --color-accent:var(--brand);--color-accent-soft:var(--brand-soft);
-  --color-positive:var(--pos);--color-negative:var(--neg);--color-warning:var(--warn-fg);
+  --color-bg:var(--bg);--color-surface:var(--surface);--color-surface-elevated:var(--surface2);
+  --color-surface-2:var(--surface2);
+  --color-border:var(--border);--color-border-strong:var(--border2);
+  --color-border-2:var(--border2);
+  --color-text:var(--ink);--color-text-secondary:var(--ink2);--color-text-muted:var(--ink3);
+  --color-text-2:var(--ink2);--color-text-3:var(--ink3);
+  --color-link:var(--brand);--color-link-hover:var(--brand2);
+  --color-hover:var(--row-hover);--color-focus:var(--brand);
+  --color-success:var(--pos);--color-warning:var(--warn-fg);--color-error:var(--neg);
+  --color-info:var(--info-fg);--color-accent:var(--brand);--color-accent-soft:var(--brand-soft);
+  --color-positive:var(--pos);--color-negative:var(--neg);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
@@ -176,13 +212,13 @@ a{color:var(--brand)}
   header,#mini-bar,.fetch-panel,.nav-toggle,#log-box,details,.dl-row,.theme-toggle,.head-actions,.skip-link,#toast-zone,.new-week-badge,.chart-actions,.range-row,.footer-links,.src-links{display:none!important}
   /* Above-the-fold reveal marks must not hide the rest of the report in print. */
   .reveal-ready [data-reveal]{opacity:1!important;transform:none!important;transition:none!important}
-  .print-vintage{display:block!important;position:static;margin-top:var(--space-4);text-align:center;font-family:var(--mono);font-size:var(--type-caption);color:#555;border-top:1px solid #ccc;padding-top:.3rem;break-inside:avoid}
-  body{background:#fff;color:#111}
+  .print-vintage{display:block!important;position:static;margin-top:var(--space-4);text-align:center;font-family:var(--mono);font-size:var(--type-caption);color:var(--print-muted);border-top:1px solid var(--print-line);padding-top:.3rem;break-inside:avoid}
+  body{background:var(--print-bg);color:var(--print-fg)}
   .section{display:none;padding:0;max-width:none}
   .section.active{display:block}
   #charts{grid-template-columns:1fr}
-  .chart-card,.mc,.mex,.mctx,.macro-context,.crude-hl,.tbl-intro,.chg-card{box-shadow:none;border-color:#ccc;break-inside:avoid}
-  .tbl-wrap{box-shadow:none;border-color:#ccc;overflow:visible;break-inside:auto}
+  .chart-card,.mc,.mex,.mctx,.macro-context,.crude-hl,.tbl-intro,.chg-card{box-shadow:none;border-color:var(--print-line);break-inside:avoid}
+  .tbl-wrap{box-shadow:none;border-color:var(--print-line);overflow:visible;break-inside:auto}
   .tbl-scroll{overflow:visible}
   .tbl-scroll table{min-width:0}
   .tbl-scroll thead th{position:static}
@@ -197,8 +233,8 @@ a{color:var(--brand)}
   /* A canvas drawn at screen width is wider than its printed card at some
      viewports once the chart paints before print; fit it to the box. */
   .chart-wrap canvas{width:100%!important;height:100%!important}
-  footer{border-top:1px solid #ccc;margin-top:var(--space-4);padding:0;max-width:none}
-  a{color:#111;text-decoration:none}
+  footer{border-top:1px solid var(--print-line);margin-top:var(--space-4);padding:0;max-width:none}
+  a{color:var(--print-fg);text-decoration:none}
 }
 
 /* ─── Header ────────────────────────────────────────────────────────── */
@@ -858,7 +894,7 @@ html,body{overflow-x:clip}
    40px target around a 24px track without growing the heading's line box. */
 .macro-switch{
   flex:none;margin-left:auto;padding:.4rem 0;
-  --ss-track:var(--border2);--ss-track-on:var(--brand);--ss-thumb-color:#fff;--ss-focus:var(--brand);
+  --ss-track:var(--border2);--ss-track-on:var(--brand);--ss-thumb-color:var(--switch-thumb);--ss-focus:var(--brand);
   font-size:var(--type-caption);font-weight:550;color:var(--ink2);
 }
 /* The switch component moves the ring onto its inner track; this control keeps
@@ -1076,7 +1112,7 @@ tbody tr:active{background:var(--row-latest)}
 .glide-select__trigger:hover{border-color:var(--brand-line)}
 .glide-select__menu{
   border:1px solid var(--border2);
-  box-shadow:0 14px 34px rgba(3,7,18,.45);
+  box-shadow:var(--shadow-menu);
 }
 .glide-select__option{font-family:var(--font);font-size:var(--type-small);font-weight:500}
 

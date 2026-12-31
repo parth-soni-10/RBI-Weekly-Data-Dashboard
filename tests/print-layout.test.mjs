@@ -65,7 +65,8 @@ test("report pages hide the back button in print so it cannot sit alone on a pag
 });
 
 test("the 404 page prints on white paper too", () => {
-  assert.match(read("public/404.css"), /@media print \{[\s\S]*background: #fff/);
+  assert.match(read("public/404.css"), /@media print \{[\s\S]*background: var\(--print-bg\)/);
+  assert.match(read("public/404.css"), /--print-bg: #fff/);
 });
 
 test("the macro trend and sentiment chart rows print instead of being hidden", () => {

@@ -31,10 +31,10 @@
  * written as --gs-chip / --gs-row / --gs-font by the script.
  */
 .glide-select {
-  --gs-accent: #f5f5f5;
-  --gs-surface: #27272a;
-  --gs-highlight: #3f3f46;
-  --gs-text: #f5f5f5;
+  --gs-accent: var(--color-focus);
+  --gs-surface: var(--color-surface-elevated);
+  --gs-highlight: var(--color-hover);
+  --gs-text: var(--color-text);
   --gs-radius: 10px;
   --gs-inner-radius: 6px;
   --gs-chip: 32px;
@@ -209,7 +209,7 @@
   padding: 4px;
   border-radius: var(--gs-radius);
   background: var(--gs-surface);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22), 0 2px 6px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow-menu);
   transform-origin: var(--gs-origin);
   opacity: 0;
   transform: scale(0.96);
@@ -385,10 +385,10 @@
  * adopted tab strip or filter row does not move when it is enhanced.
  */
 .jelly-radio {
-  --jr-chip: #27272a;
-  --jr-active: #f5f5f5;
-  --jr-text: #f5f5f5;
-  --jr-active-text: #18181b;
+  --jr-chip: var(--color-surface-elevated);
+  --jr-active: var(--color-text);
+  --jr-text: var(--color-text);
+  --jr-active-text: var(--color-surface);
   --jr-gap: 8px;
   --jr-radius: 18px;
   --jr-h: 44px;
@@ -503,7 +503,7 @@
  * radius); without it the group is only made a positioning context.
  */
 .rubber-segment {
-  --rs-thumb: #fafafa;
+  --rs-thumb: var(--color-text);
   --rs-thumb-radius: 7px;
   --rs-inset: 3px;
   --rs-h: 44px;
@@ -517,7 +517,7 @@
 }
 
 .rubber-segment[data-rs-tone='light'] {
-  --rs-thumb: #18181b;
+  --rs-thumb: var(--color-text);
 }
 
 .rubber-segment[data-rs-track] {
@@ -527,7 +527,7 @@
   height: var(--rs-h);
   padding: var(--rs-inset);
   border-radius: var(--rs-radius, 10px);
-  background: var(--rs-track, #27272a);
+  background: var(--rs-track, var(--color-surface-elevated));
 }
 
 /* The thumb never receives the pointer: the chips above it stay clickable. */
@@ -587,11 +587,11 @@
 /* A track carries the inverted text itself; bare adoption leaves the host's
  * chips alone unless it opts into the tone. */
 .rubber-segment[data-rs-track] .rubber-segment__chip {
-  color: var(--rs-text, #a1a1aa);
+  color: var(--rs-text, var(--color-text-secondary));
 }
 
 .rubber-segment[data-rs-track] .rubber-segment__chip[data-on='true'] {
-  color: var(--rs-active-text, #18181b);
+  color: var(--rs-active-text, var(--color-surface));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -676,7 +676,7 @@
 }
 
 .ac-dot {
-  fill: var(--ac-tip-bg, Canvas);
+  fill: var(--ac-tip-bg, var(--color-surface-elevated));
   stroke: var(--ac-accent, currentColor);
   stroke-width: 2;
   opacity: 0;
@@ -706,10 +706,10 @@
   gap: 1px;
   padding: 6px 9px;
   border-radius: 8px;
-  background: var(--ac-tip-bg, Canvas);
+  background: var(--ac-tip-bg, var(--color-surface-elevated));
   color: var(--ac-tip-ink, inherit);
   border: 1px solid var(--ac-grid, color-mix(in srgb, currentColor 14%, transparent));
-  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .08);
+  box-shadow: var(--shadow-tip);
   transform: translate(-50%, -100%);
   pointer-events: none;
   opacity: 0;
@@ -802,9 +802,9 @@
  */
 
 .squish-switch {
-  --ss-track: #d7dad2;
-  --ss-track-on: #157a4a;
-  --ss-thumb-color: #fff;
+  --ss-track: var(--color-border);
+  --ss-track-on: var(--color-success);
+  --ss-thumb-color: var(--switch-thumb);
   --ss-focus: currentColor;
   display: inline-flex;
   align-items: center;
@@ -831,7 +831,7 @@
   width: var(--ss-w, 52px);
   height: var(--ss-h, 28px);
   border-radius: var(--pill);
-  background: var(--ss-track, #d7dad2);
+  background: var(--ss-track, var(--color-border));
   transition: background-color 220ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
@@ -842,7 +842,7 @@
 .squish-switch.active .squish-switch__track,
 .squish-switch__input:checked + .squish-switch__track,
 label:has(> .squish-switch__input:checked) .squish-switch__track {
-  background: var(--ss-track-on, #157a4a);
+  background: var(--ss-track-on, var(--color-success));
 }
 
 .squish-switch__thumb {
@@ -853,8 +853,8 @@ label:has(> .squish-switch__input:checked) .squish-switch__track {
   height: var(--ss-thumb, 22px);
   margin-top: calc(var(--ss-thumb, 22px) / -2);
   border-radius: var(--pill);
-  background: var(--ss-thumb-color, #fff);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.28), 0 0 0 0.5px rgb(0 0 0 / 0.08);
+  background: var(--ss-thumb-color, var(--switch-thumb));
+  box-shadow: var(--shadow-thumb);
   transform: translate3d(var(--ss-x, 0px), 0, 0) scale(var(--ss-sx, 1), var(--ss-sy, 1));
   transform-origin: 50% 50%;
   will-change: transform;
@@ -908,16 +908,11 @@ label:has(> .squish-switch__input:checked) .squish-switch__track {
 }
 
 /* Presets, so a host does not need to invent a colour pair. */
-.squish-switch[data-ss-tone='dark'] {
-  --ss-track: #2b302b;
-  --ss-track-on: #35b877;
-  --ss-thumb-color: #f4f4f1;
-}
-
+.squish-switch[data-ss-tone='dark'],
 .squish-switch[data-ss-tone='light'] {
-  --ss-track: #dcded6;
-  --ss-track-on: #171a17;
-  --ss-thumb-color: #fff;
+  --ss-track: var(--color-border);
+  --ss-track-on: var(--color-success);
+  --ss-thumb-color: var(--switch-thumb);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1433,20 +1428,20 @@ label:has(> .squish-switch__input:checked) .squish-switch__track {
 /* A neutral card, for hosts that bring none of their own. */
 .fw-item {
   padding: var(--fw-pad, 14px 18px);
-  border: 1px solid var(--fw-line, rgba(148, 163, 184, .28));
+  border: 1px solid var(--fw-line, var(--color-border-strong));
   border-radius: var(--fw-r, 14px);
-  background: var(--fw-bg, rgba(148, 163, 184, .07));
+  background: var(--fw-bg, var(--color-surface-elevated));
 }
 
 .fw-host[data-fw-ready] [data-fw-front] {
-  border-color: var(--fw-line-front, rgba(148, 163, 184, .5));
+  border-color: var(--fw-line-front, var(--color-border-strong));
 }
 
 .fw-label { font-size: var(--type-caption); letter-spacing: .06em; text-transform: uppercase; opacity: .72; }
 .fw-value { font-size: 26px; line-height: 1.18; font-weight: 600; letter-spacing: -.01em; }
 .fw-change { font-size: 12.5px; line-height: 1.4; margin-top: 2px; font-variant-numeric: tabular-nums; }
-.fw-change[data-fw-dir='up'] { color: var(--fw-up, #2fb67c); }
-.fw-change[data-fw-dir='down'] { color: var(--fw-down, #f97070); }
+.fw-change[data-fw-dir='up'] { color: var(--fw-up, var(--color-success)); }
+.fw-change[data-fw-dir='down'] { color: var(--fw-down, var(--color-error)); }
 .fw-change[data-fw-dir='flat'] { opacity: .6; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1551,9 +1546,9 @@ label:has(> .squish-switch__input:checked) .squish-switch__track {
  * reduced motion skips that.
  */
 .glossary-tip {
-  --gl-bg: #18181b;
-  --gl-ink: #f5f5f5;
-  --gl-border: rgba(148, 163, 184, 0.35);
+  --gl-bg: var(--color-surface-elevated);
+  --gl-ink: var(--color-text);
+  --gl-border: var(--color-border);
   --gl-radius: 7px;
   position: fixed;
   z-index: 600;
@@ -1565,7 +1560,7 @@ label:has(> .squish-switch__input:checked) .squish-switch__track {
   border-radius: var(--gl-radius);
   background: var(--gl-bg);
   color: var(--gl-ink);
-  box-shadow: var(--gl-shadow, 0 10px 24px -14px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.08));
+  box-shadow: var(--gl-shadow, var(--shadow-tip));
   font-family: var(--gl-font, inherit);
   font-size: var(--type-caption);
   font-weight: 400;

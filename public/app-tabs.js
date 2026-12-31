@@ -157,7 +157,7 @@ async function renderCrudeSection() {
         data: {
           labels: lbls,
           datasets: [{ data: lbls.map(k=>counts[k]),
-            backgroundColor: [G, al(G,0.55), CH.teal, BLUE, CH.violet, '#9ca3af'] }],
+            backgroundColor: [G, al(G,0.55), CH.teal, BLUE, CH.violet, CH.neutral] }],
         },
         options: { responsive: true, maintainAspectRatio: false,
           plugins: { legend: { position: 'bottom', labels: { color: CH.legend, font: { size: 11 } } } } }
