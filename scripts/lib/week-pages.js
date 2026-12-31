@@ -272,7 +272,7 @@ function buildWeekPage(record, previous = null, { siteUrl = DEFAULT_SITE, record
         },
         sameAs: [
           "https://github.com/parth-soni-10/RBI-Weekly-Data-Dashboard",
-          "https://www.linkedin.com/in/parth-soni/",
+          "https://www.linkedin.com/in/parth-soni-1a6025191",
           "https://x.com/parthsoni10",
         ],
       },
