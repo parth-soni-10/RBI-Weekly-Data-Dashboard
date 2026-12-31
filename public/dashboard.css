@@ -692,7 +692,7 @@
   fill: var(--ac-ink, currentColor);
   opacity: .55;
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-variant-numeric: tabular-nums;
   letter-spacing: .02em;
 }
@@ -722,7 +722,7 @@
 }
 
 .ac-tip-label {
-  font-size: 12px;
+  font-size: var(--type-caption);
   letter-spacing: .04em;
   text-transform: uppercase;
   opacity: .6;
@@ -755,7 +755,7 @@
 .ac-live {
   margin: 6px 0 0;
   min-height: 1.4em;
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-variant-numeric: tabular-nums;
   color: var(--ac-ink, currentColor);
 }
@@ -830,7 +830,7 @@
   display: block;
   width: var(--ss-w, 52px);
   height: var(--ss-h, 28px);
-  border-radius: 999px;
+  border-radius: var(--pill);
   background: var(--ss-track, #d7dad2);
   transition: background-color 220ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
@@ -852,7 +852,7 @@ label:has(> .squish-switch__input:checked) .squish-switch__track {
   width: var(--ss-thumb, 22px);
   height: var(--ss-thumb, 22px);
   margin-top: calc(var(--ss-thumb, 22px) / -2);
-  border-radius: 999px;
+  border-radius: var(--pill);
   background: var(--ss-thumb-color, #fff);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.28), 0 0 0 0.5px rgb(0 0 0 / 0.08);
   transform: translate3d(var(--ss-x, 0px), 0, 0) scale(var(--ss-sx, 1), var(--ss-sy, 1));
@@ -1442,7 +1442,7 @@ label:has(> .squish-switch__input:checked) .squish-switch__track {
   border-color: var(--fw-line-front, rgba(148, 163, 184, .5));
 }
 
-.fw-label { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; opacity: .72; }
+.fw-label { font-size: var(--type-caption); letter-spacing: .06em; text-transform: uppercase; opacity: .72; }
 .fw-value { font-size: 26px; line-height: 1.18; font-weight: 600; letter-spacing: -.01em; }
 .fw-change { font-size: 12.5px; line-height: 1.4; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .fw-change[data-fw-dir='up'] { color: var(--fw-up, #2fb67c); }
@@ -1567,7 +1567,7 @@ label:has(> .squish-switch__input:checked) .squish-switch__track {
   color: var(--gl-ink);
   box-shadow: var(--gl-shadow, 0 10px 24px -14px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.08));
   font-family: var(--gl-font, inherit);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 400;
   line-height: 1.6;
   letter-spacing: 0;

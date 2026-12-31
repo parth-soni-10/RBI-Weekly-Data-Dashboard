@@ -34,13 +34,13 @@ test("no eyebrow text sits above a heading", () => {
 });
 
 test("titles and their subtitles sit 4px apart, and sections get more space", () => {
-  assert.match(styles, /\.chart-note\{font-size:12px;color:var\(--ink3\);margin-top:\.25rem\}/);
-  assert.match(pagesCss, /\.doc-card h1 \{\s*margin: 0 0 0\.25rem;/);
-  assert.match(styles, /\.section\{display:none;max-width:var\(--w\);margin:0 auto;padding:2rem clamp\(1rem,3vw,2rem\) 4rem\}/);
+  assert.match(styles, /\.chart-note\{font-size:var\(--type-caption\);color:var\(--ink3\);margin-top:var\(--space-1\)\}/);
+  assert.match(pagesCss, /\.doc-card h1 \{\s*margin: 0 0 var\(--space-1\);/);
+  assert.match(styles, /\.section\{display:none;max-width:var\(--w\);margin:0 auto;padding:var\(--space-8\) clamp\(var\(--space-4\),3vw,var\(--space-8\)\) 4rem\}/);
   assert.match(styles, /\.hero\{margin-bottom:1\.75rem\}/);
-  assert.match(styles, /#charts\{[\s\S]*?gap:1\.5rem;margin-bottom:1\.75rem;/);
+  assert.match(styles, /#charts\{[\s\S]*?gap:var\(--space-6\);margin-bottom:1\.75rem;/);
   assert.match(styles, /\.macro-context\{padding:1\.35rem 1\.3rem;margin-bottom:1\.75rem\}/);
-  assert.match(styles, /\.chart-card\{padding:1\.25rem 1\.3rem;margin-bottom:1\.75rem/);
+  assert.match(styles, /\.chart-card\{padding:var\(--space-5\) 1\.3rem;margin-bottom:1\.75rem/);
 });
 
 test("selected states use the quiet selection wash, never the primary button fill", () => {
@@ -89,7 +89,7 @@ test("long chart and table notes sit behind a disclosure, and the visible note i
 
 test("the week-changes card states the date pair once, not under every line", () => {
   assert.match(html, /<div class="chg-when" id="chg-when">18 Dec 2026 vs 11 Dec 2026<\/div>/);
-  assert.match(styles, /\.chg-when\{display:block;margin-top:\.25rem;font-size:12px;color:var\(--ink3\);font-family:var\(--mono\);letter-spacing:-\.01em\}/);
+  assert.match(styles, /\.chg-when\{display:block;margin-top:var\(--space-1\);font-size:var\(--type-caption\);color:var\(--ink3\);font-family:var\(--mono\);letter-spacing:-\.01em\}/);
   assert.doesNotMatch(weekChanges, /chg-date/);
   assert.match(weekChanges, /function whenText\(model\)/);
   assert.match(app, /const whenNext = WeekChanges\.whenText\(model\);/);
@@ -100,7 +100,7 @@ test("the week-changes card states the date pair once, not under every line", ()
 test("the macro heading is short and the chart pairs sit two per row", () => {
   assert.match(html, /<h3><span>Macroeconomic context<\/span>/);
   assert.doesNotMatch(html, /Macroeconomic context: FII flows/);
-  assert.match(styles, /\.chart-pair\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(min\(420px,100%\),1fr\)\);gap:1\.5rem;margin:0 0 1\.75rem\}/);
+  assert.match(styles, /\.chart-pair\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(min\(420px,100%\),1fr\)\);gap:var\(--space-6\);margin:0 0 1\.75rem\}/);
 });
 
 test("the 10-point UI check: no coloured left borders, no latest badge, quiet table text", () => {
