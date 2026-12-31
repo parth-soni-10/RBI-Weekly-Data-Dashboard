@@ -170,9 +170,9 @@ function thisWeekDescriptionFor(record) {
   const released = shortDate(publicationOf(record.date));
   const total = record.total_usd;
   if (total == null) {
-    return `This page always shows the newest week: India's foreign-exchange reserves for the week ended ${asOn}, released ${released}.`;
+    return `RBI WSS data for the week ended ${asOn}: India's foreign-exchange reserves, released ${released}, with gold, SDRs and the IMF reserve position.`;
   }
-  return `This page always shows the newest week: India's forex reserves were US$${num(total)} million in the week ended ${asOn}, released ${released}.`;
+  return `RBI WSS data for the week ended ${asOn}: India's forex reserves were US$${num(total)} million, released ${released}, with gold, SDRs and IMF position.`;
 }
 
 /** The description for /embed/this-week, which is a block of figures, not the
@@ -451,7 +451,7 @@ function buildThisWeekPage(record, previous = null, { siteUrl = DEFAULT_SITE, re
   const asOn = longDate(record.date);
   const published = publicationOf(record.date);
   const totalBn = record.total_usd == null ? null : record.total_usd / 1000;
-  const title = `Forex reserves this week: US$${num(totalBn, 1)}B, week ended ${shortDate(record.date)}`;
+  const title = `RBI WSS data this week: forex reserves US$${num(totalBn, 1)}B, ${shortDate(record.date)}`;
   const description = thisWeekDescriptionFor(record);
   const sorted = (records.length ? records : [record])
     .filter((row) => row && row.date)
@@ -555,7 +555,7 @@ ${JSON.stringify(schema, null, 2)}
 
 <main class="doc-wrap" id="main-content">
   <article class="doc-card">
-    <h1>India's foreign-exchange reserves this week</h1>
+    <h1>RBI WSS data this week: India's foreign-exchange reserves</h1>
     <p class="doc-lede">
       This page always shows the newest week in the dashboard's data: the week ended
       <strong>${longDate(record.date)}</strong>, which RBI released on

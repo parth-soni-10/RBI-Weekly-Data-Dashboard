@@ -59,7 +59,7 @@ function headerRule(file, selector) {
 test("the this-week page always shows the newest week, and says which week that is", () => {
   const html = buildThisWeekPage(latest, previous, { records, dataUpdatedAt: data.data_updated_at });
 
-  assert.match(html, /<title>Forex reserves this week: US\$/);
+  assert.match(html, /<title>RBI WSS data this week: forex reserves US\$/);
   assert.ok(html.includes(`the week ended\n      <strong>${longDate(latest.date)}</strong>`), "the week is named in words");
   assert.ok(html.includes(`<strong>${longDate(publicationOf(latest.date))}</strong>`), "the RBI release date is named");
   assert.ok(html.includes(`US$ ${num(latest.total_usd)} mn`), "the headline figure is on the page");
@@ -80,6 +80,8 @@ test("it carries canonical, Open Graph and Twitter tags with the week and the fi
   const base = "https://rbiweeklydashboard.pages.dev";
 
   assert.equal(meta(html, "og:url"), `${base}/this-week`);
+  assert.match(meta(html, "description"), /^RBI WSS data for the week ended /, "the description says what the page is");
+  assert.ok(meta(html, "description").length <= 160, "the description fits a search result");
   assert.ok(html.includes(`<link rel="canonical" href="${base}/this-week">`));
   assert.equal(meta(html, "og:title"), meta(html, "twitter:title"));
   assert.match(meta(html, "og:title"), new RegExp(shortDate(latest.date)));
