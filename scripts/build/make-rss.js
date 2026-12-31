@@ -11,6 +11,7 @@
 // commit that would ship nothing new.
 const fs = require('fs');
 const path = require('path');
+const { writeIfChanged } = require('../lib/write-guard.js');
 
 const SITE = process.env.RSS_SITE_URL || 'https://rbiweeklydashboard.pages.dev/';
 // CLI paths only: the weekly refresh hands buildFeedFile() the rbi-data text it
@@ -93,8 +94,8 @@ if (require.main === module) {
   try {
     const feed = buildFeedFile({ priorText: fs.readFileSync(SRC, 'utf8'), siteUrl: process.env.RSS_SITE_URL || null });
     if (!feed.text) throw new Error(feed.detail);
-    fs.writeFileSync(OUT, feed.text);
-    console.log(`✓ wrote public/feed.xml (${feed.detail})`);
+    const wrote = writeIfChanged(OUT, feed.text);
+    console.log(`${wrote ? '✓ wrote' : '= unchanged:'} public/feed.xml (${feed.detail})`);
   } catch (e) {
     // Fail open: a missing feed must never break a refresh.
     console.warn(`⚠ feed.xml skipped: ${e.message}`);

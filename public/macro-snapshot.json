@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-31T22:08:32.725Z",
+  "fetched_at": "2026-12-31T22:46:57.852Z",
   "generated_by": "scripts/snapshot/snapshot-macro.js",
   "note": "Committed by the weekly GitHub Action (refresh-data.yml). A source marked stale kept its last good copy; fetched_at says when that copy was taken.",
   "sources": {
@@ -599,7 +599,7 @@
       "status": "stopped",
       "stale": true,
       "fetched_at": "2026-12-31T19:22:07.375Z",
-      "stale_reason": "RBI Current Statistics (https://www.rbi.org.in/Scripts/BS_NSDPDisplay.aspx?param=4) could not be read: the page shape was not recognised (no 10-Year G-Sec Par Yield table) (3 attempts, waited 4.5s). Yahoo's India 10-year tickers answer 404, so there was no second source. The series was not replaced with an empty one.",
+      "stale_reason": "RBI Current Statistics (https://www.rbi.org.in/Scripts/BS_NSDPDisplay.aspx?param=4) could not be read: RBI answered with a Request Rejected page (bot filter) (source blocked, 3 attempts, waited 4.3s). Yahoo's India 10-year tickers answer 404, so there was no second source. The series was not replaced with an empty one.",
       "payload": {
         "fetched_at": "2026-12-31T19:22:16.994Z",
         "source_yield": "RBI Current Statistics - 10-Year G-Sec Par Yield (FBIL)",

@@ -43,6 +43,7 @@
  */
 const fs = require("fs");
 const path = require("path");
+const { withLock, repoLockPath, writeIfChanged } = require("../lib/write-guard.js");
 
 // The CLI writes into the function's source file, so it needs a path on disk.
 // The `typeof __dirname` guard keeps this module importable where there is no
@@ -165,6 +166,7 @@ async function buildFwdMonthlyFile(src, { log = () => {} } = {}) {
 }
 
 async function main() {
+  await withLock(repoLockPath(path.join(__dirname, "..", "..")), async () => {
   const backfill = process.argv.includes("--backfill");
   const src = fs.readFileSync(FN, "utf8");
 
@@ -174,7 +176,7 @@ async function main() {
       console.log(`${res.warn ? "⚠" : "✓"} ${res.detail} - leaving FWD_SERIES unchanged.`);
       return;
     }
-    fs.writeFileSync(FN, res.text, "utf8");
+    writeIfChanged(FN, res.text);
     console.log(`✎ ${res.detail}`);
     return;
   }
@@ -221,8 +223,9 @@ async function main() {
   }
   if (!changed.length) { console.log("✓ Backfill complete - every official monthly figure already matches the series."); return; }
   const out = rewriteSeries(src, rowsArr, changed);
-  fs.writeFileSync(FN, out, "utf8");
+  writeIfChanged(FN, out);
   console.log(`✎ Backfill wrote ${inserted} inserted + ${upgraded} upgraded monthly points (series now ${rowsArr.length} entries).`);
+  });
 }
 
 if (require.main === module) {

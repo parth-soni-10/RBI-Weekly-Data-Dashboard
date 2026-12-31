@@ -18,6 +18,7 @@
  */
 const fs = require("fs");
 const path = require("path");
+const { writeIfChanged } = require("../lib/write-guard.js");
 
 const ROOT = path.join(__dirname, "..", "..");
 const BUNDLE = path.join(ROOT, "tools", "vendor", "lucide.min.js");
@@ -130,6 +131,6 @@ if (process.argv.includes("--check")) {
   }
   console.log(`\u2713 icons.js matches the ${ICONS.length} icons it lists`);
 } else {
-  fs.writeFileSync(OUT, output);
-  console.log(`icons.js: ${ICONS.length} icons, ${Buffer.byteLength(output)} B`);
+  const wrote = writeIfChanged(OUT, output);
+  console.log(`icons.js: ${wrote ? "wrote" : "unchanged,"} ${ICONS.length} icons, ${Buffer.byteLength(output)} B`);
 }

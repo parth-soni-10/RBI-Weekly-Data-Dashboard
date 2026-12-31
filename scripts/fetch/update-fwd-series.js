@@ -30,6 +30,7 @@
  */
 const fs = require("fs");
 const path = require("path");
+const { withLock, repoLockPath, writeIfChanged } = require("../lib/write-guard.js");
 
 // The CLI writes into the function's source file, so it needs a path on disk -
 // but the weekly refresh imports buildFwdSeriesFile() from this module, which
@@ -217,14 +218,16 @@ async function buildFwdSeriesFile(src, { log = () => {} } = {}) {
 }
 
 async function main(){
-  const src = fs.readFileSync(FN, "utf8");
-  const res = await buildFwdSeriesFile(src, { log: console.log });
-  if (!res.text) {
-    console.log(`${res.warn ? "⚠" : "✓"} ${res.detail} - leaving FWD_SERIES unchanged.`);
-    return;
-  }
-  fs.writeFileSync(FN, res.text, "utf8");
-  console.log(`✎ ${res.detail}`);
+  await withLock(repoLockPath(path.join(__dirname, "..", "..")), async () => {
+    const src = fs.readFileSync(FN, "utf8");
+    const res = await buildFwdSeriesFile(src, { log: console.log });
+    if (!res.text) {
+      console.log(`${res.warn ? "⚠" : "✓"} ${res.detail} - leaving FWD_SERIES unchanged.`);
+      return;
+    }
+    writeIfChanged(FN, res.text);
+    console.log(`✎ ${res.detail}`);
+  });
 }
 
 if (require.main === module) {

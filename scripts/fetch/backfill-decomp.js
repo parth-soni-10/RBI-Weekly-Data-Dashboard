@@ -35,6 +35,7 @@ const fs = require("fs");
 const path = require("path");
 const { get } = require("../../netlify/functions/_utils/http");
 const { _findExcelUrls, _parseReservesExcel } = require("../../netlify/functions/fetch-data");
+const { withLock, repoLockPath, writeFileAtomic } = require("../lib/write-guard.js");
 
 const DATA = path.join(__dirname, "..", "..", "public", "rbi-data.json");
 const WSS = "https://www.rbi.org.in/Scripts/WSSViewDetail.aspx?TYPE=Basic&PARAM1=";
@@ -109,7 +110,38 @@ function decompSum(r) {
   return (r.fca_usd || 0) + (r.gold_usd || 0) + (r.sdr_usd || 0) + (r.imf_reserve_usd || 0);
 }
 
+/** A week still needs the backfill when any decomposition field is missing. */
+function decompNeeds(r) {
+  return r.fca_usd == null || r.sdr_usd == null || r.imf_reserve_usd == null;
+}
+
+/**
+ * The pure per-week merge: fill only fields that are null/zero on `r` from
+ * `parsed`. A value already present is never overwritten (corrected-source
+ * policy: the first stored decomposition wins; a re-run adds nothing).
+ * Returns the list of keys that changed.
+ */
+function applyDecompFields(r, parsed) {
+  const set = [];
+  const put = (k, v) => { if (v != null && (r[k] == null || r[k] === 0)) { r[k] = v; set.push(k); } };
+  put("fca_usd", parsed.fca_usd);           put("fca_inr", parsed.fca_inr);
+  put("sdr_usd", parsed.sdr_usd);           put("sdr_inr", parsed.sdr_inr);
+  put("imf_reserve_usd", parsed.imf_reserve_usd); put("imf_reserve_inr", parsed.imf_reserve_inr);
+  put("gold_tonnes", parsed.gold_tonnes);
+  return set;
+}
+
+/** The 0.5% sum sanity gate: true when components match the stored total. */
+function decompSanityOk(r, parsed) {
+  if (!r.total_usd || parsed.fca_usd == null) return true;
+  return Math.abs(decompSum(parsed) - r.total_usd) / r.total_usd <= 0.005;
+}
+
 async function main() {
+  // Shared with refresh-static.js: the weekly workflow runs both over the same
+  // public/rbi-data.json, and a second backfill waits for the lock (or fails
+  // clearly) instead of racing the first. Writes are atomic per filled week.
+  await withLock(repoLockPath(path.join(__dirname, "..", "..")), async () => {
   const data = JSON.parse(fs.readFileSync(DATA, "utf8"));
   const records = data.records || [];
   console.log(`Backfilling decomposition fields for ${records.length} weeks${dryRun ? " (dry run)" : ""}\n`);
@@ -128,7 +160,7 @@ async function main() {
     }
     // gold_tonnes is best-effort (many sheets don't carry the row) - never
     // let its absence keep a week "needing" forever.
-    const needs = r.fca_usd == null || r.sdr_usd == null || r.imf_reserve_usd == null;
+    const needs = decompNeeds(r);
     if (!needs) { skipped++; continue; }
     attempted++;
     process.stdout.write(`${r.date} … `);
@@ -148,26 +180,20 @@ async function main() {
       continue;
     }
     // Sanity: components must sum to ~the recorded total (USD mn).
-    if (r.total_usd && parsed.fca_usd != null) {
+    if (!decompSanityOk(r, parsed)) {
       const diff = Math.abs(decompSum(parsed) - r.total_usd) / r.total_usd;
-      if (diff > 0.005) {
-        console.log(`✗ sanity fail: components ${Math.round(decompSum(parsed))} vs total ${Math.round(r.total_usd)} (${(diff * 100).toFixed(2)}% off) - not written`);
-        failed++;
-        continue;
-      }
+      console.log(`✗ sanity fail: components ${Math.round(decompSum(parsed))} vs total ${Math.round(r.total_usd)} (${(diff * 100).toFixed(2)}% off) - not written`);
+      failed++;
+      continue;
     }
-    const set = [];
-    const put = (k, v) => { if (v != null && (r[k] == null || r[k] === 0)) { r[k] = v; set.push(k); } };
-    put("fca_usd", parsed.fca_usd);           put("fca_inr", parsed.fca_inr);
-    put("sdr_usd", parsed.sdr_usd);           put("sdr_inr", parsed.sdr_inr);
-    put("imf_reserve_usd", parsed.imf_reserve_usd); put("imf_reserve_inr", parsed.imf_reserve_inr);
-    put("gold_tonnes", parsed.gold_tonnes);
+    const set = applyDecompFields(r, parsed);
     if (set.length) {
       filled++;
       console.log(`✓ ${set.join(", ")}`);
       // Persist immediately so a killed/interrupted run keeps its progress
-      // (the file is small; the script is resumable by design).
-      if (!dryRun) fs.writeFileSync(DATA, JSON.stringify(data, null, 2) + "\n");
+      // (the file is small; the script is resumable by design). Atomic write:
+      // a kill mid-write leaves the previous complete file, never half a JSON.
+      if (!dryRun) writeFileAtomic(DATA, JSON.stringify(data, null, 2) + "\n");
     } else {
       skipped++;
       console.log("· nothing to add");
@@ -178,6 +204,11 @@ async function main() {
   console.log(`\nDone: ${filled} weeks filled, ${skipped} already complete, ${failed} failed, ${challenged} rate-limited (retry next run).`);
   if (dryRun) console.log("Dry run - file NOT written.");
   else if (filled) console.log("Wrote " + DATA);
+  });
 }
 
-main().catch(e => { console.error("FATAL", e); process.exit(1); });
+if (require.main === module) {
+  main().catch(e => { console.error("FATAL", e); process.exit(1); });
+}
+
+module.exports = { decompSum, decompNeeds, applyDecompFields, decompSanityOk, isSpreadsheet };

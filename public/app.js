@@ -631,8 +631,16 @@ async function mergeLiveUpdates() {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     if (!Array.isArray(data.records)) throw new Error('malformed data file');
+    // Key is the as-on Friday: one row per date. A malformed file carrying the
+    // same new date twice adds it once, and an already-known date is kept as
+    // loaded (the committed file's stored week wins; corrections arrive through
+    // the weekly refresh, not a client-side overwrite).
     const known = new Set(records.map(r => r.date));
-    const added = data.records.filter(r => r && ISO_DAY_RE.test(String(r.date || '')) && !known.has(r.date));
+    const added = data.records.filter(r => {
+      if (!r || !ISO_DAY_RE.test(String(r.date || '')) || known.has(r.date)) return false;
+      known.add(r.date);
+      return true;
+    });
     if (!added.length) {
       appendLog('OK - Up to date - the committed file has no newer RBI week', 'ok');
       setStatus('done');
@@ -671,7 +679,12 @@ function syncLocalRead(){
 function syncLocalWrite(patch){
   try {
     const cur = syncLocalRead() || {};
-    localStorage.setItem(SYNC_LOCAL_KEY, JSON.stringify(Object.assign({}, cur, patch)));
+    const next = Object.assign({}, cur, patch);
+    // Idempotent local state: write only when the bytes change, so a repeat
+    // refresh with the same PM CARES rows does not churn checkedAt or storage.
+    const nextText = JSON.stringify(next);
+    if (JSON.stringify(cur) === nextText) return;
+    localStorage.setItem(SYNC_LOCAL_KEY, nextText);
   } catch(_){ /* storage unavailable or full - the session cache still works */ }
 }
 // PM CARES rows restored from the local cache (fallback only - the inline
@@ -711,7 +724,13 @@ async function refreshLiveSeries(initial = false) {
   refreshEmPeers();
   if (explicitReload) await refreshCrudeData();
   const rows = pmRows();
-  if (rows.length) syncLocalWrite({ pmcares: { rows, checkedAt: new Date().toISOString() } });
+  if (rows.length) {
+    const storedRows = blob && blob.pmcares && Array.isArray(blob.pmcares.rows) ? blob.pmcares.rows : null;
+    // Same rows already cached → keep the stored checkedAt and write nothing.
+    if (!storedRows || JSON.stringify(storedRows) !== JSON.stringify(rows)) {
+      syncLocalWrite({ pmcares: { rows, checkedAt: new Date().toISOString() } });
+    }
+  }
 }
 
 // EM peers and crude come from the same committed snapshot: one payload per

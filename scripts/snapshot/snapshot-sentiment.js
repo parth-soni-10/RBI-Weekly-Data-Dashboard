@@ -29,6 +29,7 @@ const fs = require("fs");
 const path = require("path");
 const { _buildPayload } = require("../../netlify/functions/fetch-sentiment");
 const { datePart } = require("../../netlify/functions/_utils/dublin-date");
+const { withLock, repoLockPath, writeIfChanged } = require("../lib/write-guard.js");
 
 // CLI path only - the weekly refresh commits the text the builder returns.
 // `__dirname` does not exist in a Worker, hence the guard (see
@@ -88,12 +89,14 @@ async function buildSentimentFile({ priorText = null, now = new Date() } = {}) {
 }
 
 async function main() {
-  let priorText = null;
-  try { priorText = fs.readFileSync(OUT, "utf8"); } catch (_) { /* first run */ }
-  const res = await buildSentimentFile({ priorText });
-  if (!res.text) { console.error(`ℹ Sentiment snapshot skipped - ${res.detail}`); return; }
-  fs.writeFileSync(OUT, res.text);
-  console.log(`✓ sentiment-history.json: ${res.detail}`);
+  await withLock(repoLockPath(path.join(__dirname, "..", "..")), async () => {
+    let priorText = null;
+    try { priorText = fs.readFileSync(OUT, "utf8"); } catch (_) { /* first run */ }
+    const res = await buildSentimentFile({ priorText });
+    if (!res.text) { console.error(`ℹ Sentiment snapshot skipped - ${res.detail}`); return; }
+    const wrote = writeIfChanged(OUT, res.text);
+    console.log(`${wrote ? "✓" : "="} sentiment-history.json: ${res.detail}${wrote ? "" : " (unchanged)"}`);
+  });
 }
 
 if (require.main === module) {
