@@ -1192,23 +1192,50 @@ const al = (hex, a) => {
 /* Which token each chrome colour comes from. The list, not a one-off read, so
    the theme button can re-read the same set when it switches the theme. */
 const CH_VARS = [
-  ['up',    '--pos-c',        '#2fb67c'],
-  ['dn',    '--neg-c',        '#f97070'],
-  ['tick',  '--chart-tick',   '#8b9bb4'],
-  ['grid',  '--chart-grid',   'rgba(148,163,184,0.09)'],
-  ['legend','--chart-legend', '#aab8cc'],
-  ['surf',  '--surface',      '#0d1526'],  // card surface - hollow-marker fill
-  ['tbg',   '--tt-bg',        'rgba(10,17,34,0.97)'],
-  ['tt',    '--tt-t',         '#eef3fb'],
-  ['tb',    '--tt-b',         '#c9d6ea'],
-  ['tbord', '--tt-border',    'rgba(148,163,184,0.35)'],
+  ['up',      '--pos-c'],
+  ['dn',      '--neg-c'],
+  ['tick',    '--chart-tick'],
+  ['grid',    '--chart-grid'],
+  ['legend',  '--chart-legend'],
+  ['surf',    '--surface'],       // card surface - hollow-marker fill
+  ['tbg',     '--tt-bg'],
+  ['tt',      '--tt-t'],
+  ['tb',      '--tt-b'],
+  ['tbord',   '--tt-border'],
+  ['brand',   '--brand'],
+  ['ink3',    '--ink3'],
+  ['pos',     '--pos'],
+  ['neg',     '--neg'],
+  ['gold',    '--chart-gold'],
+  ['blue',    '--chart-blue'],
+  ['violet',  '--chart-violet'],
+  ['teal',    '--chart-teal'],
+  ['amber',   '--chart-amber'],
+  ['neutral', '--chart-neutral'],
+  ['peerInd', '--chart-peer-ind'],
+  ['peerBra', '--chart-peer-bra'],
+  ['peerChn', '--chart-peer-chn'],
+  ['peerRus', '--chart-peer-rus'],
+  ['fng1',    '--chart-fng-extreme-fear'],
+  ['fng2',    '--chart-fng-fear'],
+  ['fng3',    '--chart-fng-neutral'],
+  ['fng4',    '--chart-fng-greed'],
+  ['fng5',    '--chart-fng-extreme-greed'],
+  ['band1',   '--chart-fng-band-1'],
+  ['band2',   '--chart-fng-band-2'],
+  ['band3',   '--chart-fng-band-3'],
+  ['band4',   '--chart-fng-band-4'],
+  ['band5',   '--chart-fng-band-5'],
+  ['track',   '--chart-track'],
+  ['gridStrong', '--chart-grid-strong'],
+  ['ridgeFill', '--chart-ridge-fill'],
 ];
-const CH = { gold:'#eab308', blue:'#3b82f6', violet:'#8b5cf6', teal:'#2dd4bf' };
-let gridC, tickC, G, R;
-const BLUE = CH.blue, AMB = '#f59e0b';
+const CH = {};
+let gridC, tickC, G, R, BLUE, AMB;
 function readChartTheme(){
-  for (const [key, name, fallback] of CH_VARS) CH[key] = cssVar(name, fallback);
+  for (const [key, name] of CH_VARS) CH[key] = cssVar(name, '');
   gridC = CH.grid; tickC = CH.tick; G = CH.up; R = CH.dn;
+  BLUE = CH.blue; AMB = CH.amber;
 }
 readChartTheme();
 
@@ -1786,8 +1813,8 @@ function renderRepoChart(gsec){
       pointRadius:4, pointHoverRadius:6, pointStyle:'rectRot',
       pointBackgroundColor:fills, pointBorderColor:colors, pointBorderWidth:ptBW },
   ];
-  if(fedS.some(Boolean)) datasets.push(mkPeer('Fed funds (US)', fedS, 'rgba(59,130,246,.55)'));
-  if(ecbS.some(Boolean)) datasets.push(mkPeer('ECB refi rate',  ecbS, 'rgba(45,212,191,.55)'));
+  if(fedS.some(Boolean)) datasets.push(mkPeer('Fed funds (US)', fedS, al(CH.blue,.55)));
+  if(ecbS.some(Boolean)) datasets.push(mkPeer('ECB refi rate',  ecbS, al(CH.teal,.55)));
   const allVals = ptsExt.map(p => p.v).concat(
     ...datasets.slice(1).map(d => d.data.filter(v => v != null)));
   charts.cRepo = new Chart(el, {
@@ -1922,12 +1949,10 @@ function applyDateRange(){
 // chrome (grid, ticks, tooltip) reads the theme variables at draw time.
 function fngColor(score){
   if(score == null) return 'var(--ink3)';
-  // Paired palettes: the 600-series keeps every zone ≥3:1 on the light card
-  // (WCAG graphics contrast); the 500-series sings on the dark surface.
-  const light = document.documentElement.dataset.theme === 'light';
-  const pal = light
-    ? ['#dc2626', '#ea580c', '#ca8a04', '#65a30d', '#16a34a']
-    : ['#ef4444', '#f97316', '#eab308', '#84cc16', '#22c55e'];
+  // Paired zone tokens (values defined for light and dark in styles.css):
+  // the 600-series keeps every zone ≥3:1 on the light card; the 500-series
+  // sings on the dark surface. No hardcoded colours live here.
+  const pal = [CH.fng1, CH.fng2, CH.fng3, CH.fng4, CH.fng5];
   if(score < 25)  return pal[0];         // extreme fear
   if(score < 45)  return pal[1];         // fear
   if(score <= 55) return pal[2];         // neutral
@@ -2067,7 +2092,7 @@ function renderFngGauge(d){
         labels: ['Meter', 'Track'],
         datasets: [{
           data: [seg, 100 - seg],
-          backgroundColor: [fngColor(d.score), 'rgba(148,163,184,0.16)'],
+          backgroundColor: [fngColor(d.score), CH.track],
           borderWidth: 0,
         }],
       },
@@ -2156,13 +2181,13 @@ function renderFngHistory(){
           const { ctx, chartArea: a, scales } = chart;
           if(!a) return;
           const y = scales.y;
-          const bands = [[0,25,'#ef44441f'],[25,45,'#f973161f'],[45,55,'#eab3081f'],[55,75,'#84cc161f'],[75,100,'#22c55e1f']];
+          const bands = [[0,25,CH.band1],[25,45,CH.band2],[45,55,CH.band3],[55,75,CH.band4],[75,100,CH.band5]];
           ctx.save();
           for(const [lo, hi, col] of bands){
             ctx.fillStyle = col;
             ctx.fillRect(a.left, y.getPixelForValue(hi), a.right - a.left, y.getPixelForValue(lo) - y.getPixelForValue(hi));
           }
-          ctx.strokeStyle = 'rgba(148,163,184,0.4)';
+          ctx.strokeStyle = CH.gridStrong;
           ctx.setLineDash([4,4]);
           ctx.beginPath();
           ctx.moveTo(a.left, y.getPixelForValue(50));
@@ -2207,7 +2232,7 @@ function saveChartPNG(c, name){
   out.width = src.width; out.height = src.height;
   const ctx = out.getContext('2d');
   const cs = getComputedStyle(document.documentElement);
-  ctx.fillStyle = (cs.getPropertyValue('--surface').trim() || '#fff');
+  ctx.fillStyle = (cs.getPropertyValue('--surface').trim() || CH.surf);
   ctx.fillRect(0, 0, out.width, out.height);
   ctx.drawImage(src, 0, 0);
   out.toBlob(blob => {
@@ -2442,13 +2467,13 @@ function paintRidgeFallback(stage, note, weeks){
     const y = H - 26 - (H - 70) * ((v - lo) / span);
     i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
   });
-  ctx.strokeStyle = cs.getPropertyValue('--brand').trim() || '#e9b949';
+  ctx.strokeStyle = cs.getPropertyValue('--brand').trim() || CH.brand;
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.lineTo(W - 14, H); ctx.lineTo(14, H); ctx.closePath();
-  ctx.fillStyle = 'rgba(233,185,73,.12)';
+  ctx.fillStyle = CH.ridgeFill;
   ctx.fill();
-  ctx.fillStyle = cs.getPropertyValue('--ink3').trim() || '#72829c';
+  ctx.fillStyle = cs.getPropertyValue('--ink3').trim() || CH.ink3;
   ctx.font = '11px Inter, sans-serif';
   ctx.fillText(fmtDate(weeks[0].date) + ' → ' + fmtDate(weeks[weeks.length-1].date), 14, H - 8);
   note.textContent = '2D fallback (WebGL unavailable) · ' + weeks.length + ' weeks · latest $' + (vals[vals.length-1]/1000).toFixed(1) + 'B';
@@ -2479,9 +2504,9 @@ function buildRidge(stage, note, weeks){
   const group = new THREE.Group();
   const bw = Math.min(1.1, 22 / vals.length);
   const geo = new THREE.BoxGeometry(bw, 1, bw);
-  const matUp = new THREE.MeshLambertMaterial({ color: new THREE.Color(css('--pos') || '#3ecf8e') });
-  const matDn = new THREE.MeshLambertMaterial({ color: new THREE.Color(css('--neg') || '#fb7d7d') });
-  const gridMat = new THREE.LineBasicMaterial({ color: new THREE.Color(css('--chart-grid') || '#223'), transparent: true, opacity: .9 });
+  const matUp = new THREE.MeshLambertMaterial({ color: new THREE.Color(css('--pos') || CH.pos) });
+  const matDn = new THREE.MeshLambertMaterial({ color: new THREE.Color(css('--neg') || CH.neg) });
+  const gridMat = new THREE.LineBasicMaterial({ color: new THREE.Color(css('--chart-grid') || CH.grid), transparent: true, opacity: .9 });
   const bars = [];
   vals.forEach((v, i) => {
     const h = .6 + 7 * ((v - lo) / span);
@@ -4446,10 +4471,10 @@ function renderReserveTrend(){
    on the first intersection with the section, when the reader actually gets
    there, so the first paint carries none of this cost. */
 const PEERS = [
-  { iso3:'IND', name:'India',  color:'#f59e0b' },
-  { iso3:'BRA', name:'Brazil', color:'#2fb67c' },
-  { iso3:'CHN', name:'China',  color:'#f97070' },
-  { iso3:'RUS', name:'Russia', color:'#8b9bb4' },
+  { iso3:'IND', name:'India',  color:CH.peerInd },
+  { iso3:'BRA', name:'Brazil', color:CH.peerBra },
+  { iso3:'CHN', name:'China',  color:CH.peerChn },
+  { iso3:'RUS', name:'Russia', color:CH.peerRus },
 ];
 const peerHidden = {};
 let peersData = null, peersAsked = false, peersPromise = null, peersChart = null, peersIO = null;
@@ -4728,32 +4753,52 @@ function dlPmCaresCSV(){
   URL.revokeObjectURL(a.href);
 }
 
-/* Theme toggle: flips the CSS token set, saves the choice and repaints the
-   charts in place. Chart chrome is read from the theme's CSS variables when a
-   chart is built, so readChartTheme() re-reads them and repaintCharts() gives
-   every chart that is already on screen the new colours. No page reload: the
-   button changes the page under the reader's finger. theme-init.js reads the
-   saved value before the first paint, so both choices survive a reload. */
+/* Theme control: one button in the site's existing .theme-toggle style cycles
+   automatic (follow the OS) -> the opposite theme -> the other explicit theme
+   -> automatic. theme-init.js resolves and stores the mode before first paint;
+   this code repaints the charts in place and updates the button's label/icon.
+   No page reload: the page changes under the reader's finger, and every mode
+   survives a reload. */
 (function () {
   var root = document.documentElement;
   var btn = document.getElementById('theme-toggle');
+  function nextMode() {
+    var mode = window.RBITheme ? window.RBITheme.getMode() : 'auto';
+    var resolved = root.dataset.theme === 'dark' ? 'dark' : 'light';
+    if (mode === 'auto') return resolved === 'dark' ? 'light' : 'dark';
+    // After the opposite explicit theme comes the OS-resolved explicit theme,
+    // then automatic. Anchoring on the OS keeps all three modes reachable on
+    // both light and dark systems.
+    var osDark = typeof window.matchMedia === 'function' && !!window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var anchor = osDark ? 'dark' : 'light';
+    if (mode !== anchor) return anchor;
+    return 'auto';
+  }
   function syncIcon() {
-    var dark = root.dataset.theme !== 'light';
+    var mode = window.RBITheme ? window.RBITheme.getMode() : 'auto';
+    var resolved = root.dataset.theme === 'dark' ? 'dark' : 'light';
+    var next = nextMode();
     if (btn) {
-      btn.innerHTML = '<i data-lucide="' + (dark ? 'sun' : 'moon') + '"></i>';
-      btn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      btn.innerHTML = '<i data-lucide="' + (resolved === 'dark' ? 'sun' : 'moon') + '"></i>';
+      var state = mode === 'auto' ? 'Automatic (' + resolved + ')' : (mode === 'dark' ? 'Dark' : 'Light');
+      btn.setAttribute('aria-label', 'Theme: ' + state + '. Switch to ' + next + ' theme');
+      btn.setAttribute('title', 'Theme: ' + state + ' - switch to ' + next);
     }
     if (window.lucide) lucide.createIcons({ nameAttr: 'data-lucide' });
   }
-  if (btn) btn.addEventListener('click', function () {
+  function repaint() {
     var was = {};
     for (var key in CH) was[key] = CH[key];
-    root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
-    try { localStorage.setItem('rbi-theme', root.dataset.theme); } catch (e) {}
     readChartTheme();
     repaintCharts(was);
     syncIcon();
+  }
+  if (btn) btn.addEventListener('click', function () {
+    if (!window.RBITheme) return;
+    window.RBITheme.set(nextMode());
+    repaint();
   });
+  if (window.addEventListener) window.addEventListener('rbi-themechange', repaint);
   syncIcon();
 })();
 

@@ -11,20 +11,22 @@ steps. Every value below is read from the source; the guard is
 
 | Layer | File | Lines | What it holds |
 | --- | --- | --- | --- |
-| Shared tokens | `public/styles.css` `:root` | 47-62 | radius, width, fonts, body size, type scale, spacing scale, peer-dot colours, easing |
-| Dark theme | `public/styles.css` `:root[data-theme="dark"]` | 66-94 | every colour and shadow token for dark |
-| Light theme | `public/styles.css` `:root[data-theme="light"]` | 97-120 | every colour and shadow token for light |
-| Semantic aliases | `public/styles.css` `:root[data-theme]` | 123-129 | `--color-*` names mapped onto the palette above |
-| Component tokens | `public/dashboard.css` | 34-48, 388-398, 506-520, 622, 772, 805-808, 912-920, 1106-1140, 1554-1557 | scoped `--gs-*`, `--jr-*`, `--rs-*`, `--ac-*`, `--ss-*`, `--stp-*`, `--gl-*` defaults, with host overrides in `public/styles.css` (lines 232, 411-412, 489-495, 513, 539, 861, 1063-1069, 1100) |
-| Embed tokens | `public/embed/this-week.css` `:root` | 10-30 | its own literal `--wed-*` palette for dark and `prefers-color-scheme: light`; the embed loads in an iframe and cannot inherit the site's variables |
-| 404 tokens | `public/404.css` `:root` | 18-36 | its own literal palette for light and `prefers-color-scheme: dark`; the page must render without the app stylesheet |
+| Shared tokens | `public/styles.css` `:root` | 47-63 | radius, width, fonts, body size, type scale, spacing scale, peer-dot colours, easing |
+| Dark theme | `public/styles.css` `:root[data-theme="dark"]` | 65-110 | every colour and shadow token for dark |
+| Light theme | `public/styles.css` `:root[data-theme="light"]` | 112-150 | every colour and shadow token for light |
+| Semantic tokens | `public/styles.css` `:root[data-theme]` | 153-165 | Carbon-style `--color-surface`, `--color-surface-elevated`, `--color-border`, `--color-text`, `--color-text-secondary`, `--color-link`, `--color-hover`, `--color-focus`, `--color-success`, `--color-warning`, `--color-error` and their aliases, mapped onto the palette above for both themes |
+| Component tokens | `public/dashboard.css` | 34-48, 388-398, 506-520, 622, 772, 805-808, 912-920, 1106-1140, 1554-1557 | scoped `--gs-*`, `--jr-*`, `--rs-*`, `--ac-*`, `--ss-*`, `--stp-*`, `--gl-*` defaults, with host overrides in `public/styles.css` (lines 447-448, 525-531, 549, 575, 897, 1099-1105) |
+| Embed tokens | `public/embed/this-week.css` `:root` | 10-31 | its own literal `--wed-*` palette for dark and `prefers-color-scheme: light`; the embed loads in an iframe and cannot inherit the site's variables, and its behaviour is unchanged |
+| 404 tokens | `public/404.css` `:root` | 18-57 | its own literal palette, `data-theme="dark"` / `data-theme="light"` overrides from the saved choice, `prefers-color-scheme: dark` fallback, and shared `--print-*` tokens; the page loads `theme-init.js` and still renders without the app stylesheet |
 
 `public/theme-init.js` sets `data-theme` on `<html>` before first paint: a
-stored `rbi-theme` of `dark` wins, otherwise the page opens light. The dark and
-light blocks override the same token names, so components never branch on
-theme.
+stored `rbi-theme` of `dark` or `light` wins, otherwise automatic follows
+`prefers-color-scheme`. The header theme button cycles automatic -> the
+opposite theme -> the other explicit theme -> automatic; automatic removes the
+stored key, so every choice survives a reload. The dark and light blocks
+override the same token names, so components never branch on theme.
 
-## Shared tokens (`public/styles.css:47-62`)
+## Shared tokens (`public/styles.css:47-63`)
 
 - Radius: `--r2: 7px` (controls), `--r3: 10px` (cards), `--pill: 999px`
 - Measure: `--w: 1180px` (content column)
@@ -41,7 +43,7 @@ theme.
 - Motion: `--ease-out: cubic-bezier(.2,.9,.3,1)`; state changes ease 150-300ms
   and nothing animates layout
 
-## Colour tokens (`public/styles.css:66-120`)
+## Colour tokens (`public/styles.css:65-150`)
 
 | Token | Dark | Light | Used for |
 | --- | --- | --- | --- |
@@ -65,14 +67,23 @@ theme.
 | `--chip-pos-bg` / `--chip-pos-fg` | `#3ecf8e` / `#04170f` | `#047857` / `#ffffff` | positive verdict chip |
 | `--chip-neg-bg` / `--chip-neg-fg` | `#fb7d7d` / `#2b0808` | `#b3261e` / `#ffffff` | negative verdict chip |
 | `--row-hover` / `--row-latest` | `rgba(148,163,184,.06)` / `rgba(233,185,73,.05)` | `rgba(15,30,55,.045)` / `rgba(180,112,10,.05)` | table row hover / latest row |
-| `--chart-tick` / `--chart-grid` / `--chart-legend` | `#8b9bb4` / `rgba(148,163,184,.09)` / `#aab8cc` | `#64748b` / `rgba(15,30,55,.07)` / `#5a6a82` | chart axes, grid, legend |
+| `--chart-tick` / `--chart-grid` / `--chart-legend` | `#8b9bb4` / `#5f7089` / `#aab8cc` | `#64748b` / `rgba(15,30,55,.07)` / `#5a6a82` | chart axes, grid, legend |
+| `--chart-gold` / `--chart-blue` / `--chart-violet` / `--chart-teal` / `--chart-amber` / `--chart-neutral` | `#eab308` / `#60a5fa` / `#a78bfa` / `#5eead4` / `#fbbf24` / `#9ca3af` | `#eab308` / `#3b82f6` / `#8b5cf6` / `#2dd4bf` / `#f59e0b` / `#64748b` | chart series |
+| `--chart-fng-*` / `--chart-track` / `--chart-grid-strong` / `--chart-ridge-fill` | Fear & Greed bands (`#3ecf8e`, `#f59e0b`, `#eab308`, `#a3e635`, `#22c55e`), track and ridge tokens | lighter bands (`#047857`, `#b45309`, `#a16207`, `#4d7c0f`, `#15803d`) and track/ridge tokens | Fear & Greed, track, ridge |
+| `--peer-ind` / `--peer-bra` / `--peer-chn` / `--peer-rus` | `#fbbf24` / `#60a5fa` / `#5eead4` / `#fb7d7d` | `#b45309` / `#2563eb` / `#0f766e` / `#b91c1c` | peer-table dots and swatches |
 | `--tt-bg` / `--tt-t` / `--tt-b` / `--tt-border` | `rgba(10,17,34,.97)` / `#eef3fb` / `#c9d6ea` / `rgba(148,163,184,.35)` | `rgba(255,255,255,.98)` / `#101d33` / `#41516a` / `rgba(15,30,55,.18)` | chart tooltip |
 
-`--color-bg`, `--color-surface`, `--color-surface-2`, `--color-text`,
-`--color-text-2`, `--color-text-3`, `--color-border`, `--color-border-2`,
-`--color-accent`, `--color-accent-soft`, `--color-positive`,
-`--color-negative` and `--color-warning` are aliases over these names
-(`public/styles.css:123-129`).
+The Carbon-style semantic aliases live in `:root[data-theme]`
+(`public/styles.css:153-165`): `--color-surface` / `--color-surface-elevated`
+(`--surface` / `--surface2`), `--color-border` / `--color-border-strong`,
+`--color-text` / `--color-text-secondary` / `--color-text-muted`,
+`--color-link` / `--color-link-hover`, `--color-hover`, `--color-focus`,
+`--color-success`, `--color-warning`, `--color-error`, `--color-info`, plus
+the older `--color-bg`, `--color-surface-2`, `--color-text-2`,
+`--color-text-3`, `--color-border-2`, `--color-accent`, `--color-accent-soft`,
+`--color-positive` and `--color-negative` names kept for existing callers.
+They resolve differently in the two themes because both theme blocks define
+the underlying palette.
 
 ## Embed and 404 palettes
 
@@ -84,9 +95,13 @@ theme.
   `--wed-down: #bf2d2d`, `--wed-link: #1450b4` (lines 23-29). Literal on purpose:
   an iframe cannot rely on variables from the host page.
 - `public/404.css`: light `--ink: #16171a`, `--muted: #5d626b`, `--bg: #f6f7f9`,
-  `--card: #ffffff`, `--line: #e2e5ea`, `--accent: #1f6b47` (lines 19-26); dark
-  `--ink: #e9ecf1`, `--muted: #9aa2ae`, `--bg: #0d0f13`, `--card: #151a20`,
-  `--line: #252b33`, `--accent: #6cc79a` (lines 27-36).
+  `--card: #ffffff`, `--line: #e2e5ea`, `--accent: #1f6b47` (lines 18-26,
+  45-52); dark `--ink: #e9ecf1`, `--muted: #9aa2ae`, `--bg: #0d0f13`,
+  `--card: #151a20`, `--line: #252b33`, `--accent: #6cc79a` (lines 27-44).
+  `public/theme-init.js` applies a saved light/dark choice through
+  `:root[data-theme]`; with no saved choice the OS media query decides. Print
+  paper is fixed through `--print-bg`, `--print-fg` and `--print-muted`
+  (lines 53-57, 88-93).
 
 ## Rules the code already follows
 
@@ -104,9 +119,10 @@ theme.
   gaps are listed below).
 - **Text shades**: `--ink` for primary text and figures, `--ink2` for
   secondary copy, `--ink3` for captions, notes and the quietest text. The
-  palette comments record the measured contrast: dark `--ink3` is 5.05:1 on
-  `--surface`, 5.41:1 on `--surface2` and 5.84:1 on `--bg`; light `--ink3` is
-  4.75:1 on `--bg` (`public/styles.css:70-72`, `102-103`). Verdict chips use
+  palette comments record the measured contrast: dark `--ink3` is 5.41:1 on
+  `--surface`, 5.05:1 on `--surface2` and 5.84:1 on `--bg`; light `--ink3` is
+  5.27:1 on `--surface`, 4.88:1 on `--surface2` and 4.75:1 on `--bg`
+  (`public/styles.css:79-82`, `124-127`). Verdict chips use
   `--chip-*-fg` on `--chip-*-bg` because white on the 500-level green/red is
   1.9:1 and an 11px bold chip needs 4.5:1 (`public/styles.css:88-90`).
 - **One accent for the main action**: `--brand` (with `--brand2`) marks links,
@@ -116,21 +132,23 @@ theme.
   `--sel-bg` / `--sel-fg`, never the button fill (pinned by
   `tests/deslop-design.test.mjs`). `--on-brand` is the text colour on a brand
   fill.
-- **Theme switching**: only the two token blocks change; components consume
-  tokens. `public/theme-init.js` sets `data-theme` before first paint.
-- **Chart colours**: chart chrome is read from CSS tokens at runtime in
-  `public/app.js` (`CH_VARS`, lines 1192-1204): `--pos-c`, `--neg-c`,
-  `--chart-tick`, `--chart-grid`, `--chart-legend`, `--surface`, `--tt-bg`,
-  `--tt-t`, `--tt-b`, `--tt-border`; the fallback values in that list are the
-  dark theme's values. Series colours are the chart palette `CH` (`gold
-  #eab308`, `blue #3b82f6`, `violet #8b5cf6`, `teal #2dd4bf`, line 1204) plus
-  `AMB #f59e0b`; Fear & Greed zone bands and the peer-dot colours
-  (`--peer-*`, lines 386-389) are the other fixed data colours.
+- **Theme switching**: only the two token blocks change; components and chart
+  code consume the tokens (`--color-*` aliases plus the chart/peer/FNG tokens).
+  `public/theme-init.js` resolves automatic/system or the stored choice before
+  first paint; `public/app.js` cycles and repaints the charts in place.
+- **Chart colours**: every chart colour is a token defined in both themes;
+  `public/app.js` reads them through `CH_VARS` (`--pos-c`, `--neg-c`,
+  `--chart-tick`, `--chart-grid`, `--chart-legend`, `--chart-gold`,
+  `--chart-blue`, `--chart-violet`, `--chart-teal`, `--chart-amber`,
+  `--chart-neutral`, `--chart-peer-*`, `--chart-fng-*`, `--chart-track`,
+  `--chart-grid-strong`, `--chart-ridge-fill`, tooltip tokens and `--surface`)
+  and repaints in place on a theme change. No colour literals remain in chart
+  code; `tests/theme-tokens.test.mjs` enforces it and measures the contrast.
 - **Focus rings**: one global `:focus-visible` rule gives a 2px solid
-  `var(--brand)` outline with 2px offset (`public/styles.css:146`); component
+  `var(--brand)` outline with 2px offset (`public/styles.css:171`); component
   rules keep the same colour and 1px or 3px offsets where they sit in tighter
-  boxes (e.g. `public/styles.css:325`, `1089`). `forced-colors` gets a
-  system-colour `Highlight` outline (`public/styles.css:1115-1123`).
+  boxes (e.g. `public/styles.css:358`, `1122`). `forced-colors` gets a
+  system-colour `Highlight` outline (`public/styles.css:1148-1156`).
 - **44 px touch targets**: interactive controls are 44px tall (`height: 44px`
   or `min-height: 44px` appears 27 times in `public/styles.css` and 5 times in
   `public/pages.css`): nav links, tabs, buttons, theme toggle, Menu summary,
@@ -148,14 +166,15 @@ theme.
   `/embed/*` in `public/_headers` allows only Cloudflare's injected analytics
   beacon; the markup itself carries no script.
 - **Print**: `@page { size: auto; margin: 12mm }` and `@media print` in
-  `public/styles.css:174-202` turn the dashboard into a plain report: chrome,
+  `public/styles.css:204-238` turn the dashboard into a plain report: chrome,
   buttons, logs and actions are hidden, charts print at 190px, cards avoid
   page breaks and lose their shadows, and links print black. Paper colours are
-  fixed (`body` `#fff`/`#111` on white, borders `#ccc`, muted `#555`) rather
-  than theme tokens. `public/pages.css:503` and `public/404.css:67` carry their
-  own print rules.
+  fixed in both themes through the shared `--print-bg` / `--print-fg` /
+  `--print-line` / `--print-muted` tokens (`#fff`, `#111`, `#ccc`, `#555`).
+  `public/pages.css` and `public/404.css` carry their own print rules.
 - **404**: standalone palette and system fonts, light and dark by
-  `prefers-color-scheme` (`public/404.css`).
+  `prefers-color-scheme` (`public/404.css`), and it loads `theme-init.js` so a
+  saved light/dark choice also applies there.
 
 ## Rules to keep
 
@@ -211,7 +230,6 @@ are allowed by the guard; do not add new ones without a token.
 
 ### `public/styles.css`
 
-- **colour**: `#111` (180, 201); `#555` (179); `#ccc` (179, 184, 185, 200); `#fff` (180); `rgba(3,7,18,.45)` (1079)
 - **font-size**: `.6em` (543); `1.45rem` (773); `12.5px` (235, 279, 348, 383, 591, 622, 638, 761, 803, 828, 972); `13.5px` (327, 330, 462, 479, 530, 710, 989); `14.5px` (225); `15px` (996); `17.5px` (440, 932); `17px` (518, 612, 982); `18px` (222); `21px` (1103)
 - **radius**: `2px` (409, 667, 964, 968); `3px` (235, 1089); `4px` (501); `50%` (258, 385); `5px` (520); `6px` (149, 741, 833); `8px` (219, 709); `99px` (784, 785)
 - **spacing**: `-1px` (143, 163); `.15rem` (681, 829); `.1rem` (520, 741, 913, 987); `.2rem` (735, 1104); `.35rem` (385, 437, 444, 455, 477, 520, 740, 753, 951); `.3rem` (179, 331, 382, 443, 507, 613, 741, 770, 895, 1086); `.42rem` (395); `.45rem` (157, 234, 317, 330, 335, 372, 435, 445, 533, 537, 684, 752, 781, 789, 907, 950, 971); `.4rem` (252, 329, 395, 518, 544, 622, 728, 806, 837, 850, 860, 959, 997, 1109); `.55rem` (227, 292, 364, 372, 628, 656, 693, 881, 963, 1099); `.62rem` (554); `.65rem` (217, 992); `.6rem` (300, 390, 476, 578, 620, 656, 707, 716, 772, 782, 818, 895, 953); `.7rem` (210, 277, 279, 319, 329, 687, 711, 780, 820, 895, 929, 963, 967, 972, 980, 985, 1101); `.85rem` (300, 346, 377, 420, 994, 1086); `.8rem` (211, 234, 312, 355, 377, 614, 618, 712, 820, 914, 994, 1109); `.95rem` (430, 803, 1101); `.9rem` (153, 279, 462, 554, 610, 627, 638, 913); `1.05rem` (336, 430, 1099); `1.15rem` (924, 1086); `1.1rem` (279, 327, 424, 524, 609, 614, 628, 800, 1056, 1099); `1.2rem` (290, 314, 360, 370, 760, 979); `1.35rem` (461); `1.3rem` (290, 314, 360, 370, 461, 473, 527, 609, 614, 906, 979); `1.75rem` (290, 314, 360, 370, 422, 426, 461, 470, 473, 615, 894, 905, 920, 979); `12px` (711); `14px` (696); `2.8rem` (521); `2px` (283, 326, 499, 596, 827, 833); `3.5rem` (517); `3px` (229, 230, 326, 499); `3rem` (626, 692); `4.5px` (661); `4px` (683, 959); `4rem` (265); `5px` (833)
@@ -224,7 +242,6 @@ are allowed by the guard; do not add new ones without a token.
 
 ### `public/dashboard.css`
 
-- **colour**: `rgb(0 0 0 / 0.08)` (857); `rgb(0 0 0 / 0.28)` (857); `rgba(0, 0, 0, .08)` (712); `rgba(0, 0, 0, .45)` (712); `rgba(0, 0, 0, 0.12)` (212); `rgba(0, 0, 0, 0.22)` (212)
 - **font-size**: `.6em` (1315); `1.12em` (1160); `12.5px` (766, 1447); `13.5px` (732); `1px` (79); `26px` (1446); `2px` (306)
 - **radius**: `4px` (1156); `6px` (1197); `8px` (634, 708)
 - **spacing**: `-1px` (91, 743, 902, 1072, 1328, 1342); `.4em` (1313); `0.6rem` (1563); `0.8rem` (1563); `10px` (110, 273, 811); `12px` (110); `18px` (765); `1px` (248, 706); `2px` (526, 1129, 1447); `3px` (1111, 1128, 1196); `4px` (209, 1110, 1142); `5px` (773, 1141); `6px` (76, 707, 756); `8px` (105, 270, 273, 773, 1354); `9px` (707)

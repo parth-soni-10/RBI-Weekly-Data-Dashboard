@@ -100,8 +100,15 @@ function listenerCount(target, type) {
 }
 
 /** A page: the fake document, the sandbox, and the handles a test needs. */
-function makePage({ stored = null } = {}) {
+function makePage({ stored = null, systemDark = false } = {}) {
   listeners = new Map();
+  const mqState = { matches: systemDark, listeners: [] };
+  const mq = {
+    get matches() { return mqState.matches; },
+    addEventListener(type, fn) { if (type === 'change') mqState.listeners.push(fn); },
+    removeEventListener() {},
+    addListener(fn) { mqState.listeners.push(fn); },
+  };
   const byId = new Map();
   const get = (id) => {
     if (!byId.has(id)) byId.set(id, makeElement("div", id));
@@ -142,7 +149,7 @@ function makePage({ stored = null } = {}) {
     // Every source is unreachable in a test: the loaders must fail open.
     fetch: async () => ({ ok: false, status: 500, json: async () => ({}), text: async () => "" }),
     getComputedStyle: () => ({ getPropertyValue: () => "" }),
-    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+    matchMedia: () => mq,
     requestAnimationFrame: () => 0,
     cancelAnimationFrame: () => {},
     setTimeout: () => 0,
@@ -157,11 +164,17 @@ function makePage({ stored = null } = {}) {
   };
   sandbox.addEventListener = (type, fn) => addListener(sandbox, type, fn);
   sandbox.removeEventListener = () => {};
+  sandbox.dispatchEvent = (ev) => { fire(sandbox, ev.type, ev); return true; };
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
 
-  return { sandbox, document, html, get, store, reloads, run: (src) => vm.runInContext(src, sandbox) };
+  function setSystemDark(value) {
+    mqState.matches = value;
+    for (const fn of mqState.listeners) fn({ matches: value });
+  }
+
+  return { sandbox, document, html, get, store, reloads, setSystemDark, run: (src) => vm.runInContext(src, sandbox) };
 }
 
 test("the page scripts run to their last line and the theme button gets its listener", () => {
@@ -197,10 +210,94 @@ test("theme-init.js puts the saved choice on the page before it paints", () => {
     const page = makePage({ stored: saved });
     page.run(THEME_INIT);
     assert.equal(page.html.dataset.theme, saved, `a saved "${saved}" theme is used at load`);
+    assert.equal(page.html.dataset.themeMode, saved, `the saved "${saved}" mode is kept`);
   }
-  const fresh = makePage();
-  fresh.run(THEME_INIT);
-  assert.equal(fresh.html.dataset.theme, "light", "no saved choice opens light");
+  const freshLight = makePage();
+  freshLight.run(THEME_INIT);
+  assert.equal(freshLight.html.dataset.theme, "light", "no saved choice follows a light system");
+  assert.equal(freshLight.html.dataset.themeMode, "auto", "no saved choice means automatic");
+  assert.equal(freshLight.store.has("rbi-theme"), false, "automatic stores no key");
+  const freshDark = makePage({ systemDark: true });
+  freshDark.run(THEME_INIT);
+  assert.equal(freshDark.html.dataset.theme, "dark", "no saved choice follows a dark system");
+  assert.equal(freshDark.html.dataset.themeMode, "auto", "still automatic");
+});
+
+test("the control cycles automatic -> opposite theme -> other explicit theme -> automatic, and each choice survives a reload", () => {
+  const page = makePage();
+  page.run(THEME_INIT);
+  page.run(APP);
+  const btn = page.get("theme-toggle");
+  assert.equal(page.html.dataset.theme, "light", "fresh light system opens light under automatic");
+  assert.equal(page.html.dataset.themeMode, "auto");
+
+  // automatic (light) -> explicit dark
+  fire(btn, "click");
+  assert.equal(page.html.dataset.theme, "dark");
+  assert.equal(page.store.get("rbi-theme"), "dark");
+  const storedDark = page.store.get("rbi-theme");
+
+  // dark -> explicit light
+  fire(btn, "click");
+  assert.equal(page.html.dataset.theme, "light");
+  assert.equal(page.store.get("rbi-theme"), "light");
+  const storedLight = page.store.get("rbi-theme");
+
+  // light -> automatic (key removed)
+  fire(btn, "click");
+  assert.equal(page.html.dataset.theme, "light");
+  assert.equal(page.store.has("rbi-theme"), false, "automatic removes the stored key");
+  assert.equal(page.html.dataset.themeMode, "auto");
+
+  // reloads: explicit choices survive the OS setting; automatic follows the OS
+  const reloadDark = makePage({ stored: storedDark, systemDark: false });
+  reloadDark.run(THEME_INIT);
+  assert.equal(reloadDark.html.dataset.theme, "dark", "dark survives a reload");
+  assert.equal(reloadDark.html.dataset.themeMode, "dark");
+
+  const reloadLight = makePage({ stored: storedLight, systemDark: true });
+  reloadLight.run(THEME_INIT);
+  assert.equal(reloadLight.html.dataset.theme, "light", "light survives a reload even on a dark system");
+  assert.equal(reloadLight.html.dataset.themeMode, "light");
+
+  const reloadAuto = makePage({ stored: null, systemDark: true });
+  reloadAuto.run(THEME_INIT);
+  assert.equal(reloadAuto.html.dataset.theme, "dark", "automatic follows the system after a reload");
+  assert.equal(reloadAuto.html.dataset.themeMode, "auto");
+
+  // automatic (dark system) -> explicit light -> explicit dark -> automatic:
+  // all three modes are reachable on a dark system too.
+  const darkSystem = makePage({ systemDark: true });
+  darkSystem.run(THEME_INIT);
+  darkSystem.run(APP);
+  const darkBtn = darkSystem.get("theme-toggle");
+  assert.equal(darkSystem.html.dataset.theme, "dark", "a dark system opens dark under automatic");
+  assert.equal(darkSystem.html.dataset.themeMode, "auto");
+  fire(darkBtn, "click");
+  assert.equal(darkSystem.html.dataset.theme, "light", "on a dark system the first click switches to light");
+  assert.equal(darkSystem.store.get("rbi-theme"), "light");
+  fire(darkBtn, "click");
+  assert.equal(darkSystem.html.dataset.theme, "dark", "the second click selects explicit dark");
+  assert.equal(darkSystem.html.dataset.themeMode, "dark");
+  assert.equal(darkSystem.store.get("rbi-theme"), "dark");
+  fire(darkBtn, "click");
+  assert.equal(darkSystem.html.dataset.theme, "dark", "the third click returns to automatic dark");
+  assert.equal(darkSystem.html.dataset.themeMode, "auto");
+  assert.equal(darkSystem.store.has("rbi-theme"), false, "automatic removes the stored key");
+});
+
+test("a system colour-scheme change only moves an automatic theme", () => {
+  const page = makePage();
+  page.run(THEME_INIT);
+  page.run(APP);
+  page.setSystemDark(true);
+  assert.equal(page.html.dataset.theme, "dark", "automatic follows the OS change");
+  page.setSystemDark(false);
+  assert.equal(page.html.dataset.theme, "light", "and follows it back");
+  fire(page.get("theme-toggle"), "click");
+  assert.equal(page.store.get("rbi-theme"), "dark", "first click pins dark");
+  page.setSystemDark(false);
+  assert.equal(page.html.dataset.theme, "dark", "an explicit choice ignores the OS");
 });
 
 test("chart colours are re-read from the theme and repainted in place", () => {

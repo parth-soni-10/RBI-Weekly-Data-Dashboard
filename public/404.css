@@ -25,7 +25,7 @@
   --accent: #1f6b47;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --ink: #e9ecf1;
     --muted: #9aa2ae;
     --bg: #0d0f13;
@@ -33,6 +33,27 @@
     --line: #252b33;
     --accent: #6cc79a;
   }
+}
+:root[data-theme="dark"] {
+  --ink: #e9ecf1;
+  --muted: #9aa2ae;
+  --bg: #0d0f13;
+  --card: #151a20;
+  --line: #252b33;
+  --accent: #6cc79a;
+}
+:root[data-theme="light"] {
+  --ink: #16171a;
+  --muted: #5d626b;
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --line: #e2e5ea;
+  --accent: #1f6b47;
+}
+:root {
+  --print-bg: #fff;
+  --print-fg: #111;
+  --print-muted: #444;
 }
 * { box-sizing: border-box; }
 body {
@@ -65,8 +86,8 @@ a { color: var(--accent); }
 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 @media print {
-  body { display: block; padding: 0; background: #fff; color: #111; }
-  main { max-width: none; padding: 0; border: 0; border-radius: 0; background: #fff; text-align: left; }
-  .code { color: #111; }
-  p { color: #444; }
+  body { display: block; padding: 0; background: var(--print-bg); color: var(--print-fg); }
+  main { max-width: none; padding: 0; border: 0; border-radius: 0; background: var(--print-bg); text-align: left; }
+  .code { color: var(--print-fg); }
+  p { color: var(--print-muted); }
 }
