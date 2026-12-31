@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-31T16:08:51.914Z",
+  "fetched_at": "2026-12-31T16:35:17.528Z",
   "generated_by": "scripts/snapshot/snapshot-macro.js",
   "note": "Committed by the weekly GitHub Action (refresh-data.yml). A source marked stale kept its last good copy; fetched_at says when that copy was taken.",
   "sources": {
@@ -7,10 +7,10 @@
       "label": "FPI equity and debt flows (NSDL)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-31T16:08:22.552Z",
+      "fetched_at": "2026-12-31T16:34:29.181Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-31T16:08:22.817Z",
+        "fetched_at": "2026-12-31T16:34:29.489Z",
         "source": "NSDL FPI daily flows",
         "status": "ok",
         "as_of_date": "2026-12-31",
@@ -22,10 +22,10 @@
       "label": "FII/DII daily flow history (NSDL + NSE)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-31T16:08:22.817Z",
+      "fetched_at": "2026-12-31T16:34:29.489Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-31T16:08:23.341Z",
+        "fetched_at": "2026-12-31T16:34:30.379Z",
         "source": "NSDL Monthly (FII split) + NSE fii-dii (DII)",
         "status": "ok",
         "as_of_date": "2026-12-31",
@@ -245,10 +245,10 @@
       "label": "RBI forward book (RBI Bulletin)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-31T16:08:23.342Z",
+      "fetched_at": "2026-12-31T16:34:30.380Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-31T16:08:24.182Z",
+        "fetched_at": "2026-12-31T16:34:32.032Z",
         "source": "RBI Bulletin Table 4A (monthly) - cross-checked to Half-Yearly FX Reserves Reports",
         "status": "ok",
         "month": "2026-09",
@@ -591,7 +591,7 @@
             "source": "RBI Bulletin Table 4A (Maturity Breakdown of Outstanding Forwards), as on September 30, 2026 (auto-appended)"
           }
         ],
-        "live_checked_at": "2026-12-31T16:08:24.182Z",
+        "live_checked_at": "2026-12-31T16:34:32.033Z",
         "updated_live": false,
         "stopped_reason": null,
         "note": "RBI's net forward position, month-end, USD bn (signed): net assets while long, net liabilities while short. Month-end figures come from the RBI Bulletin's Current Statistics table 4A (Maturity Breakdown of Outstanding Forwards); scripts/fetch/update-fwd-monthly.js folds new months into the committed series, and this endpoint also live-checks the newest table. Mar/Sep points are cross-checked to RBI's Half-Yearly FX Reserves Reports. RBI publishes no currency split, so there is no separate euro forward figure."
@@ -601,10 +601,10 @@
       "label": "10-year G-Sec yield (RBI/FBIL) and repo path",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-31T16:08:24.182Z",
+      "fetched_at": "2026-12-31T16:34:32.033Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-31T16:08:32.187Z",
+        "fetched_at": "2026-12-31T16:34:40.037Z",
         "source_yield": "RBI Current Statistics - 10-Year G-Sec Par Yield (FBIL)",
         "gsec_10y_yield_pct": 7.21,
         "gsec_10y_date": "2026-12-18",
@@ -797,10 +797,10 @@
       "label": "GST receipts (GSTN monthly statistics)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-31T16:08:32.187Z",
+      "fetched_at": "2026-12-31T16:34:40.037Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-31T16:08:32.188Z",
+        "fetched_at": "2026-12-31T16:34:40.038Z",
         "status": "ok",
         "month": "2026-11",
         "gst_cr": 216548,
@@ -874,10 +874,10 @@
       "label": "Rupee REER (BIS broad basket)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-31T16:08:33.251Z",
+      "fetched_at": "2026-12-31T16:34:41.293Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-31T16:08:42.031Z",
+        "fetched_at": "2026-12-31T16:34:44.034Z",
         "source": "BIS broad REER, India (64 economies, CPI-based)",
         "basis": "BIS broad basket - not RBI's 36-country index",
         "status": "ok",
@@ -939,10 +939,10 @@
       "label": "Fear & Greed composite (Yahoo + NSDL)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-31T16:08:42.031Z",
+      "fetched_at": "2026-12-31T16:34:44.034Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-31T16:08:44.917Z",
+        "fetched_at": "2026-12-31T16:34:45.208Z",
         "source": "Yahoo Finance (^NSEI, ^INDIAVIX, NIFTYSMLCAP250.NS, USDINR=X) + NSDL FPI flows (server-side)",
         "score": 61,
         "label": "Greed",
@@ -1000,10 +1000,10 @@
       "label": "World Bank QEDS borrower ranking",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-31T16:08:44.918Z",
+      "fetched_at": "2026-12-31T16:34:45.208Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-31T16:08:45.001Z",
+        "fetched_at": "2026-12-31T16:34:45.299Z",
         "source": "World Bank Quarterly External Debt Statistics, SDDS+GDDS (gross external debt position, all sectors, USD) + WDI reserves (FI.RES.TOTL.CD)",
         "source_url": "https://api.worldbank.org/v2/country/all/indicator/DT.DOD.DECT.CD.AR.US?format=json&source=22&mrnev=1",
         "indicator": "DT.DOD.DECT.CD.AR.US / DT.DOD.DECT.CD.TL.US + FI.RES.TOTL.CD",
@@ -2159,14 +2159,14 @@
       "label": "Crude imports and prices (PPAC + Yahoo)",
       "status": "ok",
       "stale": false,
-      "fetched_at": "2026-12-31T16:08:45.001Z",
+      "fetched_at": "2026-12-31T16:34:45.300Z",
       "stale_reason": null,
       "payload": {
-        "fetched_at": "2026-12-31T16:08:51.501Z",
+        "fetched_at": "2026-12-31T16:35:17.310Z",
         "live_prices": {
-          "brent": 89.88,
+          "brent": 89.95,
           "brent_date": "2026-12-31",
-          "wti": 81.27,
+          "wti": 81.16,
           "wti_date": "2026-12-31"
         },
         "daily_estimates": [
@@ -2181,10 +2181,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5439410,
             "ppac_monthly_tonnes_k": 22262.250336585,
-            "brent_price": 98.54,
-            "wti_price": 90.52,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 97.78542855,
-            "urals_brent_spread": -0.75
+            "urals_brent_spread": null
           },
           {
             "date": "2026-09-23",
@@ -2197,10 +2197,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5439410,
             "ppac_monthly_tonnes_k": 22262.250336585,
-            "brent_price": 103.3,
-            "wti_price": 92.16,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 99.92452524,
-            "urals_brent_spread": -3.38
+            "urals_brent_spread": null
           },
           {
             "date": "2026-09-24",
@@ -2213,10 +2213,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5439410,
             "ppac_monthly_tonnes_k": 22262.250336585,
-            "brent_price": 100.2,
-            "wti_price": 94.61,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 100.31745739,
-            "urals_brent_spread": 0.12
+            "urals_brent_spread": null
           },
           {
             "date": "2026-09-25",
@@ -2229,10 +2229,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5439410,
             "ppac_monthly_tonnes_k": 22262.250336585,
-            "brent_price": 97.61,
-            "wti_price": 92.41,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 105.02665805,
-            "urals_brent_spread": 7.42
+            "urals_brent_spread": null
           },
           {
             "date": "2026-09-26",
@@ -2277,10 +2277,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5439410,
             "ppac_monthly_tonnes_k": 22262.250336585,
-            "brent_price": 98.76,
-            "wti_price": 92.6,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 103.21612068,
-            "urals_brent_spread": 4.46
+            "urals_brent_spread": null
           },
           {
             "date": "2026-09-29",
@@ -2293,10 +2293,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5439410,
             "ppac_monthly_tonnes_k": 22262.250336585,
-            "brent_price": 95.7,
-            "wti_price": 89.38,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 102.42445513,
-            "urals_brent_spread": 6.72
+            "urals_brent_spread": null
           },
           {
             "date": "2026-09-30",
@@ -2309,10 +2309,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5439410,
             "ppac_monthly_tonnes_k": 22262.250336585,
-            "brent_price": 97.89,
-            "wti_price": 90.42,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 100.01749014,
-            "urals_brent_spread": 2.13
+            "urals_brent_spread": null
           },
           {
             "date": "2026-10-01",
@@ -2325,10 +2325,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5512610,
             "ppac_monthly_tonnes_k": 23313.904247095,
-            "brent_price": 103.01,
-            "wti_price": 92.87,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 103.01637073,
-            "urals_brent_spread": 0.01
+            "urals_brent_spread": null
           },
           {
             "date": "2026-10-02",
@@ -2341,10 +2341,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5512610,
             "ppac_monthly_tonnes_k": 23313.904247095,
-            "brent_price": 102.6,
-            "wti_price": 91.11,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 112.39770798,
-            "urals_brent_spread": 9.8
+            "urals_brent_spread": null
           },
           {
             "date": "2026-10-03",
@@ -2389,10 +2389,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5512610,
             "ppac_monthly_tonnes_k": 23313.904247095,
-            "brent_price": 100.21,
-            "wti_price": 89.43,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 106.96064119,
-            "urals_brent_spread": 6.75
+            "urals_brent_spread": null
           },
           {
             "date": "2026-10-06",
@@ -2405,10 +2405,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5512610,
             "ppac_monthly_tonnes_k": 23313.904247095,
-            "brent_price": 101.07,
-            "wti_price": 89.44,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 109.73305149,
-            "urals_brent_spread": 8.66
+            "urals_brent_spread": null
           },
           {
             "date": "2026-10-07",
@@ -2421,10 +2421,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5512610,
             "ppac_monthly_tonnes_k": 23313.904247095,
-            "brent_price": 101.21,
-            "wti_price": 88.28,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 104.14959831,
-            "urals_brent_spread": 2.94
+            "urals_brent_spread": null
           },
           {
             "date": "2026-10-08",
@@ -2437,10 +2437,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5512610,
             "ppac_monthly_tonnes_k": 23313.904247095,
-            "brent_price": 104.12,
-            "wti_price": 91.49,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 111.82152208,
-            "urals_brent_spread": 7.7
+            "urals_brent_spread": null
           },
           {
             "date": "2026-10-09",
@@ -2453,10 +2453,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5512610,
             "ppac_monthly_tonnes_k": 23313.904247095,
-            "brent_price": 104.53,
-            "wti_price": 91.85,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 116.60821909,
-            "urals_brent_spread": 12.08
+            "urals_brent_spread": null
           },
           {
             "date": "2026-10-10",
@@ -2501,10 +2501,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5512610,
             "ppac_monthly_tonnes_k": 23313.904247095,
-            "brent_price": 106.11,
-            "wti_price": 93.74,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 115.11651705,
-            "urals_brent_spread": 9.01
+            "urals_brent_spread": null
           },
           {
             "date": "2026-10-13",
@@ -2517,10 +2517,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5512610,
             "ppac_monthly_tonnes_k": 23313.904247095,
-            "brent_price": 106.28,
-            "wti_price": 94.14,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 116.92721345,
-            "urals_brent_spread": 10.65
+            "urals_brent_spread": null
           },
           {
             "date": "2026-10-14",
@@ -2533,10 +2533,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5512610,
             "ppac_monthly_tonnes_k": 23313.904247095,
-            "brent_price": 106.1,
-            "wti_price": 95.09,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 110.72104382,
-            "urals_brent_spread": 4.62
+            "urals_brent_spread": null
           },
           {
             "date": "2026-10-15",
@@ -2549,10 +2549,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5512610,
             "ppac_monthly_tonnes_k": 23313.904247095,
-            "brent_price": 105.68,
-            "wti_price": 97.97,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 108.77432955,
-            "urals_brent_spread": 3.09
+            "urals_brent_spread": null
           },
           {
             "date": "2026-10-16",
@@ -2565,10 +2565,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5512610,
             "ppac_monthly_tonnes_k": 23313.904247095,
-            "brent_price": 109.94,
-            "wti_price": 99.02,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 104.30144691,
-            "urals_brent_spread": -5.64
+            "urals_brent_spread": null
           },
           {
             "date": "2026-10-17",
@@ -2613,10 +2613,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5512610,
             "ppac_monthly_tonnes_k": 23313.904247095,
-            "brent_price": 109.19,
-            "wti_price": 98.54,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 93.14464686,
-            "urals_brent_spread": -16.05
+            "urals_brent_spread": null
           },
           {
             "date": "2026-10-20",
@@ -2629,10 +2629,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5512610,
             "ppac_monthly_tonnes_k": 23313.904247095,
-            "brent_price": 109.15,
-            "wti_price": 97.82,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 92.51890516,
-            "urals_brent_spread": -16.63
+            "urals_brent_spread": null
           },
           {
             "date": "2026-10-21",
@@ -2645,10 +2645,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5512610,
             "ppac_monthly_tonnes_k": 23313.904247095,
-            "brent_price": 110.01,
-            "wti_price": 97.15,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 93.3882986,
-            "urals_brent_spread": -16.62
+            "urals_brent_spread": null
           },
           {
             "date": "2026-10-22",
@@ -2661,10 +2661,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5512610,
             "ppac_monthly_tonnes_k": 23313.904247095,
-            "brent_price": 112.91,
-            "wti_price": 99.47,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 97.71266612,
-            "urals_brent_spread": -15.2
+            "urals_brent_spread": null
           },
           {
             "date": "2026-10-23",
@@ -2677,10 +2677,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5512610,
             "ppac_monthly_tonnes_k": 23313.904247095,
-            "brent_price": 117.39,
-            "wti_price": 103.27,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 98.06401971,
-            "urals_brent_spread": -19.33
+            "urals_brent_spread": null
           },
           {
             "date": "2026-10-24",
@@ -2725,10 +2725,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5512610,
             "ppac_monthly_tonnes_k": 23313.904247095,
-            "brent_price": 110.14,
-            "wti_price": 101.76,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 101.0436395,
-            "urals_brent_spread": -9.1
+            "urals_brent_spread": null
           },
           {
             "date": "2026-10-27",
@@ -2741,10 +2741,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5512610,
             "ppac_monthly_tonnes_k": 23313.904247095,
-            "brent_price": 109.73,
-            "wti_price": 99.9,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 100.44422044,
-            "urals_brent_spread": -9.29
+            "urals_brent_spread": null
           },
           {
             "date": "2026-10-28",
@@ -2757,10 +2757,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5512610,
             "ppac_monthly_tonnes_k": 23313.904247095,
-            "brent_price": 110.75,
-            "wti_price": 102.78,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 91.62661612,
-            "urals_brent_spread": -19.12
+            "urals_brent_spread": null
           },
           {
             "date": "2026-10-29",
@@ -2773,10 +2773,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5512610,
             "ppac_monthly_tonnes_k": 23313.904247095,
-            "brent_price": 111.59,
-            "wti_price": 102,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 94.71833499,
-            "urals_brent_spread": -16.87
+            "urals_brent_spread": null
           },
           {
             "date": "2026-10-30",
@@ -2789,10 +2789,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 5512610,
             "ppac_monthly_tonnes_k": 23313.904247095,
-            "brent_price": 113.41,
-            "wti_price": 104.12,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 82.04957057,
-            "urals_brent_spread": -31.36
+            "urals_brent_spread": null
           },
           {
             "date": "2026-10-31",
@@ -2837,10 +2837,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 4800671,
             "ppac_monthly_tonnes_k": 19648.041448042,
-            "brent_price": 104.33,
-            "wti_price": 96.46,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 85.86217755,
-            "urals_brent_spread": -18.47
+            "urals_brent_spread": null
           },
           {
             "date": "2026-11-03",
@@ -2853,10 +2853,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 4800671,
             "ppac_monthly_tonnes_k": 19648.041448042,
-            "brent_price": 104.26,
-            "wti_price": 96.09,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 78.941944,
-            "urals_brent_spread": -25.32
+            "urals_brent_spread": null
           },
           {
             "date": "2026-11-04",
@@ -2869,10 +2869,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 4800671,
             "ppac_monthly_tonnes_k": 19648.041448042,
-            "brent_price": 94.61,
-            "wti_price": 88.12,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 69.191944,
-            "urals_brent_spread": -25.42
+            "urals_brent_spread": null
           },
           {
             "date": "2026-11-05",
@@ -2885,10 +2885,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 4800671,
             "ppac_monthly_tonnes_k": 19648.041448042,
-            "brent_price": 99.31,
-            "wti_price": 90.52,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 71.9983423,
-            "urals_brent_spread": -27.31
+            "urals_brent_spread": null
           },
           {
             "date": "2026-11-06",
@@ -2901,10 +2901,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 4800671,
             "ppac_monthly_tonnes_k": 19648.041448042,
-            "brent_price": 97.98,
-            "wti_price": 90.83,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 66.24428522,
-            "urals_brent_spread": -31.74
+            "urals_brent_spread": null
           },
           {
             "date": "2026-11-07",
@@ -2949,10 +2949,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 4800671,
             "ppac_monthly_tonnes_k": 19648.041448042,
-            "brent_price": 92.19,
-            "wti_price": 86.85,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 60.35775013,
-            "urals_brent_spread": -31.83
+            "urals_brent_spread": null
           },
           {
             "date": "2026-11-10",
@@ -2965,10 +2965,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 4800671,
             "ppac_monthly_tonnes_k": 19648.041448042,
-            "brent_price": 92.01,
-            "wti_price": 86.04,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 60.84873846,
-            "urals_brent_spread": -31.16
+            "urals_brent_spread": null
           },
           {
             "date": "2026-11-11",
@@ -2981,10 +2981,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 4800671,
             "ppac_monthly_tonnes_k": 19648.041448042,
-            "brent_price": 92.45,
-            "wti_price": 86.53,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 59.23637333,
-            "urals_brent_spread": -33.21
+            "urals_brent_spread": null
           },
           {
             "date": "2026-11-12",
@@ -2997,10 +2997,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 4800671,
             "ppac_monthly_tonnes_k": 19648.041448042,
-            "brent_price": 95.94,
-            "wti_price": 88.74,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 64.79039775,
-            "urals_brent_spread": -31.15
+            "urals_brent_spread": null
           },
           {
             "date": "2026-11-13",
@@ -3013,10 +3013,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 4800671,
             "ppac_monthly_tonnes_k": 19648.041448042,
-            "brent_price": 96.28,
-            "wti_price": 88.56,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 59.91870442,
-            "urals_brent_spread": -36.36
+            "urals_brent_spread": null
           },
           {
             "date": "2026-11-14",
@@ -3061,10 +3061,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 4800671,
             "ppac_monthly_tonnes_k": 19648.041448042,
-            "brent_price": 91.74,
-            "wti_price": 85.72,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 61.77249829,
-            "urals_brent_spread": -29.97
+            "urals_brent_spread": null
           },
           {
             "date": "2026-11-17",
@@ -3077,10 +3077,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 4800671,
             "ppac_monthly_tonnes_k": 19648.041448042,
-            "brent_price": 93.48,
-            "wti_price": 86.01,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 62.39572324,
-            "urals_brent_spread": -31.08
+            "urals_brent_spread": null
           },
           {
             "date": "2026-11-18",
@@ -3093,10 +3093,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 4800671,
             "ppac_monthly_tonnes_k": 19648.041448042,
-            "brent_price": 91.42,
-            "wti_price": 82.31,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 60.6552234,
-            "urals_brent_spread": -30.76
+            "urals_brent_spread": null
           },
           {
             "date": "2026-11-19",
@@ -3109,10 +3109,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 4800671,
             "ppac_monthly_tonnes_k": 19648.041448042,
-            "brent_price": 92.61,
-            "wti_price": 82.44,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 61.22334885,
-            "urals_brent_spread": -31.39
+            "urals_brent_spread": null
           },
           {
             "date": "2026-11-20",
@@ -3125,10 +3125,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 4800671,
             "ppac_monthly_tonnes_k": 19648.041448042,
-            "brent_price": 92.58,
-            "wti_price": 83.41,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 61.69160499,
-            "urals_brent_spread": -30.89
+            "urals_brent_spread": null
           },
           {
             "date": "2026-11-21",
@@ -3173,10 +3173,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 4800671,
             "ppac_monthly_tonnes_k": 19648.041448042,
-            "brent_price": 89.32,
-            "wti_price": 80.17,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 57.04656235,
-            "urals_brent_spread": -32.27
+            "urals_brent_spread": null
           },
           {
             "date": "2026-11-24",
@@ -3189,10 +3189,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 4800671,
             "ppac_monthly_tonnes_k": 19648.041448042,
-            "brent_price": 88.37,
-            "wti_price": 82.05,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 58.99508102,
-            "urals_brent_spread": -29.37
+            "urals_brent_spread": null
           },
           {
             "date": "2026-11-25",
@@ -3205,10 +3205,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 4800671,
             "ppac_monthly_tonnes_k": 19648.041448042,
-            "brent_price": 90.63,
-            "wti_price": 83.68,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 62.41335337,
-            "urals_brent_spread": -28.22
+            "urals_brent_spread": null
           },
           {
             "date": "2026-11-26",
@@ -3221,10 +3221,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 4800671,
             "ppac_monthly_tonnes_k": 19648.041448042,
-            "brent_price": 91.69,
-            "wti_price": 83.08,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 65.13848738,
-            "urals_brent_spread": -26.55
+            "urals_brent_spread": null
           },
           {
             "date": "2026-11-27",
@@ -3237,10 +3237,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 4800671,
             "ppac_monthly_tonnes_k": 19648.041448042,
-            "brent_price": 90.78,
+            "brent_price": null,
             "wti_price": null,
             "urals_price": 60.68793558,
-            "urals_brent_spread": -30.09
+            "urals_brent_spread": null
           },
           {
             "date": "2026-11-28",
@@ -3285,10 +3285,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": 4800671,
             "ppac_monthly_tonnes_k": 19648.041448042,
-            "brent_price": 90.63,
-            "wti_price": 82.4,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 67.25991368,
-            "urals_brent_spread": -23.37
+            "urals_brent_spread": null
           },
           {
             "date": "2026-12-01",
@@ -3301,10 +3301,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": null,
             "ppac_monthly_tonnes_k": null,
-            "brent_price": 94.77,
-            "wti_price": 86.41,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 70.90111898,
-            "urals_brent_spread": -23.87
+            "urals_brent_spread": null
           },
           {
             "date": "2026-12-02",
@@ -3317,10 +3317,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": null,
             "ppac_monthly_tonnes_k": null,
-            "brent_price": 95.81,
-            "wti_price": 86.99,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 71.90643233,
-            "urals_brent_spread": -23.9
+            "urals_brent_spread": null
           },
           {
             "date": "2026-12-03",
@@ -3333,10 +3333,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": null,
             "ppac_monthly_tonnes_k": null,
-            "brent_price": 92.96,
-            "wti_price": 84.36,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 71.09649168,
-            "urals_brent_spread": -21.86
+            "urals_brent_spread": null
           },
           {
             "date": "2026-12-04",
@@ -3349,10 +3349,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": null,
             "ppac_monthly_tonnes_k": null,
-            "brent_price": 90.85,
-            "wti_price": 83.15,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 70.97131195,
-            "urals_brent_spread": -19.88
+            "urals_brent_spread": null
           },
           {
             "date": "2026-12-05",
@@ -3397,10 +3397,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": null,
             "ppac_monthly_tonnes_k": null,
-            "brent_price": 89.46,
-            "wti_price": 81.59,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 66.53817928,
-            "urals_brent_spread": -22.92
+            "urals_brent_spread": null
           },
           {
             "date": "2026-12-08",
@@ -3413,10 +3413,10 @@
             "tanker_barrels_est": 231053,
             "ppac_monthly_bpd": null,
             "ppac_monthly_tonnes_k": null,
-            "brent_price": 90.77,
-            "wti_price": 82.29,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 70.45659065,
-            "urals_brent_spread": -20.31
+            "urals_brent_spread": null
           },
           {
             "date": "2026-12-09",
@@ -3429,10 +3429,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": null,
             "ppac_monthly_tonnes_k": null,
-            "brent_price": 90.05,
-            "wti_price": 82.01,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 65.90047803,
-            "urals_brent_spread": -24.15
+            "urals_brent_spread": null
           },
           {
             "date": "2026-12-10",
@@ -3445,10 +3445,10 @@
             "tanker_barrels_est": 751484,
             "ppac_monthly_bpd": null,
             "ppac_monthly_tonnes_k": null,
-            "brent_price": 89.54,
-            "wti_price": 81.91,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 67.81232917,
-            "urals_brent_spread": -21.73
+            "urals_brent_spread": null
           },
           {
             "date": "2026-12-11",
@@ -3461,10 +3461,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": null,
             "ppac_monthly_tonnes_k": null,
-            "brent_price": 84.5,
-            "wti_price": 77.2,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 62.02325059,
-            "urals_brent_spread": -22.48
+            "urals_brent_spread": null
           },
           {
             "date": "2026-12-12",
@@ -3509,10 +3509,10 @@
             "tanker_barrels_est": 303455,
             "ppac_monthly_bpd": null,
             "ppac_monthly_tonnes_k": null,
-            "brent_price": 84.51,
-            "wti_price": 77.52,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 56.92246657,
-            "urals_brent_spread": -27.59
+            "urals_brent_spread": null
           },
           {
             "date": "2026-12-15",
@@ -3525,10 +3525,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": null,
             "ppac_monthly_tonnes_k": null,
-            "brent_price": 83.35,
-            "wti_price": 76.08,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 56.55081649,
-            "urals_brent_spread": -26.8
+            "urals_brent_spread": null
           },
           {
             "date": "2026-12-16",
@@ -3541,10 +3541,10 @@
             "tanker_barrels_est": 751484,
             "ppac_monthly_bpd": null,
             "ppac_monthly_tonnes_k": null,
-            "brent_price": 86.51,
-            "wti_price": 78.34,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 56.67595392,
-            "urals_brent_spread": -29.83
+            "urals_brent_spread": null
           },
           {
             "date": "2026-12-17",
@@ -3557,10 +3557,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": null,
             "ppac_monthly_tonnes_k": null,
-            "brent_price": 89.47,
-            "wti_price": 80.91,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 56.71964931,
-            "urals_brent_spread": -32.75
+            "urals_brent_spread": null
           },
           {
             "date": "2026-12-18",
@@ -3573,10 +3573,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": null,
             "ppac_monthly_tonnes_k": null,
-            "brent_price": 90.59,
-            "wti_price": 80.69,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 57.35159217,
-            "urals_brent_spread": -33.24
+            "urals_brent_spread": null
           },
           {
             "date": "2026-12-19",
@@ -3621,10 +3621,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": null,
             "ppac_monthly_tonnes_k": null,
-            "brent_price": 90.81,
-            "wti_price": 81.67,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 55.7282385,
-            "urals_brent_spread": -35.08
+            "urals_brent_spread": null
           },
           {
             "date": "2026-12-22",
@@ -3637,10 +3637,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": null,
             "ppac_monthly_tonnes_k": null,
-            "brent_price": 93.79,
-            "wti_price": 84.34,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 58.25268143,
-            "urals_brent_spread": -35.54
+            "urals_brent_spread": null
           },
           {
             "date": "2026-12-23",
@@ -3653,10 +3653,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": null,
             "ppac_monthly_tonnes_k": null,
-            "brent_price": 88.25,
-            "wti_price": 81.29,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 56.90637227,
-            "urals_brent_spread": -31.34
+            "urals_brent_spread": null
           },
           {
             "date": "2026-12-24",
@@ -3669,10 +3669,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": null,
             "ppac_monthly_tonnes_k": null,
-            "brent_price": 87.96,
-            "wti_price": 80.93,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 50.93419804,
-            "urals_brent_spread": -37.03
+            "urals_brent_spread": null
           },
           {
             "date": "2026-12-25",
@@ -3733,10 +3733,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": null,
             "ppac_monthly_tonnes_k": null,
-            "brent_price": 87.99,
-            "wti_price": 79.89,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 48.8828117,
-            "urals_brent_spread": -39.11
+            "urals_brent_spread": null
           },
           {
             "date": "2026-12-29",
@@ -3749,26 +3749,26 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": null,
             "ppac_monthly_tonnes_k": null,
-            "brent_price": 87.12,
-            "wti_price": 78.93,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 47.66229699,
-            "urals_brent_spread": -39.46
+            "urals_brent_spread": null
           },
           {
             "date": "2026-12-30",
-            "barrels_per_day": 804781,
+            "barrels_per_day": 488046,
             "methodology": "TANKER_ONLY",
             "confidence": "LOW",
-            "tanker_arrivals": 2,
-            "tanker_unique_vessels": 2,
-            "tanker_total_dwt": 121992,
-            "tanker_barrels_est": 804781,
+            "tanker_arrivals": 1,
+            "tanker_unique_vessels": 1,
+            "tanker_total_dwt": 73980,
+            "tanker_barrels_est": 488046,
             "ppac_monthly_bpd": null,
             "ppac_monthly_tonnes_k": null,
-            "brent_price": 85.55,
-            "wti_price": 76.36,
+            "brent_price": null,
+            "wti_price": null,
             "urals_price": 47.61843491,
-            "urals_brent_spread": -37.93
+            "urals_brent_spread": null
           },
           {
             "date": "2026-12-31",
@@ -3781,10 +3781,10 @@
             "tanker_barrels_est": 0,
             "ppac_monthly_bpd": null,
             "ppac_monthly_tonnes_k": null,
-            "brent_price": 89.9,
-            "wti_price": 81.35,
-            "urals_price": 51.96843491,
-            "urals_brent_spread": -37.93
+            "brent_price": null,
+            "wti_price": null,
+            "urals_price": 51.99843491,
+            "urals_brent_spread": null
           }
         ],
         "port_summaries": {
@@ -3812,14 +3812,14 @@
           },
           "mumbai-oil": {
             "name": "Mumbai / JNPT",
-            "total_arrivals": 20,
-            "crude_arrivals": 1,
-            "product_arrivals": 19,
-            "departures": 20,
-            "in_port": 4,
-            "expected": 7,
-            "total_crude_dwt": 48012,
-            "total_product_dwt": 855168
+            "total_arrivals": 0,
+            "crude_arrivals": 0,
+            "product_arrivals": 0,
+            "departures": 0,
+            "in_port": 0,
+            "expected": 0,
+            "total_crude_dwt": 0,
+            "total_product_dwt": 0
           },
           "paradip-oil": {
             "name": "Paradip",
@@ -4007,18 +4007,6 @@
             "barrels_est": 2107550
           },
           {
-            "name": "HIMALAYASAN",
-            "imo": 1019539,
-            "mmsi": 352006577,
-            "dwt": 310026,
-            "vessel_class": "VLCC",
-            "destination": "VADINAR ANCH",
-            "origin": "",
-            "speed_knots": 12.3,
-            "nav_status": "Under way using engine",
-            "barrels_est": 2045242
-          },
-          {
             "name": "COSNEW LAKE",
             "imo": 9804289,
             "mmsi": 477202200,
@@ -4029,6 +4017,18 @@
             "speed_knots": 13.8,
             "nav_status": "Under way using engine",
             "barrels_est": 2103143
+          },
+          {
+            "name": "HIMALAYASAN",
+            "imo": 1019539,
+            "mmsi": 352006577,
+            "dwt": 310026,
+            "vessel_class": "VLCC",
+            "destination": "VADINAR ANCH",
+            "origin": "",
+            "speed_knots": 12.3,
+            "nav_status": "Under way using engine",
+            "barrels_est": 2045242
           },
           {
             "name": "MOTELE OLA",
@@ -4363,7 +4363,7 @@
             "destination": "SIKKA",
             "origin": "",
             "speed_knots": 11.1,
-            "nav_status": "Under way",
+            "nav_status": "14 hours ago",
             "barrels_est": 1979027
           },
           {
@@ -5390,7 +5390,7 @@
             102.08,
             102.78,
             103.08,
-            103.93
+            104.03
           ],
           "dates": [
             "2026-11-30",
@@ -5420,7 +5420,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-31T16:08:51.502Z",
+      "fetched_at": "2026-12-31T16:35:17.311Z",
       "stale": false,
       "stale_reason": null
     },
@@ -6054,7 +6054,7 @@
             108.04,
             108.78,
             109.1,
-            109.99
+            110.1
           ],
           "dates": [
             "2026-09-29",
@@ -6127,7 +6127,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-31T16:08:51.582Z",
+      "fetched_at": "2026-12-31T16:35:17.379Z",
       "stale": false,
       "stale_reason": null
     },
@@ -7355,7 +7355,7 @@
             107.85,
             108.59,
             108.91,
-            109.8
+            109.91
           ],
           "dates": [
             "2026-06-29",
@@ -7494,7 +7494,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-31T16:08:51.716Z",
+      "fetched_at": "2026-12-31T16:35:17.432Z",
       "stale": false,
       "stale_reason": null
     },
@@ -9878,7 +9878,7 @@
             106.77,
             107.5,
             107.82,
-            108.7
+            108.81
           ],
           "dates": [
             "2025-12-31",
@@ -10146,7 +10146,7 @@
           ]
         }
       ],
-      "fetched_at": "2026-12-31T16:08:51.803Z",
+      "fetched_at": "2026-12-31T16:35:17.482Z",
       "stale": false,
       "stale_reason": null
     }
