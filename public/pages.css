@@ -12,7 +12,7 @@
 
 /* ── Header ─────────────────────────────────────────────────────────── */
 .doc-header {
-  padding: 0.7rem clamp(1rem, 3vw, 2rem);
+  padding: 0.7rem clamp(var(--space-4), 3vw, var(--space-8));
 }
 
 .doc-header-inner {
@@ -66,7 +66,7 @@
 
 .doc-brand-sub {
   display: block;
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 450;
   letter-spacing: 0.02em;
   color: var(--ink3);
@@ -113,9 +113,9 @@
 .doc-breadcrumb {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: var(--space-1);
   align-items: center;
-  margin: 1.2rem 0 0.75rem;
+  margin: 1.2rem 0 var(--space-3);
   font-size: 12.5px;
   color: var(--ink3);
 }
@@ -154,7 +154,7 @@
 .doc-wrap {
   max-width: 900px;
   margin: 0 auto;
-  padding: 2.2rem clamp(1rem, 3vw, 2rem) 1rem;
+  padding: 2.2rem clamp(var(--space-4), 3vw, var(--space-8)) var(--space-4);
 }
 
 .doc-card {
@@ -162,11 +162,11 @@
   border: 1px solid var(--border);
   border-radius: var(--r3);
   box-shadow: var(--shadow);
-  padding: clamp(1.5rem, 3.6vw, 3rem);
+  padding: clamp(var(--space-6), 3.6vw, 3rem);
 }
 
 .doc-card h1 {
-  margin: 0 0 0.25rem;
+  margin: 0 0 var(--space-1);
   font-size: clamp(1.55rem, 3vw, 2rem);
   line-height: 1.16;
   letter-spacing: -0.02em;
@@ -185,7 +185,7 @@
 .doc-updated {
   margin: 0.35rem 0 0;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--type-caption);
   color: var(--ink3);
 }
 
@@ -227,11 +227,11 @@
 }
 
 .doc-faq {
-  margin: 0.2rem 0 1rem;
+  margin: 0.2rem 0 var(--space-4);
 }
 
 .doc-faq dt {
-  margin: 1rem 0 0.35rem;
+  margin: var(--space-4) 0 0.35rem;
   font-size: 0.92rem;
   font-weight: 600;
   color: var(--ink);
@@ -290,7 +290,7 @@
 .doc-facts .fact-label {
   display: block;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--type-caption);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink3);
@@ -307,8 +307,8 @@
 }
 
 .doc-note {
-  margin: 1.5rem 0 0;
-  padding: 0.85rem 1rem;
+  margin: var(--space-6) 0 0;
+  padding: 0.85rem var(--space-4);
   border: 1px solid var(--border);
   border-radius: var(--r2);
   background: var(--surface2);
@@ -323,7 +323,7 @@
    pages ship no JavaScript, so nothing here needs a copy button to be readable. */
 .doc-snippet {
   margin: 0.9rem 0 1.2rem;
-  padding: 0.75rem 0.9rem;
+  padding: var(--space-3) 0.9rem;
   background: var(--surface2);
   border: 1px solid var(--border);
   border-radius: var(--r2);
@@ -357,7 +357,7 @@
 
 .doc-table caption {
   caption-side: bottom;
-  padding-top: 0.5rem;
+  padding-top: var(--space-2);
   font-size: 0.76rem;
   color: var(--ink3);
   text-align: left;
@@ -382,7 +382,7 @@
 
 .doc-table thead th {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--type-caption);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink3);
@@ -436,7 +436,7 @@
 .doc-footer {
   max-width: 900px;
   margin: 0 auto;
-  padding: 0 clamp(1rem, 3vw, 2rem) 3.2rem;
+  padding: 0 clamp(var(--space-4), 3vw, var(--space-8)) 3.2rem;
 }
 
 .doc-footer .doc-footer-inner {
@@ -447,7 +447,7 @@
   gap: 0.35rem 0.9rem;
   align-items: baseline;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--type-caption);
   color: var(--ink3);
 }
 
@@ -492,11 +492,11 @@
   .doc-nav a {
     flex: 1 1 auto;
     justify-content: center;
-    padding: 0 0.5rem;
+    padding: 0 var(--space-2);
   }
 
   .doc-wrap {
-    padding-top: 1rem;
+    padding-top: var(--space-4);
   }
 }
 
