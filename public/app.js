@@ -15,6 +15,7 @@
 // file, which is what lets the CSP drop 'unsafe-inline'.
 
 let records = [], charts = {}, modes = {res:'usd',gold:'usd',fx:'usd',idx:'nifty',idxd:'nifty',fwd:'week',em:'6mo',debt:'top',comp:'area'};
+let weeklyLoadFailed = false;
 
 /* The site's calendar day is the Dublin day (the server-side rule lives in
    netlify/functions/_utils/dublin-date.js). This file is served verbatim and cannot import it,
@@ -503,9 +504,6 @@ function appendLog(msg, cls=''){
   const box=document.getElementById('log-box');
   const d=document.createElement('div');
   if(cls) d.className=cls;
-  else if(msg.includes('✓')) d.className='ok';
-  else if(msg.includes('✗')) d.className='err';
-  else if(msg.includes('⚠')) d.className='warn';
   d.textContent=msg; box.appendChild(d); box.scrollTop=box.scrollHeight;
 }
 
@@ -514,6 +512,7 @@ function appendLog(msg, cls=''){
 async function startFetch(initial = false) {
   const btn = document.getElementById('start-btn');
   btn.disabled = true;
+  btn.setAttribute('aria-busy', 'true');
   setStatus('running');
   appendLog(`Loading ${DATA_URL}…`);
   let loaded = false;
@@ -531,11 +530,12 @@ async function startFetch(initial = false) {
       .filter(r => r && r.date)
       .sort((a,b) => a.date.localeCompare(b.date));
     if (!records.length) throw new Error('data file has no records yet - run `npm run fetch:data`');
+    weeklyLoadFailed = false;
     loaded = true; // at least the committed file parsed - the pill's age is honest
     await updateUI();
     const fetchedAt = data.fetched_at ? new Date(data.fetched_at) : null;
-    appendLog(`✓ Loaded ${records.length} week${records.length>1?'s':''} from ${DATA_URL}`
-      + (fetchedAt ? ` (generated ${fetchedAt.toLocaleString('en-IN')})` : ''));
+    appendLog(`OK - Loaded ${records.length} week${records.length>1?'s':''} from ${DATA_URL}`
+      + (fetchedAt ? ` (generated ${fetchedAt.toLocaleString('en-IN')})` : ''), 'ok');
     updateFooterLink();
     setStatus('done');
     // Phase 2: notice a newer committed week (a tab left open across the Friday
@@ -547,15 +547,17 @@ async function startFetch(initial = false) {
     // The baked cards stay on screen from first paint (item 412). Label them
     // as the last saved snapshot and clear any loading text, so a failed load
     // never leaves a blank block or a "Loading..." line sitting there.
+    weeklyLoadFailed = true;
     const vintage = document.getElementById('data-vintage');
     if (vintage) {
       vintage.textContent = 'Showing the last saved snapshot - the latest data could not be loaded.';
       vintage.classList.add('stale');
     }
-    appendLog(navigator.onLine ? `✗ Could not load data: ${err.message}` : '✗ Offline - showing the last data this device cached (the service worker serves the newest saved week).', 'err');
+    appendLog(navigator.onLine ? `Error - Could not load data: ${err.message}` : 'Error - Offline - showing the last data this device cached (the service worker serves the newest saved week).', 'err');
     setStatus('error');
   }
   btn.disabled = false;
+  btn.removeAttribute('aria-busy');
   btn.innerHTML = '<i data-lucide="rotate-cw" aria-hidden="true"></i> Reload data';
   if(window.lucide) lucide.createIcons({ nameAttr: 'data-lucide' });
   lastDataRefreshAt = Date.now(); // every attempt counts for the catch-up timer
@@ -632,7 +634,7 @@ async function mergeLiveUpdates() {
     const known = new Set(records.map(r => r.date));
     const added = data.records.filter(r => r && ISO_DAY_RE.test(String(r.date || '')) && !known.has(r.date));
     if (!added.length) {
-      appendLog('✓ Up to date - the committed file has no newer RBI week');
+      appendLog('OK - Up to date - the committed file has no newer RBI week', 'ok');
       setStatus('done');
       return;
     }
@@ -643,12 +645,12 @@ async function mergeLiveUpdates() {
       temporal_coverage: data.temporal_coverage || null,
     };
     await updateUI();
-    appendLog('✓ Merged ' + added.length + ' newer week' + (added.length > 1 ? 's' : '') + ' from the committed file → ' + records.length + ' total');
+    appendLog('OK - Merged ' + added.length + ' newer week' + (added.length > 1 ? 's' : '') + ' from the committed file → ' + records.length + ' total', 'ok');
     updateFooterLink();
     notifyNewWeek(records[records.length - 1], added.length);
     setStatus('done');
   } catch (err) {
-    appendLog('⚠ Could not re-read ' + DATA_URL + ': ' + err.message);
+    appendLog('Warning - Could not re-read ' + DATA_URL + ': ' + err.message, 'warn');
     setStatus('done');
   }
 }
@@ -737,9 +739,9 @@ async function refreshCrudeData() {
     renderCrudeHighlights();
     const sec = document.getElementById('sec-crude');
     if (sec && sec.classList.contains('active') && typeof renderCrudeSection === 'function') await renderCrudeSection();
-    appendLog('✓ Crude figures reloaded from the committed snapshot');
+    appendLog('OK - Crude figures reloaded from the committed snapshot', 'ok');
   } catch (err) {
-    appendLog('ℹ Crude figures unavailable: ' + err.message);
+    appendLog('Note - Crude figures unavailable: ' + err.message);
   }
 }
 
@@ -1014,8 +1016,8 @@ function copyCsvText(csv, btn){
   const done = ok => {
     if(!btn) return;
     if(ok) pulseConfirm(btn);
-    const label = ok ? 'Copied ✓' : 'Copy failed';
-    // "Copy CSV" -> "Copied ✓" is a second label, not a second button: the kit
+    const label = ok ? 'Copied' : 'Copy failed';
+    // "Copy CSV" -> "Copied" is a second label, not a second button: the kit
     // cross-fades the two and travels between their widths. It owns the box
     // while it says something, so the plain-text path is the fallback for a
     // page where the script never arrived - writing textContent into a mounted
@@ -3215,7 +3217,7 @@ async function loadMacroSnapshot(noStore) {
     macroSnapshot = j;
     macroSnapshotAt = Date.now();
   } catch (err) {
-    appendLog('ℹ Macro snapshot unavailable (' + err.message + ') - tiles keep their last values');
+    appendLog('Note - Macro snapshot unavailable (' + err.message + ') - tiles keep their last values');
   }
   return macroSnapshot;
 }
@@ -3250,7 +3252,7 @@ function renderDataVintage() {
     const meta = window.__rbiSnapshotMeta || {};
     parts.push('Reserves, gold, USD/INR, Nifty and Sensex: week ended ' + fmtDate(latest.date) + ', fetched ' + fetchedOn(meta.fetched_at) + '.');
     const age = Math.floor((Date.now() - new Date(latest.date + 'T00:00:00Z').getTime()) / 86400000);
-    if (age > 16) parts.push('⚠ No new week has been added for ' + age + ' days - the weekly job may have stopped.');
+    if (age > 16) parts.push('Warning: no new week has been added for ' + age + ' days - the weekly job may have stopped.');
   }
   if (macroSnapshot) {
     const ok = [], fallback = [], kept = [], none = [];
@@ -3266,8 +3268,10 @@ function renderDataVintage() {
     if (kept.length) parts.push('Could not be reached on the last run: ' + kept.join(', ') + '.');
     if (none.length) parts.push('No figure yet: ' + none.join(', ') + '.');
   }
-  el.textContent = parts.join(' ');
-  el.classList.toggle('stale', /⚠|unreachable|Could not be reached/.test(el.textContent));
+  let text = parts.join(' ');
+  if (weeklyLoadFailed) text = 'Showing the last saved snapshot - the latest data could not be loaded.' + (text ? ' ' + text : '');
+  el.textContent = text;
+  el.classList.toggle('stale', weeklyLoadFailed || /Warning:|unreachable|Could not be reached/.test(el.textContent));
 }
 
 async function loadExternalDebt() {
@@ -3358,13 +3362,13 @@ async function loadMacroData(){
 // chart, and the reserve KPIs from the refreshed macroData.
 async function refreshMacroData(){
   const ok = await fetchAllMacro(true);
-  if(!ok){ appendLog('ℹ Macro refresh skipped - endpoints unreachable'); return; }
+  if(!ok){ appendLog('Note - Macro refresh skipped - endpoints unreachable'); return; }
   await renderMacroCards();
   renderDataVintage();
   const any = MACRO_KEYS.some(k => macroData[k] != null);
   appendLog(any
-    ? '✓ Macro cards refreshed (FII, G-Sec, tax, REER, forward source)'
-    : 'ℹ Macro refresh: endpoints unavailable here');
+    ? 'OK - Macro cards refreshed (FII, G-Sec, tax, REER, forward source)'
+    : 'Note - Macro refresh: endpoints unavailable here', any ? 'ok' : '');
 }
 
 function setMctxVal(id, val, sub){

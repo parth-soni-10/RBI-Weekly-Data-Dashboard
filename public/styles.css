@@ -55,7 +55,7 @@
   --type-micro:11px;--type-caption:12px;--type-small:13px;--type-body:14px;
   --type-lead:16px;--type-title:19px;--type-metric:22px;--type-display:24px;
   --space-1:.25rem;--space-2:.5rem;--space-3:.75rem;--space-4:1rem;
-  --space-5:1.25rem;--space-6:1.5rem;--space-8:2rem;--space-10:2.5rem;
+  --space-5:1.25rem;--space-6:1.5rem;--space-8:2rem;--space-10:2.5rem;--icon-size:16px;
   /* Peer colours for the reserves-vs-peers dot (fixed in both themes). */
   --peer-ind:#f59e0b;--peer-bra:#2fb67c;--peer-chn:#f97070;--peer-rus:#8b9bb4;
   /* Motion: state changes ease 150–300ms; nothing animates layout. */
@@ -238,7 +238,7 @@ header.header-scrolled{box-shadow:var(--shadow);border-bottom-color:var(--border
 }
 .nav-link:hover{background:var(--row-hover);color:var(--ink)}
 .nav-link.active{background:var(--sel-bg);color:var(--sel-fg);font-weight:650}
-.nav-link .lucide{width:15px;height:15px;flex-shrink:0}
+.nav-link .lucide{width:var(--icon-size);height:var(--icon-size);flex-shrink:0}
 /* icon buttons */
 .theme-toggle{
   font-family:var(--font);
@@ -280,7 +280,7 @@ header.header-scrolled{box-shadow:var(--shadow);border-bottom-color:var(--border
   color:var(--ink);
   color:color-mix(in srgb,var(--ink) 88%,var(--brand));
 }
-.note-strip .lucide{width:15px;height:15px;color:var(--brand);flex-shrink:0;margin-top:2px}
+.note-strip .lucide{width:var(--icon-size);height:var(--icon-size);color:var(--brand);flex-shrink:0;margin-top:2px}
 .note-strip strong{font-weight:650;color:var(--ink)}
 .accent-link{color:var(--brand);text-decoration:none;font-weight:550}
 .accent-link:hover{text-decoration:underline}
@@ -341,7 +341,7 @@ header.header-scrolled{box-shadow:var(--shadow);border-bottom-color:var(--border
 .btn:hover{filter:brightness(1.07)}
 .btn:active{filter:brightness(.95)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-.btn .lucide{width:15px;height:15px}
+.btn .lucide{width:var(--icon-size);height:var(--icon-size)}
 .dl{
   min-width:44px;height:44px;display:inline-flex;align-items:center;gap:var(--space-2);padding:0 .85rem;
   background:var(--surface2);border:1px solid var(--border2);border-radius:var(--r2);
@@ -351,7 +351,7 @@ header.header-scrolled{box-shadow:var(--shadow);border-bottom-color:var(--border
 .dl:hover{color:var(--brand);border-color:var(--brand-line);background:var(--brand-soft)}
 .dl:active{opacity:.85}
 a.dl{text-decoration:none}
-.dl .lucide{width:14px;height:14px}
+.dl .lucide{width:var(--icon-size);height:var(--icon-size)}
 .dl-row{display:flex;gap:var(--space-2);flex-wrap:wrap;margin-top:.8rem}
 html{-webkit-tap-highlight-color:transparent}
 .nav-link,.btn,.dl,.tab,.src-link,.theme-toggle{touch-action:manipulation}
@@ -460,7 +460,7 @@ html{-webkit-tap-highlight-color:transparent}
 /* ─── Macro context ─────────────────────────────────────────────────── */
 .macro-context{padding:1.35rem 1.3rem;margin-bottom:1.75rem}
 .macro-context h3{font-size:13.5px;font-weight:650;letter-spacing:.01em;color:var(--ink);margin-bottom:.9rem;display:flex;align-items:center;gap:var(--space-2)}
-.macro-context h3 .lucide{width:14px;height:14px;color:var(--brand)}
+.macro-context h3 .lucide{width:var(--icon-size);height:var(--icon-size);color:var(--brand)}
 .mctx{background:var(--surface2);border-radius:var(--r2)}
 .mctx:hover{background:var(--surface);border-color:var(--border2)}
 
@@ -504,7 +504,7 @@ html{-webkit-tap-highlight-color:transparent}
 }
 .tab:hover:not(.on){color:var(--ink);background:var(--row-hover)}
 .tab.on{background:var(--sel-bg);color:var(--sel-fg);font-weight:650}
-.tab .lucide{width:13px;height:13px;margin-right:.3rem;vertical-align:-2px}
+.tab .lucide{width:var(--icon-size);height:var(--icon-size);margin-right:.3rem;vertical-align:-2px}
 /* The index switcher is adopted by Rubber Segment (index.html): the thumb is
    the same active fill the tab used to paint, so the chosen tab drops its own
    background and the thumb is visible crossing the track between two
@@ -585,7 +585,7 @@ table th[title]{cursor:help}
 
 .print-vintage{display:none}
 
-td{padding:.58rem .9rem;color:var(--ink);font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:var(--type-caption)}
+td{padding:var(--space-2) var(--space-4);color:var(--ink);font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:var(--type-caption)}
 td:not(:first-child){text-align:right}
 td.num{text-align:right}
 .date-cell{font-family:var(--font);font-size:12.5px;font-weight:550;color:var(--ink);white-space:nowrap}
@@ -631,7 +631,7 @@ footer h3{font-size:var(--type-caption);font-weight:650;letter-spacing:.09em;tex
   text-decoration:none;font-weight:550;transition:color .15s;
 }
 .src-link:hover{color:var(--brand2);text-decoration:underline}
-.src-link svg{width:13px;height:13px;flex-shrink:0}
+.src-link svg{width:var(--icon-size);height:var(--icon-size);flex-shrink:0;stroke-width:2}
 @media(pointer:coarse){.src-link{min-height:44px}}
 .src-link.last-week{
   border:1px solid var(--border2);background:var(--surface2);border-radius:var(--r2);
@@ -692,7 +692,7 @@ footer p{font-size:var(--type-caption);color:var(--ink3);line-height:1.7;max-wid
   .section,footer{padding:var(--space-5) var(--space-4) 3rem}
   header{padding:.55rem var(--space-4)}
   table{font-size:var(--type-caption)}
-  td,thead th{padding:var(--space-2) .6rem}
+  td,thead th{padding:var(--space-2)}
   .chart-card,.mc,.mex,.mctx,.macro-context,.fetch-panel,.tbl-intro,.tbl-wrap,.tbl-header{padding-left:14px;padding-right:14px}
   #charts{grid-template-columns:1fr}
   #charts .chart-card.span2{grid-column:auto}
@@ -824,7 +824,7 @@ details.read-more .chart-note{margin-top:.35rem}
 @keyframes toastIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
 @keyframes toastOut{from{opacity:1}to{opacity:0;transform:translateY(6px)}}
 .new-week-toast>div{min-width:0}
-.new-week-toast .lucide{width:16px;height:16px;color:var(--brand);flex-shrink:0;margin-top:2px}
+.new-week-toast .lucide{width:var(--icon-size);height:var(--icon-size);color:var(--brand);flex-shrink:0;margin-top:2px}
 .new-week-toast strong{display:block;font-size:12.5px;color:var(--ink);font-weight:650}
 .new-week-toast span{display:block;font-size:var(--type-caption);color:var(--ink2);line-height:1.55;margin-top:.15rem}
 .new-week-toast .toast-x{
@@ -840,7 +840,7 @@ details.read-more .chart-note{margin-top:.35rem}
   transition:color .18s;
 }
 .new-week-badge:hover{color:var(--brand);text-decoration:underline}
-.new-week-badge .lucide{width:13px;height:13px}
+.new-week-badge .lucide{width:var(--icon-size);height:var(--icon-size)}
 .new-week-badge[hidden]{display:none}
 @media(max-width:1180px){
   .new-week-badge{order:2}
@@ -963,12 +963,12 @@ html,body{overflow-x:clip}
 .head-more-panel .theme-toggle{width:100%;height:44px;justify-content:flex-start;gap:.55rem;padding:0 .7rem;
   background:transparent;border:none;border-radius:calc(var(--r2) - 2px);color:var(--ink2);font-family:var(--font);font-size:var(--type-small);font-weight:550}
 .head-more-panel .theme-toggle:hover{background:var(--row-hover);color:var(--ink);border-color:transparent}
-.head-more-panel .theme-toggle .lucide{width:15px;height:15px}
+.head-more-panel .theme-toggle .lucide{width:var(--icon-size);height:var(--icon-size)}
 .xmenu-panel .dl,.xmenu-panel .tab{width:100%;height:44px;min-height:44px;justify-content:flex-start;padding:0 .7rem;
   background:transparent;border:none;border-radius:calc(var(--r2) - 2px);color:var(--ink2);font-family:var(--font);font-size:var(--type-small);font-weight:550}
 .xmenu-panel .dl:hover,.xmenu-panel .tab:hover{background:var(--row-hover);color:var(--ink)}
 .xmenu-panel .dl::after{content:"PNG image"}
-.xmenu-panel .dl .lucide{width:15px;height:15px;margin-right:.45rem}
+.xmenu-panel .dl .lucide{width:var(--icon-size);height:var(--icon-size);margin-right:.45rem}
 .head-more-btn{width:auto;min-width:44px;padding:0 .7rem;font-family:var(--font);font-size:12.5px;font-weight:600;line-height:1;color:var(--ink2)}
 
 /* ─── Headline KPI: RBI dollars over the last 3 weeks ──────────────────
@@ -1145,3 +1145,8 @@ tbody tr:active{background:var(--row-latest)}
    small pulse where the click happened. */
 .btn.confirm-pulse,.tab.confirm-pulse{animation:confirmPulse .2s var(--ease-out)}
 @keyframes confirmPulse{0%{transform:none}45%{transform:scale(1.04)}100%{transform:none}}
+
+/* One icon set (16px, 2px stroke), long names wrap, and busy controls say so. */
+body{overflow-wrap:anywhere}
+.lucide{width:var(--icon-size);height:var(--icon-size);stroke-width:2;flex-shrink:0}
+.btn[aria-busy="true"]{cursor:progress}
