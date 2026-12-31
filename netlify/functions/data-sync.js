@@ -49,6 +49,17 @@
 //      like dates, numbers must be finite, and every collection has a cap - so
 //      neither a fresh write nor a payload stored before this check existed can
 //      reach the page as HTML. public/index.html escapes on render as well.
+//
+// Idempotent writes: rows are keyed by `date`. Duplicate dates are collapsed
+// (later entry in one payload wins), incoming rows are upserted onto the stored
+// set (same date overwrites in place; stored dates the request omits are kept;
+// an empty array keeps the stored set), and an identical sanitised payload is
+// not written again at all - so a repeat POST adds no row and does not move
+// savedAt, checkedAt or fetchedAt. Corrected-source policy: same date → incoming
+// value overwrites. Overlapping POSTs in one isolate are serialized by a promise
+// queue (see serialized() below); Cloudflare KV has no cross-isolate CAS, so two
+// writes in different isolates remain last-write-wins on the whole blob - rows
+// cannot duplicate, but a partial cross-isolate update could be lost.
 // ---------------------------------------------------------------------------
 const { timingSafeEqual } = require("node:crypto");
 
@@ -144,10 +155,19 @@ function cleanRecord(rec) {
   return out;
 }
 
+// One row per date: the date is the key. Duplicate dates in one payload are
+// collapsed (the later entry wins) and the rows are sorted ascending, so the
+// stored blob can never hold two rows for the same week.
 function cleanRecords(list) {
   if (!Array.isArray(list)) return null;
   if (list.length > MAX_RECORDS) return null;
-  return list.map(cleanRecord).filter(Boolean);
+  const byDate = new Map();
+  for (const raw of list) {
+    const rec = cleanRecord(raw);
+    if (!rec) continue;
+    byDate.set(rec.date, rec);
+  }
+  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
 function cleanTextFields(obj, max) {
@@ -265,6 +285,147 @@ function tokenOk(event) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+// One POST at a time inside this isolate. Two overlapping writes used to read
+// the same prior blob and one silently dropped the other's rows. The queue makes
+// the second wait for the first, then merge onto what the first stored.
+//
+// Stated limit: Cloudflare KV has no compare-and-swap across isolates, so two
+// writes landing in different isolates still resolve last-write-wins on the whole
+// blob. No duplicate rows can result (rows are keyed by date and deduped on the
+// way in), and the dashboard always posts its full merged set, so a cross-isolate
+// race can only lose a partial update, never duplicate a week. Closing that fully
+// would need a Durable Object or D1; this repo binds only KV.
+let writeChain = Promise.resolve();
+function serialized(task) {
+  const next = writeChain.then(task, task);
+  writeChain = next.then(() => {}, () => {});
+  return next;
+}
+
+async function handlePost(event, store) {
+  let body;
+  try {
+    body = JSON.parse(event.body || "{}");
+  } catch {
+    return json(400, { error: "invalid JSON body" });
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return json(400, { error: "body must be an object" });
+  }
+
+  // ── validate before anything is stored ────────────────────────────────
+  if (!Array.isArray(body.records)) {
+    return json(400, { error: "body.records must be an array" });
+  }
+  if (body.records.length > MAX_RECORDS) {
+    return json(400, { error: `body.records must hold at most ${MAX_RECORDS} entries` });
+  }
+  const cleaned = [];
+  for (const raw of body.records) {
+    const rec = cleanRecord(raw);
+    if (!rec) {
+      return json(400, {
+        error: "every record needs a real date (YYYY-MM-DD) and at most " + MAX_FIELDS + " plain fields",
+      });
+    }
+    cleaned.push(rec);
+  }
+  // Dedupe by date (later entry wins) and sort ascending.
+  const incoming = cleanRecords(cleaned) || [];
+
+  const fwd = body.forward;
+  if (fwd !== undefined && fwd !== null && !cleanForward(fwd)) {
+    return json(400, { error: "body.forward must be an object with date (YYYY-MM or YYYY-MM-DD) and net_fwd (number)" });
+  }
+  const em = body.em;
+  if (em !== undefined && em !== null && !cleanEm(em)) {
+    return json(400, { error: "body.em must map a range to { peers: [{ code, points, dates }], fetchedAt }" });
+  }
+  const pm = body.pmcares;
+  if (pm !== undefined && pm !== null && !cleanPmcares(pm)) {
+    return json(400, { error: "body.pmcares must be { rows: [...], checkedAt }" });
+  }
+
+  // Read the prior blob once, cleaned, so every merge decision below compares
+  // like with like (a blob written before validation existed is defused first).
+  let prev = null;
+  try {
+    prev = await store.get(KEY, { type: "json" });
+  } catch (_) { /* no previous value */ }
+  const prevRecords = prev && Array.isArray(prev.records) ? cleanRecords(prev.records) || [] : [];
+  const prevForward = prev ? cleanForward(prev.forward) : null;
+  const prevEm = prev ? cleanEm(prev.em) : null;
+  const prevPm = prev ? cleanPmcares(prev.pmcares) : null;
+
+  // Upsert by date: incoming rows overwrite a stored row for the same date (a
+  // corrected value wins), stored dates the request does not mention are kept,
+  // an empty incoming array keeps the stored set, and the cap keeps the newest.
+  // Corrected-source policy: same date → incoming overwrites in place.
+  const byDate = new Map(prevRecords.map((r) => [r.date, r]));
+  for (const rec of incoming) byDate.set(rec.date, rec);
+  let records = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+  if (records.length > MAX_RECORDS) records = records.slice(-MAX_RECORDS);
+
+  // Writes that omit a key must not wipe a previously saved value. Values read
+  // back from the store are re-cleaned, so old blobs stay defused.
+  const forward = fwd === undefined ? prevForward : cleanForward(fwd);
+  let emSaved = em === undefined ? prevEm : cleanEm(em);
+  if (emSaved && prevEm) {
+    // Same peer series → keep the prior fetchedAt, so a repeat write is not a
+    // timestamp-only change.
+    for (const range of Object.keys(emSaved)) {
+      const old = prevEm[range];
+      if (old && JSON.stringify(old.peers) === JSON.stringify(emSaved[range].peers) && old.fetchedAt) {
+        emSaved[range].fetchedAt = old.fetchedAt;
+      }
+    }
+  }
+  let pmSaved = pm === undefined ? prevPm : cleanPmcares(pm);
+  if (pmSaved && prevPm && JSON.stringify(prevPm.rows) === JSON.stringify(pmSaved.rows) && prevPm.checkedAt) {
+    pmSaved.checkedAt = prevPm.checkedAt;
+  }
+
+  const nextBody = { records, forward, em: emSaved, pmcares: pmSaved };
+  const prevBody = { records: prevRecords, forward: prevForward, em: prevEm, pmcares: prevPm };
+  // A second identical write changes nothing: no store call, no new savedAt.
+  const unchanged = Boolean(prev) && JSON.stringify(nextBody) === JSON.stringify(prevBody);
+  if (unchanged) {
+    return json(200, { ok: true, savedAt: typeof prev.savedAt === "string" ? prev.savedAt : null });
+  }
+  const savedAt = new Date().toISOString();
+  try {
+    await store.setJSON(KEY, { savedAt, ...nextBody });
+  } catch (err) {
+    return json(502, { error: `write failed: ${err.message}` });
+  }
+  return json(200, { ok: true, savedAt });
+}
+
+async function handleGet(store) {
+  // GET - same cleaning on the way out: a blob written before the write path
+  // was validated must not reach the page as markup either.
+  try {
+    const saved = await store.get(KEY, { type: "json" });
+    if (!saved || !Array.isArray(saved.records)) {
+      return json(200, { records: null, savedAt: null, forward: null, em: null, pmcares: null });
+    }
+    const records = cleanRecords(saved.records);
+    if (!records || !records.length) {
+      return json(200, { records: null, savedAt: null, forward: null, em: null, pmcares: null });
+    }
+    return json(200, {
+      records,
+      savedAt: typeof saved.savedAt === "string" ? saved.savedAt : null,
+      forward: cleanForward(saved.forward),
+      em: cleanEm(saved.em),
+      pmcares: cleanPmcares(saved.pmcares),
+    });
+  } catch (err) {
+    // Blob missing/unavailable is not fatal - the dashboard falls back to the file.
+    return json(200, { records: null, savedAt: null, forward: null, em: null, pmcares: null });
+  }
+}
+
 exports.handler = async (event) => {
   const method = event.httpMethod || "GET";
 
@@ -303,108 +464,8 @@ exports.handler = async (event) => {
     });
   }
 
-  if (method === "POST") {
-    let body;
-    try {
-      body = JSON.parse(event.body || "{}");
-    } catch {
-      return json(400, { error: "invalid JSON body" });
-    }
-    if (!body || typeof body !== "object" || Array.isArray(body)) {
-      return json(400, { error: "body must be an object" });
-    }
-
-    // ── validate before anything is stored ────────────────────────────────
-    if (!Array.isArray(body.records)) {
-      return json(400, { error: "body.records must be an array" });
-    }
-    if (body.records.length > MAX_RECORDS) {
-      return json(400, { error: `body.records must hold at most ${MAX_RECORDS} entries` });
-    }
-    let records = cleanRecords(body.records);
-    if (records === null || records.length !== body.records.length) {
-      return json(400, {
-        error: "every record needs a real date (YYYY-MM-DD) and at most " + MAX_FIELDS + " plain fields",
-      });
-    }
-
-    // An explicitly empty array is kept out of the store the same way an omitted
-    // key is: the store is a shared cache of the weeks the dashboard already
-    // merged, so replacing forty of them with none makes every visitor's next
-    // load re-scrape RBI for weeks it had. The empty state is still reachable -
-    // it is a store that has never been written (GET answers `records: null`) -
-    // and the page's own write always carries its full merged set, so nothing
-    // legitimate is lost by refusing to shrink it to nothing.
-    if (!records.length) {
-      let prev = null;
-      try {
-        prev = await store.get(KEY, { type: "json" });
-      } catch (_) { /* no previous value */ }
-      const kept = prev && Array.isArray(prev.records) ? cleanRecords(prev.records) : null;
-      if (kept && kept.length) records = kept;
-    }
-
-    const fwd = body.forward;
-    if (fwd !== undefined && fwd !== null && !cleanForward(fwd)) {
-      return json(400, { error: "body.forward must be an object with date (YYYY-MM or YYYY-MM-DD) and net_fwd (number)" });
-    }
-    const em = body.em;
-    if (em !== undefined && em !== null && !cleanEm(em)) {
-      return json(400, { error: "body.em must map a range to { peers: [{ code, points, dates }], fetchedAt }" });
-    }
-    const pm = body.pmcares;
-    if (pm !== undefined && pm !== null && !cleanPmcares(pm)) {
-      return json(400, { error: "body.pmcares must be { rows: [...], checkedAt }" });
-    }
-
-    // Writes that omit a key must not wipe a previously saved value - keep the
-    // existing forward, em, and/or pmcares payloads. Values read back from the
-    // store are re-cleaned, so anything saved before this check existed is
-    // defused rather than carried forward.
-    let forward = fwd === undefined ? null : cleanForward(fwd);
-    let emSaved = em === undefined ? null : cleanEm(em);
-    let pmSaved = pm === undefined ? null : cleanPmcares(pm);
-    if (fwd === undefined || em === undefined || pm === undefined) {
-      try {
-        const prev = await store.get(KEY, { type: "json" });
-        if (prev) {
-          if (fwd === undefined && prev.forward) forward = cleanForward(prev.forward);
-          if (em === undefined && prev.em) emSaved = cleanEm(prev.em);
-          if (pm === undefined && prev.pmcares) pmSaved = cleanPmcares(prev.pmcares);
-        }
-      } catch (_) { /* no previous value */ }
-    }
-    const savedAt = new Date().toISOString();
-    try {
-      await store.setJSON(KEY, { savedAt, records, forward, em: emSaved, pmcares: pmSaved });
-    } catch (err) {
-      return json(502, { error: `write failed: ${err.message}` });
-    }
-    return json(200, { ok: true, savedAt });
-  }
-
-  // GET - same cleaning on the way out: a blob written before the write path
-  // was validated must not reach the page as markup either.
-  try {
-    const saved = await store.get(KEY, { type: "json" });
-    if (!saved || !Array.isArray(saved.records)) {
-      return json(200, { records: null, savedAt: null, forward: null, em: null, pmcares: null });
-    }
-    const records = cleanRecords(saved.records);
-    if (!records || !records.length) {
-      return json(200, { records: null, savedAt: null, forward: null, em: null, pmcares: null });
-    }
-    return json(200, {
-      records,
-      savedAt: typeof saved.savedAt === "string" ? saved.savedAt : null,
-      forward: cleanForward(saved.forward),
-      em: cleanEm(saved.em),
-      pmcares: cleanPmcares(saved.pmcares),
-    });
-  } catch (err) {
-    // Blob missing/unavailable is not fatal - the dashboard falls back to the file.
-    return json(200, { records: null, savedAt: null, forward: null, em: null, pmcares: null });
-  }
+  if (method === "POST") return serialized(() => handlePost(event, store));
+  return handleGet(store);
 };
 
 // functions/_router.js injects the KV-backed store; tests inject a stub.

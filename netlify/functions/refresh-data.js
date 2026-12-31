@@ -214,7 +214,9 @@ const STEPS = [
 ];
 
 // Values that move on every scrape without saying anything about the data.
-const VOLATILE = /("(?:fetched_at|updated_at|generated_at)"\s*:\s*)"[^"]*"/g;
+// live_checked_at is written by fetch-fx-intervention.js inside the macro
+// payload, so it must be ignored too or a quiet macro run looks changed.
+const VOLATILE = /("(?:fetched_at|updated_at|generated_at|live_checked_at)"\s*:\s*)"[^"]*"/g;
 
 /** Text with scrape timestamps blanked, for the "did this really change?" test. */
 function comparable(text) {

@@ -28,6 +28,7 @@
 const fs = require("fs");
 const path = require("path");
 const { _buildPayload } = require("../../netlify/functions/fetch-fii-history");
+const { withLock, repoLockPath, writeIfChanged } = require("../lib/write-guard.js");
 
 // CLI path only - the weekly refresh commits the text the builder returns.
 // `__dirname` does not exist in a Worker, hence the guard (see
@@ -83,12 +84,14 @@ async function buildFiiHistoryFile({ priorText = null } = {}) {
 }
 
 async function main() {
-  let priorText = null;
-  try { priorText = fs.readFileSync(OUT, "utf8"); } catch (_) { /* first run */ }
-  const res = await buildFiiHistoryFile({ priorText });
-  if (!res.text) { console.error(`ℹ FII/DII snapshot skipped - ${res.detail}`); return; }
-  fs.writeFileSync(OUT, res.text);
-  console.log(`✓ fii-dii-history.json: ${res.detail}`);
+  await withLock(repoLockPath(path.join(__dirname, "..", "..")), async () => {
+    let priorText = null;
+    try { priorText = fs.readFileSync(OUT, "utf8"); } catch (_) { /* first run */ }
+    const res = await buildFiiHistoryFile({ priorText });
+    if (!res.text) { console.error(`ℹ FII/DII snapshot skipped - ${res.detail}`); return; }
+    const wrote = writeIfChanged(OUT, res.text);
+    console.log(`${wrote ? "✓" : "="} fii-dii-history.json: ${res.detail}${wrote ? "" : " (unchanged)"}`);
+  });
 }
 
 if (require.main === module) {

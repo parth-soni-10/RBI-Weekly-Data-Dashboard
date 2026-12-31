@@ -22,6 +22,7 @@
 // `style-src 'self'`, so the table and the layout are classes in `pages.css`.
 const fs = require("fs");
 const path = require("path");
+const { withLock, repoLockPath, writeIfChanged } = require("../lib/write-guard.js");
 const {
   PAGES: DOC_PAGES,
   sitemapDates,
@@ -121,6 +122,7 @@ ${entries.join("\n")}
 
 if (require.main === module) {
   const root = path.join(__dirname, "..", "..");
+  withLock(repoLockPath(root), async () => {
   const data = JSON.parse(fs.readFileSync(path.join(root, DATA), "utf8"));
   const siteUrl = process.env.RSS_SITE_URL || DEFAULT_SITE;
   const pages = buildWeekPages(data.records, { siteUrl });
@@ -131,11 +133,14 @@ if (require.main === module) {
     // A record that disappeared must not leave an orphan page behind.
     if (name.endsWith(".html") && !pages.has(`${WEEK_DIR}/${name}`)) fs.unlinkSync(path.join(dir, name));
   }
-  for (const [relative, html] of pages) fs.writeFileSync(path.join(root, relative), html);
+  // Generated pages are a pure function of rbi-data.json, so writeIfChanged
+  // makes a rerun with the same data a no-op (no rewritten bytes or mtimes).
+  let changed = 0;
+  for (const [relative, html] of pages) if (writeIfChanged(path.join(root, relative), html)) changed++;
 
   const homeDate = currentHomeDate(data.data_updated_at || data.fetched_at);
   const sitemap = buildSitemap({ records: data.records, dataUpdatedAt: data.data_updated_at || data.fetched_at, siteUrl, homeDate });
-  fs.writeFileSync(path.join(root, SITEMAP), sitemap);
+  if (writeIfChanged(path.join(root, SITEMAP), sitemap)) changed++;
 
   // /this-week and its embed follow the newest record, so the weekly refresh
   // moves them with the data - no hand edit, and nothing can go stale.
@@ -144,10 +149,11 @@ if (require.main === module) {
   const newestBefore = dated.length > 1 ? dated[dated.length - 2] : null;
   const shared = { siteUrl, records: dated, dataUpdatedAt: data.data_updated_at || data.fetched_at };
   fs.mkdirSync(path.join(root, path.dirname(EMBED_WEEK)), { recursive: true });
-  fs.writeFileSync(path.join(root, THIS_WEEK), buildThisWeekPage(newest, newestBefore, shared));
-  fs.writeFileSync(path.join(root, EMBED_WEEK), buildWeekEmbed(newest, newestBefore, { siteUrl }));
+  if (writeIfChanged(path.join(root, THIS_WEEK), buildThisWeekPage(newest, newestBefore, shared))) changed++;
+  if (writeIfChanged(path.join(root, EMBED_WEEK), buildWeekEmbed(newest, newestBefore, { siteUrl }))) changed++;
 
-  console.log(`✓ wrote ${pages.size} week page(s) to ${WEEK_DIR} · /this-week + /embed/this-week · sitemap (home lastmod ${homeDate}, newest ${newest.date})`);
+  console.log(`✓ ${changed ? `wrote ${changed} changed file(s)` : "unchanged:"} ${pages.size} week page(s) to ${WEEK_DIR} · /this-week + /embed/this-week · sitemap (home lastmod ${homeDate}, newest ${newest.date})`);
+  });
 }
 
 module.exports = {

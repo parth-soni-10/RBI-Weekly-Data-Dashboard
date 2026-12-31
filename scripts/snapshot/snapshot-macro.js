@@ -40,6 +40,7 @@
 const fs = require("fs");
 const path = require("path");
 const { STATUS, statusOfPayload, sourceEntry, keptEntry } = require("../../netlify/functions/_utils/status.js");
+const { withLock, repoLockPath, writeIfChanged, sameIgnoringStamps } = require("../lib/write-guard.js");
 
 const ROOT = path.join(__dirname, "..", "..");
 const OUT = "public/macro-snapshot.json";
@@ -72,6 +73,18 @@ const SOURCE_TIMEOUT_MS = 120000;
 const EM_TIMEOUT_MS = 30000;
 
 const iso = () => new Date().toISOString();
+
+/**
+ * True when two snapshot documents carry the same data. Scrape stamps and the
+ * duration a failed source waited ("waited 4.3s") are not data, so a repeat run
+ * with the same source result is a byte-for-byte no-op.
+ */
+function sameSnapshotData(nextText, priorText) {
+  if (nextText == null || priorText == null) return false;
+  const stripWaits = (t) => String(t).replace(/waited \d+(?:\.\d+)?s/g, "waited Ns");
+  return sameIgnoringStamps(nextText, priorText) ||
+    sameIgnoringStamps(stripWaits(nextText), stripWaits(priorText));
+}
 
 function withTimeout(promise, ms, label) {
   let timer;
@@ -255,8 +268,14 @@ async function buildMacroSnapshot({ priorText = null, timeoutMs = SOURCE_TIMEOUT
 
   const stale = Object.keys(sources).filter(k => sources[k] && sources[k].stale);
   const stopped = Object.keys(sources).filter(k => sources[k] && sources[k].status === STATUS.STOPPED);
+  // Idempotency: if this run learned nothing new (only scrape timestamps moved,
+  // including live_checked_at inside a payload), hand back the prior text
+  // verbatim. The second run changes nothing on disk and commits nothing.
+  const nextText = JSON.stringify(doc, null, 2) + "\n";
+  const unchanged = sameSnapshotData(nextText, priorText);
   return {
-    text: JSON.stringify(doc, null, 2) + "\n",
+    text: unchanged ? priorText : nextText,
+    changed: !unchanged,
     fresh,
     failed,
     blocked,
@@ -425,6 +444,7 @@ function reportFailure(error, { check = false } = {}) {
 }
 
 async function main({ check = false, only = [] } = parseArgs()) {
+  await withLock(repoLockPath(ROOT), async () => {
   let priorText = null;
   try { priorText = fs.readFileSync(path.join(ROOT, OUT), "utf8"); } catch (_) { /* first run */ }
 
@@ -442,12 +462,12 @@ async function main({ check = false, only = [] } = parseArgs()) {
     console.log("--check: nothing was written.");
     return;
   }
-  fs.mkdirSync(path.dirname(path.join(ROOT, OUT)), { recursive: true });
-  fs.writeFileSync(path.join(ROOT, OUT), built.text);
-  console.log(`Wrote ${OUT}`);
+  const wrote = writeIfChanged(path.join(ROOT, OUT), built.text);
+  console.log(wrote ? `Wrote ${OUT}` : `= unchanged: ${OUT}`);
+  });
 }
 
-module.exports = { buildMacroSnapshot, sourceProblems, isBlockedReason, isBlockedEntry, hasSeries, parseArgs, reportFailure, FALLBACK_MAX_DAYS, savedAgeDays, isStaleAge, staleValueWarning, SOURCES, GUARDED, EM_RANGES };
+module.exports = { buildMacroSnapshot, sameSnapshotData, sourceProblems, isBlockedReason, isBlockedEntry, hasSeries, parseArgs, reportFailure, FALLBACK_MAX_DAYS, savedAgeDays, isStaleAge, staleValueWarning, SOURCES, GUARDED, EM_RANGES };
 
 if (require.main === module) {
   const options = parseArgs();

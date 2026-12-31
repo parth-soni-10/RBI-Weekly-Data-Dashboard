@@ -28,6 +28,7 @@
 const fs = require("fs");
 const path = require("path");
 const { runRefresh, summarise, STEPS, DEFAULT_WEEK_LIMIT } = require("../netlify/functions/refresh-data.js");
+const { withLock, repoLockPath, writeIfChanged } = require("./lib/write-guard.js");
 
 const ROOT = path.join(__dirname, "..");
 
@@ -42,6 +43,11 @@ async function main() {
   const limit = parseInt(arg("limit"), 10);
   const only = String(arg("only") || "").split(",").map(s => s.trim()).filter(Boolean);
 
+  // One writer at a time across every local pipeline CLI (backfill-decomp and
+  // the standalone builders share `.refresh.lock`). The read below happens under
+  // the lock, so a run that waited sees the files the first run just wrote:
+  // the same plan twice in a row is a no-op, and two at once wait or fail clearly.
+  await withLock(repoLockPath(ROOT), async () => {
   let steps = STEPS;
   if (only.length) {
     steps = STEPS.filter(s => only.includes(s.id));
@@ -68,8 +74,9 @@ async function main() {
     async commit({ files }) {
       if (!check) {
         for (const f of files) {
-          fs.writeFileSync(path.join(ROOT, f.path), f.content);
-          written.push(f.path);
+          // writeIfChanged keeps a rerun byte-for-byte identical (and atomic:
+          // temp file + rename, so a killed run never leaves a partial file).
+          if (writeIfChanged(path.join(ROOT, f.path), f.content)) written.push(f.path);
         }
       }
       return { ok: true, files: files.length, commit: null, check };
@@ -98,6 +105,7 @@ async function main() {
   }
 
   process.exitCode = summary.ok ? 0 : 1;
+  });
 }
 
 main().catch(e => {

@@ -25,6 +25,7 @@
 const fs = require("fs");
 const path = require("path");
 const { formatNumber } = require("../../netlify/functions/_utils/common");
+const { withLock, repoLockPath, writeIfChanged, sameIgnoringStamps } = require("../lib/write-guard.js");
 
 const ROOT = path.join(__dirname, "..", "..");
 const OUT = path.join(ROOT, "public/reserves-peers.json");
@@ -184,19 +185,26 @@ function bakePeersSection(html, payload) {
 }
 
 async function main() {
-  let priorText = null;
-  try {
-    priorText = fs.readFileSync(OUT, "utf8");
-  } catch (_) {
-    priorText = null;
-  }
-  console.log("Fetching World Bank WDI total reserves for India, Brazil, China and Russia...");
-  const payload = await buildPeersPayload({ priorText, log: console.log });
-  fs.writeFileSync(OUT, JSON.stringify(payload, null, 2) + "\n");
-  const html = fs.readFileSync(INDEX, "utf8");
-  fs.writeFileSync(INDEX, bakePeersSection(html, payload));
-  console.log(`✓ wrote public/reserves-peers.json (${payload.countries.length} countries, ${payload.from_year}-${payload.to_year}) and the table in public/index.html`);
-  if (payload.missing.length) console.warn(`⚠ not shown: ${payload.missing.map((m) => `${m.name} (${m.reason})`).join(", ")}`);
+  await withLock(repoLockPath(ROOT), async () => {
+    let priorText = null;
+    try {
+      priorText = fs.readFileSync(OUT, "utf8");
+    } catch (_) {
+      priorText = null;
+    }
+    console.log("Fetching World Bank WDI total reserves for India, Brazil, China and Russia...");
+    const payload = await buildPeersPayload({ priorText, log: console.log });
+    // Idempotency: same data as stored? Keep the prior bytes (so fetched_at does
+    // not move and a rerun writes nothing) and rebuild the table from the same
+    // payload - writeIfChanged makes that a no-op too.
+    const candidate = JSON.stringify(payload, null, 2) + "\n";
+    const same = priorText != null && sameIgnoringStamps(candidate, priorText);
+    const jsonWrote = same ? false : writeIfChanged(OUT, candidate);
+    const html = fs.readFileSync(INDEX, "utf8");
+    const htmlWrote = writeIfChanged(INDEX, bakePeersSection(html, payload));
+    console.log(`${jsonWrote || htmlWrote ? "✓ wrote" : "= unchanged:"} public/reserves-peers.json (${payload.countries.length} countries, ${payload.from_year}-${payload.to_year}) and the table in public/index.html`);
+    if (payload.missing.length) console.warn(`⚠ not shown: ${payload.missing.map((m) => `${m.name} (${m.reason})`).join(", ")}`);
+  });
 }
 
 if (require.main === module) {

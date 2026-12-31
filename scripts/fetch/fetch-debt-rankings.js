@@ -32,6 +32,7 @@ const path = require("path");
 // scripts/fetch/update-fwd-monthly.js for the same trap).
 const OUT = typeof __dirname === "string" ? path.join(__dirname, "..", "..", "public", "external-debt.json") : "";
 const { _buildPayload, _fallbackPayload } = require("../../netlify/functions/fetch-external-debt");
+const { withLock, repoLockPath, writeIfChanged } = require("../lib/write-guard.js");
 
 /** The prior file only counts as a live copy when it is a complete live payload. */
 function priorLive(priorText) {
@@ -88,12 +89,15 @@ async function buildExternalDebtFile({ priorText = null } = {}) {
 }
 
 async function main() {
-  let priorText = null;
-  try { priorText = fs.readFileSync(OUT, "utf8"); } catch (_) { /* first run */ }
-  const { text, detail } = await buildExternalDebtFile({ priorText });
-  fs.mkdirSync(path.dirname(OUT), { recursive: true });
-  fs.writeFileSync(OUT, text);
-  console.log(`✅ Wrote external-debt.json (${detail})`);
+  await withLock(repoLockPath(path.join(__dirname, "..", "..")), async () => {
+    let priorText = null;
+    try { priorText = fs.readFileSync(OUT, "utf8"); } catch (_) { /* first run */ }
+    const { text, detail } = await buildExternalDebtFile({ priorText });
+    // The payload has no run stamp, so identical data is identical bytes and a
+    // second run changes nothing.
+    const wrote = writeIfChanged(OUT, text);
+    console.log(`${wrote ? "✅ Wrote" : "=\uFE0F unchanged:"} external-debt.json (${detail})`);
+  });
 }
 
 if (require.main === module) {

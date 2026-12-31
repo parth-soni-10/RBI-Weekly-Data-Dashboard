@@ -31,6 +31,7 @@ const path = require("path");
 const { datePart } = require("../../netlify/functions/_utils/dublin-date");
 const { publicationOf } = require("../../netlify/functions/_utils/common");
 const { _getFridays, _processOne } = require("../../netlify/functions/fetch-data");
+const { withLock, repoLockPath, writeIfChanged, sameIgnoringStamps } = require("../lib/write-guard.js");
 
 // Where the CLI writes. The weekly refresh imports the builder below and reads
 // its "prior" text from the repository instead, and in a Worker `__dirname` is not
@@ -105,6 +106,12 @@ async function buildRbiDataFile({ priorText = null, startYear = null, limit = nu
   }
 
   // 3. Merge prior + fresh, dedupe by date, sort ascending.
+  //    Idempotency policy (corrected source): the stored week WINS. The key is
+  //    the as-on Friday; the first row for a date is kept, and a fresh scrape
+  //    only covers dates strictly newer than the newest stored week. A source
+  //    that re-publishes an already stored week with corrected values is NOT
+  //    auto-overwritten here - correcting a stored week is a deliberate manual
+  //    edit to public/rbi-data.json (documented in README, Idempotency).
   const seen = new Set();
   const merged = [...prior, ...fresh]
     .filter(r => { if (seen.has(r.date)) return false; seen.add(r.date); return true; })
@@ -134,8 +141,13 @@ async function buildRbiDataFile({ priorText = null, startYear = null, limit = nu
     records: merged,
   };
 
+  const nextText = JSON.stringify(doc, null, 2);
+  // Nothing new this run → hand back the prior text verbatim, so the second
+  // run does not even move fetched_at (same policy as the other builders).
+  const text = priorText != null && priorDoc && !changed ? priorText : nextText;
+
   return {
-    text: JSON.stringify(doc, null, 2),
+    text,
     count: merged.length,
     fresh: fresh.length,
     pending,
@@ -150,11 +162,13 @@ async function main() {
   let priorText = null;
   try { priorText = fs.readFileSync(OUT, "utf8"); } catch (_) { /* no prior file - first run */ }
 
-  const { text, count, fresh } = await buildRbiDataFile({ priorText, startYear: argYear, limit, log: console.log });
-
-  fs.mkdirSync(path.dirname(OUT), { recursive: true });
-  fs.writeFileSync(OUT, text);
-  console.log(`✅ Wrote ${count} weeks → public/rbi-data.json${fresh ? ` (${fresh} new this run)` : ""}`);
+  await withLock(repoLockPath(path.join(__dirname, "..", "..")), async () => {
+    let current = null;
+    try { current = fs.readFileSync(OUT, "utf8"); } catch (_) { /* first run */ }
+    const { text, count, fresh } = await buildRbiDataFile({ priorText: current, startYear: argYear, limit, log: console.log });
+    const wrote = writeIfChanged(OUT, text);
+    console.log(`${wrote ? "✅ Wrote" : "=\uFE0F unchanged:"} ${count} weeks → public/rbi-data.json${fresh ? ` (${fresh} new this run)` : ""}`);
+  });
 }
 
 // Only when run as a CLI. The weekly refresh imports buildRbiDataFile() from
