@@ -79,3 +79,16 @@ test("no loading placeholder sits in the first paint, and an error labels the sa
   assert.doesNotMatch(block, /getElementById\('empty'\)\.hidden\s*=\s*false/, "no 'No data snapshot' block contradicts the visible cards");
   assert.doesNotMatch(app, /Loading the committed data files/);
 });
+
+test("loading exposes aria-busy, and a failed weekly load keeps its stale label after a macro refresh", () => {
+  const startAt = app.indexOf("async function startFetch(");
+  const start = app.slice(startAt, app.indexOf("async function mergeLiveUpdates", startAt));
+  assert.match(start, /btn\.setAttribute\('aria-busy', 'true'\)/, "the reload button marks itself busy while fetching");
+  assert.match(start, /btn\.removeAttribute\('aria-busy'\)/, "the busy mark clears when the fetch ends");
+  assert.match(app, /let weeklyLoadFailed = false/);
+  const vintage = app.slice(app.indexOf("function renderDataVintage()"));
+  assert.match(vintage, /weeklyLoadFailed/, "the vintage line keeps the failed weekly-load notice");
+  assert.match(vintage, /last saved snapshot/i);
+  const css = read("public/styles.css");
+  assert.match(css, /\.btn\[aria-busy="true"\]\{cursor:progress\}/);
+});

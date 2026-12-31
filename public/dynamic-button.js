@@ -1,6 +1,6 @@
 /* Dynamic Button - a button that resizes to whatever it is saying.
  *
- *   DynamicButton.say(btn, 'Copied ✓');          // crossfade in, and grow to fit
+ *   DynamicButton.say(btn, 'Copied');          // crossfade in, and grow to fit
  *   DynamicButton.restore(btn);                  // crossfade back to the resting label
  *   DynamicButton.say(btn, nodeWithNewIcon);     // a Node: icons, not just text
  *
@@ -10,7 +10,7 @@
  * top of each other. Here the resting label becomes a layer, the state label
  * arrives as another, the two crossfade, and the width animates from one
  * layer's width to the other's - so a button that says "Copy CSV" and then
- * "Copied ✓" changes size rather than size-jumping.
+ * "Copied" changes size rather than size-jumping.
  *
  * The resting label stays in flow (at opacity 0 while a state is showing), so
  * the button's height is still its own and its padding, gap and display are

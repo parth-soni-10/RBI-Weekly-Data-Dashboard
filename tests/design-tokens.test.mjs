@@ -36,7 +36,6 @@ const GAPS = {
       ".45rem",
       ".4rem",
       ".55rem",
-      ".58rem",
       ".62rem",
       ".65rem",
       ".6rem",
@@ -302,4 +301,29 @@ test("the known-gap allowlist is current and matches DESIGN.md", () => {
     }
   }
   assert.deepEqual(missing, [], "Every allowed gap must be listed in DESIGN.md as a known gap");
+});
+
+test("icons share one size token and one stroke width", () => {
+  const styles = fs.readFileSync(path.join(ROOT, "public/styles.css"), "utf8");
+  assert.match(styles, /--icon-size:16px/);
+  assert.match(styles, /\.lucide\{width:var\(--icon-size\);height:var\(--icon-size\);stroke-width:2/);
+  const ruleRe = /([^{}]*)\{([^{}]*)\}/g;
+  let m;
+  while ((m = ruleRe.exec(styles))) {
+    const sel = m[1].trim();
+    const body = m[2];
+    if (!/\.lucide\b/.test(sel)) continue;
+    for (const dim of ["width", "height"]) {
+      const d = body.match(new RegExp(`(?:^|;)\\s*${dim}\\s*:\\s*([^;]+)`));
+      if (d) assert.equal(d[1].trim(), "var(--icon-size)", `${sel} ${dim} must use --icon-size`);
+    }
+    const sw = body.match(/(?:^|;)\s*stroke-width\s*:\s*([^;]+)/);
+    if (sw) assert.equal(sw[1].trim(), "2", `${sel} must use the 2px icon stroke`);
+  }
+  assert.match(styles, /\.src-link svg\{[^}]*width:var\(--icon-size\);height:var\(--icon-size\)[^}]*stroke-width:2/, "the inline external-link icon follows the same set, size and stroke");
+});
+
+test("long unbroken names wrap instead of overflowing their card", () => {
+  const styles = fs.readFileSync(path.join(ROOT, "public/styles.css"), "utf8");
+  assert.match(styles, /body\{overflow-wrap:anywhere\}/);
 });

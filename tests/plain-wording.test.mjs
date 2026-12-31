@@ -65,6 +65,11 @@ test("app.js user placeholders use plain words, not filenames", () => {
 test("the collapsed Pipeline log still carries the filenames for a technical reader", () => {
   assert.match(html, /<summary>Pipeline log<\/summary>/);
   assert.match(app, /appendLog\(`Loading \$\{DATA_URL\}…`\)/, "the log still names rbi-data.json via DATA_URL");
-  assert.match(app, /appendLog\('⚠ Could not re-read ' \+ DATA_URL/, "a failed re-read logs the filename");
-  assert.match(app, /appendLog\(`✓ Loaded \$\{records\.length\} week.* from \$\{DATA_URL\}`/, "the success log names the file");
+  assert.match(app, /appendLog\('Warning - Could not re-read ' \+ DATA_URL[\s\S]*?'warn'\)/, "a failed re-read logs the filename");
+  assert.match(app, /appendLog\(`OK - Loaded \$\{records\.length\} week[\s\S]*?from \$\{DATA_URL\}[\s\S]*?'ok'\)/, "the success log names the file");
+});
+
+test("status messages use words, not emoji glyphs as icons", () => {
+  assert.doesNotMatch(app, /[✓✗⚠ℹ]/, "app.js has no tick, cross, warning or info glyph");
+  assert.doesNotMatch(html, /[✓✗⚠ℹ]/, "index.html has no status glyph");
 });
