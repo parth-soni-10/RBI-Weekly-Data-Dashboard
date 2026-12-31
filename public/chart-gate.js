@@ -157,7 +157,7 @@
       // arrives while the print preview is open still paints.
       const previous = queued.get(key);
       if (previous && previous.el !== el) waiting.delete(previous.el);
-      queued.set(key, { el: el, run: run });
+      queued.set(key, { el, run });
       waiting.set(el, key);
       flushAll().catch(function () {});
       return false;
@@ -170,7 +170,7 @@
     }
     const previous = queued.get(key);
     if (previous && previous.el !== el) waiting.delete(previous.el);
-    queued.set(key, { el: el, run: run });
+    queued.set(key, { el, run });
     waiting.set(el, key);
     watch(el);
     return false;
@@ -192,7 +192,7 @@
       try { run(); } catch (error) { warn("render: " + error.message); }
       return false;
     }
-    onScreen.set(el, { key: key, run: run });
+    onScreen.set(el, { key, run });
     if (!viewObserver) {
       viewObserver = new root.IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
@@ -283,12 +283,12 @@
   }
 
   return {
-    load: load,
-    whenVisible: whenVisible,
-    whenOnScreen: whenOnScreen,
-    drawNow: drawNow,
-    flushAll: flushAll,
-    onLoad: onLoad,
-    pending: pending,
+    load,
+    whenVisible,
+    whenOnScreen,
+    drawNow,
+    flushAll,
+    onLoad,
+    pending,
   };
 });

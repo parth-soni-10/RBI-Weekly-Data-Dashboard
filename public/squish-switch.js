@@ -508,8 +508,8 @@
   }
 
   window.SquishSwitch = {
-    enhance: enhance,
-    autoInit: autoInit,
+    enhance,
+    autoInit,
     get: function (el) { return instances.get(el) || null; },
     label: labelFor,
     version: '1.0.0',

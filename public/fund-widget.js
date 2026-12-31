@@ -233,9 +233,9 @@
 
     var opts = options || {};
     var inst = {
-      host: host,
-      items: items,
-      opts: opts,
+      host,
+      items,
+      opts,
       gap: gapOf(host),
       index: 0,
       pos: 0,
@@ -336,13 +336,13 @@
   }
 
   global.FundWidget = {
-    mount: mount,
+    mount,
     /* Mounts if it is not mounted; otherwise re-reads the cards. An index may
        be given, which is also how a host moves the reel from outside. */
     refresh: function (host, index) {
       var el = typeof host === 'string' ? doc.querySelector(host) : host;
       if (!el) return null;
-      var options = index == null ? null : { index: index };
+      var options = index == null ? null : { index };
       return el.__fundWidget ? refresh(el.__fundWidget, options) : mount(el, options);
     },
     destroy: function (host) {

@@ -155,8 +155,8 @@
     for (var j in opts) cfg[j] = opts[j];
 
     var s = {
-      button: button,
-      cfg: cfg,
+      button,
+      cfg,
       state: 'idle',
       remaining: 0,
       progress: 1,

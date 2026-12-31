@@ -138,7 +138,7 @@
     var items = itemsOf(group);
     this.items = items;
     this.motion = items.map(function (el) {
-      return { el: el, x: 0, sx: 1, sy: 1, vx: 0, vsx: 0, vsy: 0, tx: 0, tsx: 1, tsy: 1, delay: 0 };
+      return { el, x: 0, sx: 1, sy: 1, vx: 0, vsx: 0, vsy: 0, tx: 0, tsx: 1, tsy: 1, delay: 0 };
     });
     this.widths = items.map(function () { return 0; });
     /* Own the semantics only when the markup does not already carry them. A
@@ -452,8 +452,8 @@
   }
 
   window.JellyRadio = {
-    enhance: enhance,
-    autoInit: autoInit,
+    enhance,
+    autoInit,
     get: function (el) { return instances.get(el) || null; },
     version: '1.0.0',
   };

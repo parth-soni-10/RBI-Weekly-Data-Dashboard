@@ -82,7 +82,7 @@
     return count;
   }
 
-  window.TabGroup = { enhance: enhance, autoInit: autoInit, sync: sync, version: '1.0.0' };
+  window.TabGroup = { enhance, autoInit, sync, version: '1.0.0' };
 
   function boot() {
     if (doc && doc.body) autoInit(doc);

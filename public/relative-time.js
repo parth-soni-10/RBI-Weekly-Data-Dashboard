@@ -38,5 +38,5 @@
     return ms === 0 ? 60000 : 60000 - ms;
   }
 
-  window.RelativeTime = { say: say, nextDelay: nextDelay, version: '1.0.0' };
+  window.RelativeTime = { say, nextDelay, version: '1.0.0' };
 })();
