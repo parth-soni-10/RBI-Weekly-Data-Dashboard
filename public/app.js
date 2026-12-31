@@ -405,7 +405,7 @@ function scanKpis(root){
    Only blocks below the first screen are marked; the hero and header never
    move on load. The class .reveal-ready is added only after the marks exist,
    and content stays visible when scripting or observers are unavailable. */
-const REVEAL_SELECTOR = '.section .chart-card,.section .macro-context,.section .metric-extra-row,.section .tbl-wrap,.section .tbl-intro,.section .fetch-panel,.section .chg-card,.section .about-data,.section .kpi-list,.section .crude-hl,.section .pm-reel,.section .trend-kpi,.section .cmp-picker,.section .cmp-grid';
+const REVEAL_SELECTOR = '.section .chart-card,.section .macro-context,.section .metric-extra-row,.section .tbl-wrap,.section .tbl-intro,.section .fetch-panel,.section .chg-card,.section .about-data,.section .kpi-list,.section .crude-hl,.section .trend-kpi,.section .cmp-picker';
 let revealObserver = null;
 function refreshReveal(){
   if(!revealObserver || prefersReducedMotion()) return;
@@ -1855,7 +1855,7 @@ function renderRepoChart(gsec){
                 return (i === schedStart ? 'Next MPC decision - ' : 'MPC meeting scheduled - ')
                      + 'repo ' + p.v.toFixed(2) + '% in force until then';
               if(i >= pts.length) return 'Repo: ' + p.v.toFixed(2) + '% - still in force';
-              const act = p.d === 'cut' ? '▼ cut' : p.d === 'hike' ? '▲ hike' : 'hold';
+              const act = p.d === 'cut' ? 'cut' : p.d === 'hike' ? 'hike' : 'hold';
               const prev = i > 0 ? ptsExt[i-1].v : null;
               const delta = prev != null && prev !== p.v ? (p.v - prev > 0 ? ' +' : ' −') + Math.abs(p.v - prev).toFixed(2) : '';
               return 'Repo: ' + p.v.toFixed(2) + '% (' + act + delta + ')';
@@ -2036,15 +2036,6 @@ function paintFngBars(bars){
     i.style.setProperty('--c', i.dataset.c || 'transparent');
   }
 }
-/* CSS fills grow on the first draw only; later re-renders keep their width. */
-function growOnce(el, cls){
-  if(!el) return;
-  const name = cls || 'is-growing';
-  if(el.dataset.grown === '1' || !canAnimate()){ el.dataset.grown = '1'; return; }
-  el.dataset.grown = '1';
-  el.classList.add(name);
-  setTimeout(() => el.classList.remove(name), 700);
-}
 function renderFngGauge(d){
   const empty = document.getElementById('fng-empty');
   const wrap  = document.getElementById('sentiment-row');
@@ -2065,6 +2056,13 @@ function renderFngGauge(d){
   if(lbl){
     lbl.textContent = d.label || '-';
     lbl.style.color = fngColor(d.score);
+  }
+  const num = document.getElementById('fng-score-num');
+  if(num) num.textContent = (d.score == null ? '-' : d.score) + ' / 100';
+  const meter = document.getElementById('fng-meter-fill');
+  if(meter){
+    meter.style.width = Math.max(0, Math.min(100, Number(d.score) || 0)) + '%';
+    meter.style.background = fngColor(d.score);
   }
   const chip = document.getElementById('fng-chip');
   if(chip){
@@ -2094,62 +2092,6 @@ function renderFngGauge(d){
       + '</li>';
     }).join('');
     paintFngBars(bars);
-    growOnce(bars);
-  }
-
-  // Half-doughnut gauge: one colored segment sized by the score over a neutral
-  // track; the needle is the tooltip line at the boundary.
-  const gaugeEl = document.getElementById('cFng');
-  if(gaugeEl && chartGate('fng', gaugeEl, () => renderFngGauge(d))){
-    if(charts.cFng) charts.cFng.destroy();
-    const el = gaugeEl;
-    if(!el) return;
-    const seg = Math.max(0, Math.min(100, d.score));
-    charts.cFng = new Chart(el, {
-      type: 'doughnut',
-      data: {
-        labels: ['Meter', 'Track'],
-        datasets: [{
-          data: [seg, 100 - seg],
-          backgroundColor: [fngColor(d.score), CH.track],
-          borderWidth: 0,
-        }],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        rotation: -90,
-        circumference: 180,
-        cutout: '72%',
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            enabled: true,
-            filter: item => item.dataIndex === 0,
-            backgroundColor: CH.tbg, titleColor: CH.tt, bodyColor: CH.tb,
-            callbacks: {
-              label: () => 'Fear & Greed: ' + d.score + '/100 (' + (d.label || '-') + ')',
-            },
-          },
-        },
-      },
-      plugins: [{
-        id: 'fngCenter',
-        afterDraw(chart){
-          const { ctx } = chart;
-          const m = chart.getDatasetMeta(0).data[0];
-          if(!m) return;
-          const { x, y } = m;
-          ctx.save();
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillStyle = fngColor(d.score);
-          ctx.font = '700 30px Inter, sans-serif';
-          ctx.fillText(String(d.score), x, y - Math.max(18, m.outerRadius * 0.32));
-          ctx.restore();
-        },
-      }],
-    });
   }
 }
 
@@ -2309,7 +2251,6 @@ const PNG_RENDERERS = {
   cIdx: rebuildIdxClose,
   cRepo: () => renderRepoChart(macroData.gsec || {}),
   cSpread: () => renderSpreadChart(macroData.gsec || {}),
-  cFng: () => renderFngGauge(macroData.fng),
   cFngHist: renderFngHistory,
   crudeDaily: drawCrudePNG,
   crudePrices: drawCrudePNG,
@@ -4703,26 +4644,6 @@ function renderPmCares(){
       <td class="note-cell">${escHtml(r.note)}</td>
     </tr>`
   ).join('');
-
-  // Year-by-year corpus as a reel: the same audited closes the table prints,
-  // each carrying that year's net movement (receipts + interest − disbursed).
-  // mount() re-reads the cards on every render, so a reload that re-persists
-  // the rows keeps the year the reader was looking at.
-  const reel = document.getElementById('pm-reel-host');
-  if (reel && window.FundWidget) {
-    reel.innerHTML = rows.map(r=>{
-      const move = r.close - r.open;
-      const dir = move > 0 ? 'up' : move < 0 ? 'down' : 'flat';
-      const sign = move > 0 ? '+' : move < 0 ? '−' : '';
-      return `<div class="fw-item" data-fw-item>`
-        + `<div class="fw-label" data-fw-label>FY ${escHtml(r.fy)}</div>`
-        + `<div class="fw-value" data-fw-value>${fmt(r.close,2)}</div>`
-        + `<div class="fw-change" data-fw-change data-fw-dir="${dir}">${sign}${fmt(Math.abs(move),2)}</div>`
-        + `</div>`;
-    }).join('');
-    window.FundWidget.mount(reel);
-    document.getElementById('pm-reel').hidden = false;
-  }
 
   // chart (grouped bar: receipts / interest / disbursed)
   const el = document.getElementById('cPmCares');

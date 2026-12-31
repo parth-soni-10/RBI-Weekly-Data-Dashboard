@@ -307,7 +307,7 @@ test("opening the compare tab loads the same file and renders the diff", async (
 
   assert.deepEqual(page.requested, ["app-tabs.js"]);
   assert.equal(page.run("typeof renderCompare"), "function");
-  assert.match(page.get("cmp-grid").innerHTML, /Forex reserves/, "the metric cards are filled");
+  assert.match(page.get("cmp-summary").innerHTML, /forex reserves/, "the summary line is filled");
   assert.match(page.get("cmp-tbody").innerHTML, /USD\/INR/, "the side-by-side table is filled");
   assert.equal(page.run("cmpFrom"), "2025-12-12", "the default pair is the newest week against a year back");
 });
