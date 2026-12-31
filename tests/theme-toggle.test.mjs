@@ -265,13 +265,25 @@ test("the control cycles automatic -> opposite theme -> other explicit theme -> 
   assert.equal(reloadAuto.html.dataset.theme, "dark", "automatic follows the system after a reload");
   assert.equal(reloadAuto.html.dataset.themeMode, "auto");
 
-  // automatic (dark system) -> explicit light first, matching the icon/action
+  // automatic (dark system) -> explicit light -> explicit dark -> automatic:
+  // all three modes are reachable on a dark system too.
   const darkSystem = makePage({ systemDark: true });
   darkSystem.run(THEME_INIT);
   darkSystem.run(APP);
-  fire(darkSystem.get("theme-toggle"), "click");
+  const darkBtn = darkSystem.get("theme-toggle");
+  assert.equal(darkSystem.html.dataset.theme, "dark", "a dark system opens dark under automatic");
+  assert.equal(darkSystem.html.dataset.themeMode, "auto");
+  fire(darkBtn, "click");
   assert.equal(darkSystem.html.dataset.theme, "light", "on a dark system the first click switches to light");
   assert.equal(darkSystem.store.get("rbi-theme"), "light");
+  fire(darkBtn, "click");
+  assert.equal(darkSystem.html.dataset.theme, "dark", "the second click selects explicit dark");
+  assert.equal(darkSystem.html.dataset.themeMode, "dark");
+  assert.equal(darkSystem.store.get("rbi-theme"), "dark");
+  fire(darkBtn, "click");
+  assert.equal(darkSystem.html.dataset.theme, "dark", "the third click returns to automatic dark");
+  assert.equal(darkSystem.html.dataset.themeMode, "auto");
+  assert.equal(darkSystem.store.has("rbi-theme"), false, "automatic removes the stored key");
 });
 
 test("a system colour-scheme change only moves an automatic theme", () => {

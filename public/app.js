@@ -4766,7 +4766,12 @@ function dlPmCaresCSV(){
     var mode = window.RBITheme ? window.RBITheme.getMode() : 'auto';
     var resolved = root.dataset.theme === 'dark' ? 'dark' : 'light';
     if (mode === 'auto') return resolved === 'dark' ? 'light' : 'dark';
-    if (mode === 'dark') return 'light';
+    // After the opposite explicit theme comes the OS-resolved explicit theme,
+    // then automatic. Anchoring on the OS keeps all three modes reachable on
+    // both light and dark systems.
+    var osDark = typeof window.matchMedia === 'function' && !!window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var anchor = osDark ? 'dark' : 'light';
+    if (mode !== anchor) return anchor;
     return 'auto';
   }
   function syncIcon() {
