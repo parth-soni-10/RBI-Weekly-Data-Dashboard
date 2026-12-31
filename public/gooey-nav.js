@@ -253,8 +253,8 @@
     refresh();
 
     var api = {
-      nav: nav,
-      refresh: refresh,
+      nav,
+      refresh,
       destroy: function () {
         if (mo) mo.disconnect();
         if (raf) { global.cancelAnimationFrame(raf); raf = 0; }
@@ -308,7 +308,7 @@
   else boot();
 
   global.GooeyNav = {
-    mount: mount,
+    mount,
     refresh: function () { mounted.forEach(function (m) { m.refresh(); }); },
   };
 })(window);

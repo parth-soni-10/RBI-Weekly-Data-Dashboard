@@ -371,7 +371,7 @@
     var s = {
       input: input || null,
       host: host || null,
-      cfg: cfg,
+      cfg,
       min: Number(cfg.min),
       max: Number(cfg.max),
       step: Math.max(1, Math.abs(Number(cfg.step)) || 1),

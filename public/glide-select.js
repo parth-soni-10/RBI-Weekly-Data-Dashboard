@@ -634,7 +634,7 @@
     });
   }
 
-  window.GlideSelect = { enhance: enhance, autoInit: autoInit, get: function (el) { return instances.get(el) || null; }, version: '1.0.0' };
+  window.GlideSelect = { enhance, autoInit, get: function (el) { return instances.get(el) || null; }, version: '1.0.0' };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();

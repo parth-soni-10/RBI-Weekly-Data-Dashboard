@@ -118,7 +118,7 @@
       el.classList.add('is-empty');
       el.appendChild(mk('p', 'ac-empty', opts.empty || 'No ' + label + ' yet.'));
       var none = { count: 0, first: null, last: null, high: null, low: null };
-      sessions.push({ el: el, points: data, state: state, opts: opts, result: none });
+      sessions.push({ el, points: data, state, opts, result: none });
       return none;
     }
     el.classList.remove('is-empty');
@@ -193,7 +193,7 @@
       var x = function (i) { return pad.left + (data.length > 1 ? i * step : innerW / 2); };
       var y = function (v) { return pad.top + innerH - ((v - min) / (max - min)) * innerH; };
 
-      geom = { width: width, height: height, pad: pad, x: x, y: y, step: step, innerW: innerW, innerH: innerH };
+      geom = { width, height, pad, x, y, step, innerW, innerH };
 
       chart.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
       chart.setAttribute('width', width);
@@ -345,10 +345,10 @@
       last: data[data.length - 1],
       high: data.reduce(function (a, b) { return b.value > a.value ? b : a; }),
       low: data.reduce(function (a, b) { return b.value < a.value ? b : a; }),
-      flat: flat,
+      flat,
       summary: summary(data, label, format),
     };
-    sessions.push({ el: el, points: data, state: state, opts: opts, result: result });
+    sessions.push({ el, points: data, state, opts, result });
     return result;
   }
 
@@ -358,7 +358,7 @@
       return raw.split(',').map(function (pair) {
         var bits = pair.split(':');
         var value = parseFloat(bits[1]);
-        return { label: (bits[0] || '').trim(), value: value };
+        return { label: (bits[0] || '').trim(), value };
       });
     }
     try {
@@ -415,9 +415,9 @@
   else boot();
 
   global.AnalyticsChart = {
-    render: render,
-    attach: attach,
+    render,
+    attach,
     refresh: function () { scan(doc.body); },
-    summary: summary,
+    summary,
   };
 })(window);

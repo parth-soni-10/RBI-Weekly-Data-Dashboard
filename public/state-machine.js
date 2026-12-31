@@ -160,7 +160,7 @@
     this.since = now();
     this.seq += 1;
     this.source = source;
-    this.trail.push({ from: from, to: to, event: event || null, source: source, at: this.since });
+    this.trail.push({ from, to, event: event || null, source, at: this.since });
     if (this.trail.length > HISTORY) this.trail.shift();
 
     this.project();
@@ -183,10 +183,10 @@
       bubbles: true,
       detail: {
         name: this.name,
-        from: from,
+        from,
         to: this.state,
         event: event || null,
-        source: source,
+        source,
         detail: detail === undefined ? null : detail,
         at: this.since
       }
@@ -487,9 +487,9 @@
 
   global.StateMachine = {
     version: VERSION,
-    create: create,
-    mirror: mirror,
-    adopt: adopt,
+    create,
+    mirror,
+    adopt,
     scan: function () {
       var count = adopt(doc && doc.documentElement);
       publish();
@@ -511,7 +511,7 @@
         if (machine.host && machine.host.isConnected === false) return;
         machines[name] = machine.describe();
       });
-      return { version: VERSION, count: Object.keys(machines).length, machines: machines };
+      return { version: VERSION, count: Object.keys(machines).length, machines };
     }
   };
 

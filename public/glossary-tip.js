@@ -26,7 +26,7 @@
     var left = rect.left + (rect.width || 0) / 2 - size.width / 2;
     var maxLeft = Math.max(EDGE, view.width - size.width - EDGE);
     left = Math.min(Math.max(EDGE, left), maxLeft);
-    return { side: side, top: Math.round(top), left: Math.round(left) };
+    return { side, top: Math.round(top), left: Math.round(left) };
   }
 
   function ensureTip() {
@@ -136,7 +136,7 @@
     return nodes.length;
   }
 
-  window.GlossaryTip = { mount: mount, place: place, hide: hide, version: '1.0.0' };
+  window.GlossaryTip = { mount, place, hide, version: '1.0.0' };
 
   function boot() {
     if (!doc || !doc.body) return;

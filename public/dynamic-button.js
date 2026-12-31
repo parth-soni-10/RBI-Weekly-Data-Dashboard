@@ -285,11 +285,11 @@
   }
 
   global.DynamicButton = {
-    mount: mount,
+    mount,
     /* Say something: a string, or a Node for a state that carries its own icon. */
-    say: say,
+    say,
     /* Back to the label the host wrote in the markup. */
-    restore: restore,
-    destroy: destroy,
+    restore,
+    destroy,
   };
 })(window);

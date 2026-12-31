@@ -530,8 +530,8 @@
   }
 
   window.RubberSegment = {
-    enhance: enhance,
-    autoInit: autoInit,
+    enhance,
+    autoInit,
     get: function (el) { return instances.get(el) || null; },
     version: '1.0.0',
   };
