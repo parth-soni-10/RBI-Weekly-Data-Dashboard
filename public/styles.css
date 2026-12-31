@@ -240,8 +240,6 @@ a{color:var(--brand)}
 /* ─── Header ────────────────────────────────────────────────────────── */
 header{
   background:var(--surface);
-  background:color-mix(in srgb,var(--surface) 88%,transparent);
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
   border-bottom:1px solid var(--border);
   padding:.7rem clamp(var(--space-4),3vw,var(--space-8));
   display:flex;align-items:center;justify-content:space-between;gap:.8rem;
@@ -249,16 +247,16 @@ header{
   transition:transform .32s cubic-bezier(.4,0,.2,1),box-shadow .3s,background .3s;
 }
 header.header-hidden{transform:translateY(-110%);box-shadow:none}
-header.header-scrolled{box-shadow:var(--shadow);border-bottom-color:var(--border2)}
+header.header-scrolled{border-bottom-color:var(--border2)}
 .logo{display:flex;align-items:center;gap:.65rem;min-width:0}
 .logo-badge{
-  width:34px;height:34px;border-radius:8px;flex-shrink:0;
+  width:34px;height:34px;border-radius:var(--r2);flex-shrink:0;
   display:flex;align-items:center;justify-content:center;
   background:var(--surface2);border:1px solid var(--border2);
-  color:var(--brand);font-family:var(--mono);font-weight:500;font-size:18px;line-height:1;
+  color:var(--brand);font-family:var(--mono);font-weight:500;font-size:var(--type-title);line-height:1;
 }
 .logo-text{min-width:0}
-.logo-text h1{font-size:14.5px;font-weight:650;letter-spacing:-.01em;color:var(--ink);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.logo-text h1{font-size:var(--type-body);font-weight:650;letter-spacing:-.01em;color:var(--ink);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .logo-text span{font-size:var(--type-caption);color:var(--ink3);letter-spacing:.02em;font-weight:450;white-space:nowrap}
 .head-right{display:flex;align-items:center;gap:.55rem}
 /* nav */
@@ -268,7 +266,7 @@ header.header-scrolled{box-shadow:var(--shadow);border-bottom-color:var(--border
   --gn-fill:var(--sel-bg);--gn-radius:calc(var(--r2) - 3px)}
 .nav-link{
   height:44px;display:inline-flex;align-items:center;gap:.45rem;padding:0 .8rem;
-  border-radius:calc(var(--r2) - 3px);font-size:12.5px;font-weight:550;letter-spacing:.01em;
+  border-radius:calc(var(--r2) - 3px);font-size:var(--type-small);font-weight:550;letter-spacing:.01em;
   color:var(--ink2);text-decoration:none;white-space:nowrap;
   transition:background .18s,color .18s;
 }
@@ -305,7 +303,6 @@ header.header-scrolled{box-shadow:var(--shadow);border-bottom-color:var(--border
 .note-strip,.fetch-panel,.chg-card,.tbl-intro,.tbl-wrap,.chart-card,
 .macro-context,.mex,.mctx,.mc{
   background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);
-  box-shadow:var(--shadow-sm);
 }
 
 /* ─── Note / callout banner ──────────────────────────────────────────── */
@@ -324,7 +321,7 @@ header.header-scrolled{box-shadow:var(--shadow);border-bottom-color:var(--border
 
 /* ─── Fetch / console panel ─────────────────────────────────────────── */
 .fetch-panel{padding:1.2rem 1.3rem;margin-bottom:1.75rem;display:flex;gap:var(--space-4);align-items:flex-start;flex-wrap:wrap}
-.panel-label{font-size:var(--type-caption);font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);
+.panel-label{font-size:var(--type-caption);font-weight:600;letter-spacing:0;color:var(--ink3);
   display:block;margin-bottom:.55rem}
 .fetch-panel .panel-label{flex:1 1 100%;margin-bottom:0}
 /* When each figure was fetched, in words. Sits in the flow of the panel, above
@@ -347,7 +344,7 @@ header.header-scrolled{box-shadow:var(--shadow);border-bottom-color:var(--border
 .cmp-picker{
   display:flex;gap:.8rem;align-items:flex-end;flex-wrap:wrap;
   background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);
-  box-shadow:var(--shadow-sm);padding:1.2rem 1.3rem;margin-bottom:1.75rem;
+  padding:1.2rem 1.3rem;margin-bottom:1.75rem;
 }
 .cmp-pick{min-width:200px;flex:1 1 200px}
 .cmp-pick .panel-label{margin-bottom:.45rem}
@@ -360,11 +357,8 @@ header.header-scrolled{box-shadow:var(--shadow);border-bottom-color:var(--border
 .cmp-select:hover{border-color:var(--brand-line)}
 .cmp-select:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
 .cmp-quick{display:inline-flex;gap:2px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r2);padding:3px}
-.cmp-summary{font-size:13.5px;color:var(--ink2);line-height:1.75;margin-bottom:1.1rem}
+.cmp-summary{font-size:var(--type-small);color:var(--ink2);line-height:1.75;margin-bottom:1.1rem}
 .cmp-summary strong{color:var(--ink);font-weight:600}
-.cmp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:.7rem;margin-bottom:.4rem}
-.cmp-delta-big{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:13.5px;font-weight:500;margin-top:.45rem;letter-spacing:-.01em}
-.cmp-delta-big .pct{font-size:var(--type-caption);color:var(--ink3);margin-left:.3rem;font-weight:400}
 
 /* ─── Buttons ────────────────────────────────────────────────────────── */
 .btn{
@@ -404,7 +398,7 @@ html{-webkit-tap-highlight-color:transparent}
    Five plain lines under one date-pair subtitle. 16px on every
    screen: it is the one block meant to be read without the tables. */
 .chg-card{padding:1.2rem 1.3rem;margin-bottom:1.75rem}
-.chg-card .panel-label{color:var(--brand);text-transform:none;letter-spacing:.01em;font-size:var(--type-caption)}
+.chg-card .panel-label{color:var(--brand);letter-spacing:0;font-size:var(--type-caption)}
 .chg-list{list-style:none;margin:.45rem 0 0;padding:0;display:grid;gap:.55rem}
 .chg-line{display:block;font-size:var(--type-lead);line-height:1.45;color:var(--ink);min-width:0}
 .chg-what{font-weight:600}
@@ -467,13 +461,13 @@ html{-webkit-tap-highlight-color:transparent}
 }
 .mc:hover,.mctx:hover,.mex:hover{border-color:var(--border2)}
 .mc-label,.mctx-label,.mex-label,.crude-hl-label{
-  font-size:var(--type-caption);font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3);
+  font-size:var(--type-caption);font-weight:600;letter-spacing:0;color:var(--ink3);
   margin-bottom:.45rem;
 }
 .mctx-label{margin-bottom:.35rem}
 .mc-val,.mctx-val,.mex-val,.crude-hl-val{
   font-family:var(--mono);font-variant-numeric:tabular-nums;
-  font-size:17.5px;font-weight:500;line-height:1.3;color:var(--ink);letter-spacing:-.02em;
+  font-size:var(--type-title);font-weight:500;line-height:1.3;color:var(--ink);letter-spacing:-.02em;
 }
 .mex-val{font-size:var(--type-title)}
 .mc-sub,.mctx-sub{font-size:var(--type-caption);color:var(--ink3);margin-top:.3rem;font-family:var(--mono);letter-spacing:0}
@@ -495,10 +489,10 @@ html{-webkit-tap-highlight-color:transparent}
 
 /* ─── Macro context ─────────────────────────────────────────────────── */
 .macro-context{padding:1.35rem 1.3rem;margin-bottom:1.75rem}
-.macro-context h3{font-size:13.5px;font-weight:650;letter-spacing:.01em;color:var(--ink);margin-bottom:.9rem;display:flex;align-items:center;gap:var(--space-2)}
+.macro-context h3{font-size:var(--type-small);font-weight:650;letter-spacing:.01em;color:var(--ink);margin-bottom:.9rem;display:flex;align-items:center;gap:var(--space-2)}
 .macro-context h3 .lucide{width:var(--icon-size);height:var(--icon-size);color:var(--brand)}
-.mctx{background:var(--surface2);border-radius:var(--r2)}
-.mctx:hover{background:var(--surface);border-color:var(--border2)}
+.mctx{background:transparent;border-color:var(--border);border-width:1px 0 0;border-radius:0;padding:.7rem 0 0}
+.mctx:hover{background:transparent;border-color:var(--border)}
 
 /* ─── Charts ────────────────────────────────────────────────────────── */
 #charts{
@@ -512,7 +506,7 @@ html{-webkit-tap-highlight-color:transparent}
 .chart-hdr{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:.6rem;margin-bottom:var(--space-4)}
 .chart-actions{display:flex;gap:.35rem;flex-shrink:0}
 
-.chart-title{font-size:13.5px;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
+.chart-title{font-size:var(--type-small);font-weight:650;letter-spacing:-.01em;color:var(--ink)}
 .chart-note{font-size:var(--type-caption);color:var(--ink3);margin-top:var(--space-1)}
 .chart-wrap{position:relative;height:225px}
 .chart-wrap.tall{height:250px}
@@ -563,15 +557,15 @@ html{-webkit-tap-highlight-color:transparent}
   padding:var(--space-4) 1.3rem;border-bottom:1px solid var(--border);
   display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--space-2);
 }
-.tbl-header h2{font-size:13.5px;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
+.tbl-header h2{font-size:var(--type-small);font-weight:650;letter-spacing:-.01em;color:var(--ink)}
 .tbl-header span{font-size:var(--type-caption);color:var(--ink3);font-family:var(--mono)}
-.tbl-header .hdr-actions span{font-family:var(--font);letter-spacing:.06em;text-transform:uppercase;font-size:var(--type-caption);font-weight:600;color:var(--ink3)}
+.tbl-header .hdr-actions span{font-family:var(--font);letter-spacing:0;font-size:var(--type-caption);font-weight:600;color:var(--ink3)}
 .hdr-actions{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap}
 /* Table length: the stepper sits where the three preset buttons used to. The
    generic .tbl-header span rules also reach inside the control, so its own
    spans are put back to inherit below. */
 .stp-field-row{display:flex;align-items:center;gap:.45rem}
-.stp-field-row .stp-label{font-family:var(--font);letter-spacing:.06em;text-transform:uppercase;font-size:var(--type-caption);font-weight:600;color:var(--ink3)}
+.stp-field-row .stp-label{font-family:var(--font);letter-spacing:0;font-size:var(--type-caption);font-weight:600;color:var(--ink3)}
 .stp-field-row .stp{--stp-bg:var(--surface);--stp-btn-bg:var(--surface2);--stp-btn-ink:var(--ink);--stp-btn-hover:color-mix(in srgb, var(--brand) 18%, var(--surface2));--stp-line:var(--border);--stp-radius:var(--r2)}
 .stp-field-row .stp .stp-btn{box-shadow:inset 0 0 0 1px var(--border)}
 .stp-field-row .stp .stp-btn:hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--brand-line)}
@@ -587,8 +581,8 @@ table{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--type-
 #crude-daily-container table{min-width:0}
 thead th{
   background:var(--surface2);color:var(--ink2);
-  padding:.62rem .9rem;text-align:left;font-size:var(--type-caption);font-weight:650;letter-spacing:.06em;
-  text-transform:uppercase;white-space:nowrap;border-bottom:1px solid var(--border);
+  padding:.62rem .9rem;text-align:left;font-size:var(--type-caption);font-weight:650;letter-spacing:0;
+  white-space:nowrap;border-bottom:1px solid var(--border);
 }
 thead th:not(:first-child){text-align:right}
 thead th.th-group{text-align:center;border-left:1px solid var(--border)}
@@ -616,7 +610,7 @@ table th[title]{cursor:help}
   height:44px;padding:0 var(--space-2);border-radius:var(--r2);border:1px solid var(--border2);
   background:var(--surface2);color:var(--ink);font-family:var(--mono);font-size:var(--type-caption);
 }
-.range-row label{font-size:var(--type-caption);color:var(--ink3);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.range-row label{font-size:var(--type-caption);color:var(--ink3);font-weight:600;letter-spacing:0}
 .range-row .range-clear{font-size:var(--type-caption)}
 
 .print-vintage{display:none}
@@ -639,13 +633,13 @@ td.note-cell{font-size:var(--type-caption);color:var(--ink2);font-family:var(--f
 /* ─── Crude section bits ────────────────────────────────────────────── */
 .crude-hl{
   margin-top:0;background:var(--surface);border:1px solid var(--border);
-  border-radius:var(--r3);box-shadow:var(--shadow-sm);overflow:hidden;
+  border-radius:var(--r3);overflow:hidden;
 }
 .crude-hl .tbl-header{border-bottom:1px solid var(--border)}
 .crude-hl-grid{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));padding:1.1rem 1.3rem}
 .crude-hl-item{border-left:1px solid var(--border);padding:0 .9rem}
 .crude-hl-item:first-child{border-left:none;padding-left:0}
-.crude-hl-val{font-size:17px}
+.crude-hl-val{font-size:var(--type-title)}
 .crude-hl-sub{font-size:var(--type-caption);color:var(--ink3);margin-top:.3rem;font-family:var(--mono);line-height:1.5}
 .crude-hl-note{font-size:var(--type-caption);color:var(--ink3);margin-top:.8rem;padding:0 1.3rem 1.1rem}
 .chart-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:var(--space-6);margin:0 0 1.75rem}
@@ -660,7 +654,7 @@ td.note-cell{font-size:var(--type-caption);color:var(--ink2);font-family:var(--f
 
 /* ─── Footer ────────────────────────────────────────────────────────── */
 footer{max-width:var(--w);margin:var(--space-8) auto 0;padding:var(--space-8) clamp(var(--space-4),3vw,var(--space-8)) 3rem;border-top:1px solid var(--border)}
-footer h3{font-size:var(--type-caption);font-weight:650;letter-spacing:.09em;text-transform:uppercase;color:var(--ink3);margin-bottom:.9rem}
+footer h3{font-size:var(--type-caption);font-weight:650;letter-spacing:0;color:var(--ink3);margin-bottom:.9rem}
 .src-links{display:flex;flex-direction:column;gap:.55rem;margin-bottom:1.1rem;align-items:flex-start}
 .src-link{
   display:inline-flex;align-items:center;gap:var(--space-2);min-height:24px;font-size:var(--type-small);color:var(--brand);
@@ -742,7 +736,7 @@ footer p{font-size:var(--type-caption);color:var(--ink3);line-height:1.7;max-wid
 @media(max-width:430px){
   .status-pill{padding:0 .6rem 0 var(--space-2);font-size:var(--type-caption)}
   .tab-row{flex-wrap:wrap;width:100%}
-  .logo-badge{width:31px;height:31px;border-radius:8px;font-size:var(--type-lead)}
+  .logo-badge{width:31px;height:31px;border-radius:var(--r2);font-size:var(--type-lead)}
   .logo-text h1{font-size:13.5px}
   .tbl-header{padding:.7rem 12px}
   .mc,.mctx,.mex{padding:.8rem}
@@ -771,8 +765,8 @@ footer p{font-size:var(--type-caption);color:var(--ink3);line-height:1.7;max-wid
 details.pipe-log{flex:1 1 100%;margin-top:.2rem}
 details.pipe-log summary,
 details.read-more summary{
-  cursor:pointer;font-size:var(--type-caption);font-weight:600;letter-spacing:.04em;
-  text-transform:uppercase;color:var(--ink3);list-style:none;
+  cursor:pointer;font-size:var(--type-caption);font-weight:600;letter-spacing:0;
+  color:var(--ink3);list-style:none;
   display:inline-flex;align-items:center;gap:.35rem;
   border-radius:6px;padding:.3rem .1rem;
 }
@@ -801,12 +795,13 @@ details.read-more .chart-note{margin-top:.35rem}
    Colors are hard-coded signal greens/reds on purpose - sentiment zones must
    read identically in both themes (the gauge chrome reads theme vars at draw). */
 .fng-flex{display:flex;gap:var(--space-5);align-items:center;flex-wrap:wrap}
-.fng-gauge{width:220px;max-width:44%;flex-shrink:0}
-.fng-cv{position:relative;height:118px}
-.fng-scale{display:flex;justify-content:space-between;font-size:var(--type-caption);color:var(--ink3);padding:0 .3rem}
+.fng-meter{height:8px;background:var(--border2);border-radius:2px;overflow:hidden;margin:var(--space-2) 0 var(--space-1)}
+.fng-meter i{display:block;height:100%;width:0;background:var(--brand);border-radius:2px}
+.fng-scale{display:flex;justify-content:space-between;font-size:var(--type-caption);color:var(--ink3)}
 .fng-side{flex:1;min-width:230px}
 .fng-verdict{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
-.fng-verdict #fng-label{font-size:1.45rem;font-weight:750;letter-spacing:-.01em}
+.fng-verdict #fng-label{font-size:var(--type-metric);font-weight:750;letter-spacing:-.01em}
+.fng-verdict #fng-score-num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:var(--type-small);color:var(--ink2)}
 .fng-chip{
   font-family:var(--mono);font-size:var(--type-caption);font-weight:500;padding:0;
   color:var(--ink3);background:none;letter-spacing:.01em;
@@ -817,8 +812,8 @@ details.read-more .chart-note{margin-top:.35rem}
 .fng-bars{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.45rem}
 .fng-bars li{display:grid;grid-template-columns:minmax(150px,1.25fr) 1fr auto;gap:.6rem;align-items:center;font-size:var(--type-caption)}
 .fng-bars .fl{color:var(--ink2);line-height:1.35}
-.fng-bars .fb{height:7px;border-radius:99px;background:var(--border2);overflow:hidden;position:relative}
-.fng-bars .fb i{position:absolute;top:0;bottom:0;border-radius:99px;width:var(--w,0%);background:var(--c,transparent)}
+.fng-bars .fb{height:7px;border-radius:2px;background:var(--border2);overflow:hidden;position:relative}
+.fng-bars .fb i{position:absolute;top:0;bottom:0;border-radius:2px;width:var(--w,0%);background:var(--c,transparent)}
 .fng-bars .fb::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1.5px;background:var(--ink3);opacity:.55}
 .fng-bars .fs{min-width:4.2em;text-align:right;font-family:var(--mono);font-size:var(--type-caption);color:var(--ink3)}
 @media (max-width:640px){
@@ -835,12 +830,12 @@ details.read-more .chart-note{margin-top:.35rem}
   position:sticky;z-index:150;
   display:flex;align-items:center;gap:1.1rem;flex-wrap:wrap;
   background:var(--surface);border:1px solid var(--border);
-  border-radius:var(--r2);box-shadow:var(--shadow-sm);
+  border-radius:var(--r2);
   padding:var(--space-2) .95rem;margin-bottom:var(--space-4);font-size:12.5px;
 }
 #mini-bar[hidden]{display:none}
 .mini-item{display:inline-flex;align-items:baseline;gap:.4rem;white-space:nowrap}
-.mini-label{color:var(--ink3);font-size:var(--type-caption);font-weight:650;letter-spacing:.06em;text-transform:uppercase}
+.mini-label{color:var(--ink3);font-size:var(--type-caption);font-weight:650;letter-spacing:0}
 .mini-val{font-family:var(--mono);font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
 .mini-fresh{margin-left:auto;font-size:var(--type-caption);color:var(--ink3);white-space:nowrap}
 .mini-fresh.stale{color:var(--warn-fg);font-weight:650}
@@ -939,9 +934,9 @@ html,body{overflow-x:clip}
   .hero .res-level-chart{--ac-height:210px}
 }
 .about-data{margin:0 0 1.75rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);
-  box-shadow:var(--shadow-sm);padding:var(--space-1) 1.3rem}
+  padding:var(--space-1) 1.3rem}
 .about-data summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:.45rem;min-height:44px;
-  font-size:var(--type-caption);font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3)}
+  font-size:var(--type-caption);font-weight:600;letter-spacing:0;color:var(--ink3)}
 .about-data summary::-webkit-details-marker{display:none}
 .about-data summary::before{content:"+";font-family:var(--mono);color:var(--brand)}
 .about-data[open] summary::before{content:"–"}
@@ -955,7 +950,7 @@ html,body{overflow-x:clip}
 #metrics{
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-bottom:1.75rem;
   background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);
-  box-shadow:var(--shadow-sm);overflow:hidden;
+  overflow:hidden;
 }
 #metrics .mc{background:transparent;border:none;border-radius:0;box-shadow:none;padding:var(--space-4) 1.15rem;min-width:0}
 #metrics .mc + .mc{border-left:1px solid var(--border)}
@@ -964,8 +959,8 @@ html,body{overflow-x:clip}
 #metrics .mc-sub{line-height:1.5}
 .macro-minor{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.7rem;margin-bottom:var(--space-4);
   padding-bottom:var(--space-4);border-bottom:1px solid var(--border)}
-.macro-minor .mctx{background:var(--surface2);border:1px solid var(--border)}
-.macro-minor .mctx-val{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:17.5px;font-weight:500;line-height:1.3;color:var(--ink);letter-spacing:-.02em}
+.macro-minor .mctx{background:transparent;border:none;border-top:1px solid var(--border);border-radius:0}
+.macro-minor .mctx-val{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:var(--type-title);font-weight:500;line-height:1.3;color:var(--ink);letter-spacing:-.02em}
 @media(max-width:780px){
   #metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
   #metrics .mc:nth-child(3){border-left:none}
@@ -1012,10 +1007,10 @@ html,body{overflow-x:clip}
    DM Mono with its sign, and the three weekly moves sit under a hairline.
    Colour is never the only cue: every move also says up, down or no change. */
 .trend-kpi{background:var(--surface);border:1px solid var(--border);
-  border-radius:var(--r3);box-shadow:var(--shadow-sm);padding:1.2rem 1.3rem;margin:0 0 1.75rem}
+  border-radius:var(--r3);padding:1.2rem 1.3rem;margin:0 0 1.75rem}
 .trend-verdict{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-1) .7rem}
 .trend-label{font-size:var(--type-display);line-height:1.25;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
-.trend-amount{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:17px;font-weight:500;letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
+.trend-amount{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:var(--type-title);font-weight:500;letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
 .trend-inner[data-state="up"] .trend-amount{color:var(--pos)}
 .trend-inner[data-state="down"] .trend-amount{color:var(--neg)}
 .trend-weeks{list-style:none;margin:var(--space-3) 0 0;padding:.7rem 0 0;border-top:1px solid var(--border);
@@ -1041,32 +1036,21 @@ html,body{overflow-x:clip}
 .reveal-ready [data-reveal].is-revealed{opacity:1;transform:none}
 
 /* Soft hover and press states: transform and colour only, never layout. */
-.chart-card,.macro-context,.chg-card,.fetch-panel,.about-data,.trend-kpi,.crude-hl,.pm-reel,.mctx,.mex{
-  transition:border-color .18s var(--ease-out),background-color .18s var(--ease-out),box-shadow .18s var(--ease-out),transform .18s var(--ease-out)}
-.chart-card:hover,.macro-context:hover,.chg-card:hover,.fetch-panel:hover,.about-data:hover,.trend-kpi:hover,.crude-hl:hover,.pm-reel:hover,.mctx:hover,.mex:hover{
-  border-color:var(--color-border-2);box-shadow:var(--shadow);transform:translateY(-1px)}
-.chart-card:active,.macro-context:active,.chg-card:active,.fetch-panel:active,.about-data:active,.trend-kpi:active,.crude-hl:active,.pm-reel:active,.mctx:active,.mex:active{
-  transform:translateY(0) scale(.995)}
+.chart-card,.macro-context,.chg-card,.fetch-panel,.about-data,.trend-kpi,.crude-hl,.mex{
+  transition:border-color .18s var(--ease-out),background-color .18s var(--ease-out)}
+.chart-card:hover,.macro-context:hover,.chg-card:hover,.fetch-panel:hover,.about-data:hover,.trend-kpi:hover,.crude-hl:hover,.mex:hover{
+  border-color:var(--color-border-2)}
 
 .btn,.dl,.theme-toggle,.xmenu summary,.head-more summary,.nav-toggle,.new-week-badge{
-  transition:color .18s var(--ease-out),border-color .18s var(--ease-out),background-color .18s var(--ease-out),box-shadow .18s var(--ease-out),filter .15s var(--ease-out),transform .16s var(--ease-out)}
-.btn:hover,.dl:hover,.theme-toggle:hover,.xmenu summary:hover,.head-more summary:hover,.nav-toggle:hover,.new-week-badge:hover{
-  transform:translateY(-1px);box-shadow:var(--shadow-sm)}
+  transition:color .18s var(--ease-out),border-color .18s var(--ease-out),background-color .18s var(--ease-out),filter .15s var(--ease-out)}
 .btn:active,.dl:active,.theme-toggle:active,.xmenu summary:active,.head-more summary:active,.nav-toggle:active,.new-week-badge:active{
-  transform:translateY(0) scale(.97)}
+  opacity:.85}
 
-.tab,.nav-link{transition:background-color .18s var(--ease-out),color .18s var(--ease-out),transform .16s var(--ease-out)}
-.tab:hover,.nav-link:hover{transform:translateY(-1px)}
-.tab:active,.nav-link:active{transform:translateY(0) scale(.97)}
+.tab,.nav-link{transition:background-color .18s var(--ease-out),color .18s var(--ease-out)}
 
 tbody tr{transition:background-color .15s var(--ease-out),box-shadow .15s var(--ease-out)}
 tbody tr:hover{background:var(--row-hover)}
 tbody tr:active{background:var(--row-latest)}
-
-/* Horizontal fills grow once, from the left, on the first draw. */
-.fng-bars .fb i{transform-origin:left center;transform:scaleX(1)}
-.fng-bars.is-growing .fb i{animation:fng-bar-grow 650ms var(--ease-out) both}
-@keyframes fng-bar-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 
 /* ═══════════ Reduced motion ═══════════ */
 @media(prefers-reduced-motion:reduce){
@@ -1074,13 +1058,12 @@ tbody tr:active{background:var(--row-latest)}
   .dot.running{animation:none}
   *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
   .reveal-ready [data-reveal]{opacity:1!important;transform:none!important;transition:none!important}
-  .chart-card,.macro-context,.chg-card,.fetch-panel,.about-data,.trend-kpi,.crude-hl,.pm-reel,.mctx,.mex,
+  .chart-card,.macro-context,.chg-card,.fetch-panel,.about-data,.trend-kpi,.crude-hl,.mctx,.mex,
   .btn,.dl,.theme-toggle,.xmenu summary,.head-more summary,.nav-toggle,.new-week-badge,.tab,.nav-link{transform:none!important}
-  .chart-card:hover,.macro-context:hover,.chg-card:hover,.fetch-panel:hover,.about-data:hover,.trend-kpi:hover,.crude-hl:hover,.pm-reel:hover,.mctx:hover,.mex:hover,
+  .chart-card:hover,.macro-context:hover,.chg-card:hover,.fetch-panel:hover,.about-data:hover,.trend-kpi:hover,.crude-hl:hover,.mctx:hover,.mex:hover,
   .btn:hover,.dl:hover,.theme-toggle:hover,.xmenu summary:hover,.head-more summary:hover,.nav-toggle:hover,.new-week-badge:hover,.tab:hover,.nav-link:hover{box-shadow:none!important;transform:none!important}
-  .chart-card:active,.macro-context:active,.chg-card:active,.fetch-panel:active,.about-data:active,.trend-kpi:active,.crude-hl:active,.pm-reel:active,.mctx:active,.mex:active,
+  .chart-card:active,.macro-context:active,.chg-card:active,.fetch-panel:active,.about-data:active,.trend-kpi:active,.crude-hl:active,.mctx:active,.mex:active,
   .btn:active,.dl:active,.theme-toggle:active,.xmenu summary:active,.head-more summary:active,.nav-toggle:active,.new-week-badge:active,.tab:active,.nav-link:active{transform:none!important}
-  .fng-bars.is-growing .fb i{animation:none!important}
   ::view-transition-old(root),::view-transition-new(root){animation:none!important}
 }
 
@@ -1124,27 +1107,6 @@ tbody tr:active{background:var(--row-latest)}
 .footer-links a:hover{color:var(--brand)}
 .footer-links a:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:3px}
 @media(pointer:coarse){.footer-links a{min-width:44px;min-height:44px;display:inline-flex;align-items:center}}
-
-/* ─── PM CARES corpus reel (Fund Widget) ─────────────────────────────────
-   The Fund's year-by-year corpus as a reel the reader drags. The kit supplies
-   the ring geometry and nothing else: the cards wear the page's own chrome
-   (surface2 under a hairline border, r3 radius, DM Mono figures), and the two
-   change colours come from the dashboard's pos/neg tokens instead of the
-   kit's defaults. Height and gap live here, so the ring's density is a
-   stylesheet decision like every other spacing on the page. */
-.pm-reel{margin:0 0 var(--space-4);padding:1.05rem 1.1rem .55rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--r3)}
-.pm-reel .fw-host{--fw-gap:76px;--fw-h:236px;--fw-card-w:460px;--fw-up:var(--pos);--fw-down:var(--neg);--fw-focus:var(--brand)}
-.pm-reel .fw-item{padding:.7rem .95rem;background:var(--surface2);border-color:var(--border)}
-.pm-reel .fw-label{font-size:var(--type-caption);font-weight:600;letter-spacing:.05em;color:var(--ink3);text-transform:uppercase;opacity:1}
-.pm-reel .fw-value{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:21px;font-weight:500;letter-spacing:-.02em;line-height:1.3;color:var(--ink)}
-.pm-reel .fw-change{font-family:var(--mono);font-size:var(--type-caption);font-weight:500;letter-spacing:-.01em;margin-top:.2rem}
-.pm-reel .fw-item:not([data-fw-front]) .fw-label,
-.pm-reel .fw-item:not([data-fw-front]) .fw-change{color:var(--ink)}
-.pm-reel .fw-host[data-fw-ready] [data-fw-front]{border-color:var(--border3)}
-@media (max-width:560px){
-  .pm-reel{padding:var(--space-4) .8rem .4rem}
-  .pm-reel .fw-host{--fw-h:214px;--fw-gap:70px}
-}
 
 /* Windows High Contrast / forced colors replaces the custom backgrounds, so a
    selected nav link or tab needs a system-color outline to stay marked. */

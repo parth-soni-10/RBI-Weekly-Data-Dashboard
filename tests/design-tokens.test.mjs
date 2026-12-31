@@ -69,21 +69,14 @@ const GAPS = {
       "4px",
       "50%",
       "5px",
-      "6px",
-      "8px",
-      "99px"
+      "6px"
     ],
     "font-size": [
       ".6em",
-      "1.45rem",
       "12.5px",
       "13.5px",
-      "14.5px",
       "15px",
-      "17.5px",
-      "17px",
-      "18px",
-      "21px"
+      "17px"
     ]
   },
   "public/pages.css": {

@@ -356,23 +356,6 @@ function renderCompare(){
   if(dFx != null) sum += ` and the rupee ${dFx > 0 ? 'weakened' : dFx < 0 ? 'strengthened' : 'held'} ${fmt(Math.abs(dFx),2)} against the dollar`;
   const sumEl = document.getElementById('cmp-summary');
   if(sumEl) sumEl.innerHTML = sum + '.';
-  // Metric cards.
-  const grid = document.getElementById('cmp-grid');
-  if(grid) grid.innerHTML = CMP_METRICS.map(m => {
-    const d = cmpDelta(B[m.key], A[m.key]), p = cmpPct(B[m.key], A[m.key]);
-    const dir = d == null ? '' : d >= 0 ? 'up' : 'dn';
-    const arrow = d == null ? '' : d >= 0 ? '▲' : '▼';
-    const pTxt = p == null ? '' : `<span class="pct">${p >= 0 ? '+' : ''}${p.toFixed(2)}%</span>`;
-    let note = '';
-    if(d != null && m.pct === 'fx') note = d > 0 ? 'rupee weaker' : d < 0 ? 'rupee stronger' : 'unchanged';
-    return `<div class="mc">
-      <div class="mc-label">${m.label}</div>
-      <div class="mc-val">${fmt(B[m.key], m.dec)}${m.unit}</div>
-      <div class="mc-sub">from ${fmt(A[m.key], m.dec)}${m.unit}</div>
-      <div class="cmp-delta-big ${dir}">${d == null ? '-' : `${arrow} ${d >= 0 ? '+' : '−'}${fmt(Math.abs(d), m.dec)}${m.unit}`}${pTxt}</div>
-      ${note ? `<div class="mc-sub">${note}</div>` : ''}
-    </div>`;
-  }).join('');
   // Side-by-side table.
   const tb = document.getElementById('cmp-tbody');
   if(tb) tb.innerHTML = CMP_METRICS.map(m => {
