@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-31T16:08:22.549Z",
+  "updated_at": "2027-01-02T02:25:27.328Z",
   "source": "NSDL Monthly (FII split) + NSE fii-dii (DII)",
   "series": [
     {
@@ -628,6 +628,18 @@
       "dii_equity_cr": 1282.5,
       "dii_buy_cr": 14878.33,
       "dii_sell_cr": 13595.83
+    },
+    {
+      "date": "2027-01-01",
+      "fii_equity_cr": 273.37,
+      "fii_equity_buy_cr": 7893.97,
+      "fii_equity_sell_cr": 7620.6,
+      "fii_debt_cr": 468.31,
+      "fii_debt_buy_cr": 900.36,
+      "fii_debt_sell_cr": 432.05,
+      "dii_equity_cr": -1215.61,
+      "dii_buy_cr": 9280.52,
+      "dii_sell_cr": 10496.13
     }
   ]
 }
